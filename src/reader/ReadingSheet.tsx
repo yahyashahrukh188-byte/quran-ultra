@@ -19,16 +19,16 @@ export function ReadingSheet({ open, onClose }: { open: boolean; onClose: () => 
   const s = useSettings(); const router = useRouter();
   return (
     <Sheet open={open} onClose={onClose} title="Reading">
-      <Choice items={[{ key: 'mushaf', label: 'Mushaf page' }, { key: 'study', label: 'Ayah by ayah' }]} value={s.readerMode} onChange={(readerMode) => s.set({ readerMode })} />
+      <Choice items={[{ key: 'flow', label: 'Quran only' }, { key: 'study', label: 'With translation' }, { key: 'mushaf', label: 'Mushaf page' }]} value={s.readerMode} onChange={(readerMode) => s.set({ readerMode })} />
       <View style={{ height: 20 }} /><ThemePicker /><View style={{ height: 10 }} />
       <Row title="Tajweed colours" sub="Shows where each rule applies" right={<Toggle label="Tajweed colours" on={s.tajweed} onChange={(tajweed) => s.set({ tajweed })} />} last={s.readerMode === 'mushaf'} />
-      {s.readerMode === 'study' ? <>
-        <Row title="Arabic size" right={<Stepper label="Arabic size" value={s.arabicSize} min={20} max={48} step={2} onChange={(arabicSize) => s.set({ arabicSize })} />} />
+      {s.readerMode === 'flow' ? <Row title="Arabic size" right={<Stepper label="Arabic size" value={s.arabicSize} min={22} max={56} step={2} onChange={(arabicSize) => s.set({ arabicSize })} />} last /> : s.readerMode === 'study' ? <>
+        <Row title="Arabic size" right={<Stepper label="Arabic size" value={s.arabicSize} min={22} max={56} step={2} onChange={(arabicSize) => s.set({ arabicSize })} />} />
         <Row title="Translation" right={<Toggle label="Translation" on={s.showTranslation} onChange={(showTranslation) => s.set({ showTranslation })} />} />
         {s.showTranslation ? <Row title="Translation size" right={<Stepper label="Translation size" value={s.translationSize} min={13} max={26} onChange={(translationSize) => s.set({ translationSize })} />} /> : null}
         <Row title="Word by word" sub="English under every word. Loads each surah once" right={<Toggle label="Word by word" on={s.wordByWord} onChange={(wordByWord) => s.set({ wordByWord })} />} />
         <Row title="Choose translations" sub={`${s.translations.length} shown`} onPress={() => { onClose(); router.push('/translations'); }} last />
-      </> : <T v="meta" tone="faint" style={{ marginTop: 4 }}>The mushaf page keeps the fifteen lines of the Madinah print. Switch to ayah by ayah for translation and larger text.</T>}
+      </> : <T v="meta" tone="faint" style={{ marginTop: 4 }}>The mushaf page keeps the fifteen lines of the Madinah print. Choose another view for larger text or translation.</T>}
     </Sheet>
   );
 }

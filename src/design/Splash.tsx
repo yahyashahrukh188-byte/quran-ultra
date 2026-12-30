@@ -5,7 +5,7 @@ import Animated, { Easing, cancelAnimation, useAnimatedStyle, useDerivedValue, u
 import { scheduleOnRN } from 'react-native-worklets';
 import { splashEffect } from './shaders';
 
-const MASK_W = 1200, MASK_H = 720;
+const MASK_W = 1200, MASK_H = 1200;
 /** Darkness, then gold dust gathers into the name, rests, and drifts away to reveal the app. A tap skips it. */
 export function Splash({ onReady, onDone }: { onReady: () => void; onDone: () => void }) {
   const { width, height } = useWindowDimensions(); const reduced = useReducedMotion();
@@ -22,7 +22,7 @@ export function Splash({ onReady, onDone }: { onReady: () => void; onDone: () =>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mask, reduced]);
   useEffect(() => { const id = setTimeout(() => { if (!mask) { onReady(); finish(); } }, 2500); return () => clearTimeout(id); /* never hold the app back */ });
-  const w = Math.min(width * 0.86, 560); const h = (w * MASK_H) / MASK_W;
+  const w = Math.min(width * 0.92, height * 0.62, 600); const h = (w * MASK_H) / MASK_W;
   const uniforms = useDerivedValue(() => ({ res: [width, height], px: 1, t: t.value, form: form.value, away: away.value, box: [(width - w) / 2, height * 0.47 - h / 2, w, h], maskSize: [MASK_W, MASK_H] }));
   const fade = useAnimatedStyle(() => ({ opacity: veil.value }));
   const skip = () => { cancelAnimation(veil); veil.value = withTiming(0, { duration: 260 }, (ok) => { if (ok) scheduleOnRN(finish); }); };

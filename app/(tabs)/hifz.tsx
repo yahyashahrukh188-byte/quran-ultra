@@ -30,6 +30,7 @@ export default function Hifz() {
           {weak.length ? <Section title="Worth extra care">{weak.map((w, i) => <Row key={w.a} title={spanName(w.a, w.a)} sub={w.n === 1 ? 'Slipped once' : `Slipped ${w.n} times`} onPress={() => router.push(`/read?ayah=${w.a}`)} last={i === weak.length - 1} />)}</Section> : null}
           {later.length ? <Section title="Coming back later">{later.slice(0, 20).map((p) => <PortionRow key={p.id} p={p} d={d} />)}</Section> : null}
           <View style={{ marginTop: 28, flexDirection: 'row', gap: 26 }}><TextLink title="Choose another passage" onPress={() => setPlan(true)} /></View></>}
+      <Section title="Together"><Row icon="people" title="Memorisation groups" sub="Share your progress with family, friends or a teacher" onPress={() => router.push('/groups')} last /></Section>
       <Section title="Recite freely"><Row icon="mic" title="Recite any passage" sub="Follow your place and see what slipped" onPress={() => router.push('/recite')} />{h.takes.slice(0, 4).map((t, i, a) => <Row key={t.id} title={spanName(t.from, t.to)} sub={`${new Date(t.at).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}, ${t.slips.length === 0 ? 'nothing marked' : t.slips.length === 1 ? '1 place marked' : `${t.slips.length} places marked`}`} onPress={() => router.push(`/recite?take=${t.id}`)} last={i === a.length - 1} />)}</Section>
     </Page><PlanSheet open={plan} onClose={() => setPlan(false)} /></View>
   );

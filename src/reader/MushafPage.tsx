@@ -39,7 +39,7 @@ interface Props { page: number; width: number; height: number; /** Room kept cle
 /** A page of the Madinah mushaf: the same fifteen lines, broken at the same words. */
 export const MushafPage = memo(function MushafPage({ page, width, height, inset, labels, activeAyah, activeWords, picked, tajweed, onTap, onHold }: Props) {
   const lines = useMemo(() => pageLines(page), [page]); const first = firstAyahOfPage(page);
-  const room = height - inset[0] - inset[1]; const inner = Math.min(width - 32, room * 0.68, 780); const lh = Math.min(room / 15, inner / 7); const size = Math.min(inner / FIT, lh / 1.72); const label = { position: 'absolute' as const, width: inner, opacity: labels ? 1 : 0 };
+  const room = height - inset[0] - inset[1]; const inner = Math.min(width - 48, room * 0.68, 780); const lh = Math.min(room / 15, inner / 7); const size = Math.min(inner / FIT, lh / 1.72); const label = { position: 'absolute' as const, width: inner, opacity: labels ? 1 : 0 };
   const has = (l: MushafLine, a: number | null) => a !== null && l.kind === 'text' && l.words[0].ayah <= a && l.words[l.words.length - 1].ayah >= a;
   return (
     <View style={{ width, height, alignItems: 'center', justifyContent: 'center', paddingTop: inset[0], paddingBottom: inset[1] }}>

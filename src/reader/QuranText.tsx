@@ -22,7 +22,7 @@ export const QuranText = memo(function QuranText({ ayah, size, words, tajweed, o
   const th = useTheme(); const slices = useMemo(() => wordSlices(ayah), [ayah]); const spans = useMemo(() => (tajweed ? tajweedSpans(ayah) : []), [ayah, tajweed]);
   const r = refOf(ayah); const plain = !words && !tajweed && !onWord && !hidden && !marked;
   return (
-    <Text numberOfLines={lines} accessibilityLanguage="ar" maxFontSizeMultiplier={1.4} accessibilityLabel={AYAHS[ayah]} style={[{ fontFamily: F.quran, fontSize: size, lineHeight: Math.round(size * 2.02), color: th.quran, writingDirection: 'rtl', textAlign: 'right', includeFontPadding: false }, style]}>
+    <Text numberOfLines={lines} accessibilityLanguage="ar" maxFontSizeMultiplier={1.4} accessibilityLabel={AYAHS[ayah]} style={[{ fontFamily: F.quran, fontSize: size, lineHeight: Math.round(size * 2.2), color: th.quran, writingDirection: 'rtl', textAlign: 'right', includeFontPadding: false }, style]}>
       {plain ? AYAHS[ayah] : slices.map((s, i) => { const on = (!!words && i >= words[0] && i < words[1]) || !!marked?.includes(i); const hide = hidden?.(i); return (
         <Text key={i} onPress={onWord ? () => onWord(i) : undefined} suppressHighlighting style={hide ? { color: 'transparent', backgroundColor: th.wash } : on ? { color: th.goldBright, backgroundColor: th.wash } : undefined}>
           {tajweed && !on && !hide ? <TajweedWord text={s.text} at={s.at} spans={spans} /> : s.text}{i < slices.length - 1 ? ' ' : ''}

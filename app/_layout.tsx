@@ -15,6 +15,7 @@ import { loadCatalogue } from '../src/audio/catalogue';
 import { PortalHost } from '../src/ui/Portal';
 import { FlightLayer } from '../src/ui/Flight';
 import { useSettings } from '../src/state/settings';
+import { startAccount } from '../src/account/session';
 import { refreshAlerts } from '../src/worship/alerts';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -36,7 +37,7 @@ export default function Root() {
   const ready = ok || !!failed;
   useEffect(() => { if (ready && !intro) { opened = true; reveal(); } }, [ready, intro, reveal]);
   useEffect(() => { if (Platform.OS !== 'web') SystemUI.setBackgroundColorAsync(theme.bg).catch(() => {}); }, [theme.bg]);
-  useEffect(() => { void refreshAlerts(); if (useSettings.getState().reciter.startsWith('mq:')) void loadCatalogue(); }, []);
+  useEffect(() => { void refreshAlerts(); startAccount(); if (useSettings.getState().reciter.startsWith('mq:')) void loadCatalogue(); }, []);
   // On the web the opening is drawn by the page itself, from the very first frame. Tell it when the app is ready behind it.
   useEffect(() => { if (ready && Platform.OS === 'web') { const id = setTimeout(() => (globalThis as { __ready?: () => void }).__ready?.(), 60); return () => clearTimeout(id); } }, [ready]);
   const slide = { animation: 'slide_from_right' as const };
@@ -46,9 +47,9 @@ export default function Root() {
         <ThemeContext.Provider value={theme}>
           <StatusBar style={intro || theme.dark ? 'light' : 'dark'} />
           {ready ? <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg }, animation: 'fade', animationDuration: 260 }}>
-            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="(tabs)" /><Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
             <Stack.Screen name="player" options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical' }} />
-            {['settings', 'worship', 'ayah', 'topic/[id]', 'root/[root]', 'saved', 'translations', 'downloads', 'recite', 'roots', 'reciters', 'reciter/[id]', 'hifz-session/[id]', 'search'].map((n) => <Stack.Screen key={n} name={n} options={slide} />)}
+            {['settings', 'worship', 'ayah', 'topic/[id]', 'root/[root]', 'saved', 'translations', 'downloads', 'recite', 'roots', 'reciters', 'reciter/[id]', 'hifz-session/[id]', 'search', 'account', 'groups', 'group/[id]', 'tasbih'].map((n) => <Stack.Screen key={n} name={n} options={slide} />)}
           </Stack> : null}
           <PortalHost />
           <FlightLayer />

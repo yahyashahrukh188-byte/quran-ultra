@@ -20,6 +20,7 @@
     "@expo/metro-runtime": "~58.0.19",
     "@shopify/flash-list": "~2.3.2",
     "@shopify/react-native-skia": "2.14.0",
+    "@supabase/supabase-js": "^2.121.0",
     "@tilawa/core": "3.1.0",
     "@umalqura/core": "0.0.9",
     "adhan": "4.4.6",
@@ -58,10 +59,11 @@
     "zustand": "5.1.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/node": "^22",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3",
-    "vitest": "^3",
-    "@types/node": "^22"
+    "vitest": "^3"
   },
   "overrides": {
     "react-native-tilawa": {

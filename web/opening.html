@@ -26,7 +26,7 @@ al=mix(clamp((form-wait*.55)/.16,0.,1.)*(.55+.45*g)*(1.-smoothstep(.35,1.,o)),(.
 gl_Position=vec4(p.x/res.x*2.-1.,1.-p.y/res.y*2.,0.,1.);gl_PointSize=dpr*(free>.5?1.1+1.5*s.y*s.y:1.25+.95*s.y+.5*(1.-g));}`;
 const fs=`precision mediump float;varying vec3 col;varying float al;void main(){vec2 q=gl_PointCoord-.5;float d=dot(q,q);if(d>.25)discard;float f=smoothstep(.25,.03,d);gl_FragColor=vec4(col*f*al,f*al);}`;
 const frame=()=>{if(stop)return;const now=performance.now();if(!T0)T0=now;const t=(now-T0)/1000;let form=Math.min(1,t/1.75);if(still)form=1;
-if(!awayAt&&ready&&t>(still?1:2.45))awayAt=t;const away=awayAt?Math.min(1,(t-awayAt)/1.25):0;const w=Math.min(W*.86,560),h=w*.6;
+if(!awayAt&&ready&&t>(still?1:2.45))awayAt=t;const away=awayAt?Math.min(1,(t-awayAt)/1.25):0;const w=Math.min(W*.92,H*.62,600),h=w;
 gl.viewport(0,0,W*D,H*D);gl.clear(16384);gl.uniform2f(U.res,W,H);gl.uniform1f(U.t,still?1.6:t);gl.uniform1f(U.form,form);gl.uniform1f(U.away,still?0:away);gl.uniform1f(U.dpr,D);gl.uniform4f(U.box,(W-w)/2,H*.47-h/2,w,h);gl.drawArrays(0,0,n);
 if(awayAt&&(still||away>.62)){post('reveal');if(still||away>=1){stop=true;return}}raf(frame)};
 const raf=self.requestAnimationFrame?f=>self.requestAnimationFrame(f):f=>setTimeout(f,16);let still=false;

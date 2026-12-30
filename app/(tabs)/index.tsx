@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -25,7 +25,8 @@ import { Sheet } from '../../src/ui/Sheet';
 import { Button, IconButton, Row, Rule, Section, Stepper, T, Tap, TextLink, TAB_SPACE } from '../../src/ui/kit';
 import { clock, hijri, nextPrayer, until } from '../../src/worship/prayer';
 
-export default function Today() {
+export default function Home() { const welcomed = useSettings((s) => s.welcomed); return welcomed ? <Today /> : <Redirect href="/welcome" />; }
+function Today() {
   const th = useTheme(); const router = useRouter(); const ins = useSafeAreaInsets(); const { width, height } = useWindowDimensions(); const pad = Math.max(GUTTER, (width - 860) / 2); const wide = width >= 760;
   const lib = useLibrary(); const s = useSettings(); const portions = useHifz((x) => x.portions); const heard = useListening((x) => x.recent[0]); const now = usePlayer();
   const [clockNow, setNow] = useState(new Date()); useEffect(() => { const id = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(id); }, []);
@@ -79,6 +80,8 @@ export default function Today() {
         </View>
 
         <Tap onPress={() => router.push('/study')} accessibilityLabel="Ask the study companion" style={{ marginTop: sp(6), minHeight: 56, borderRadius: 10, borderWidth: 1, borderColor: th.line, backgroundColor: th.dark ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.4)', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 }}><Icon name="study" size={20} color={th.gold} /><T tone="soft" style={{ flex: 1 }}>Ask about an ayah, a word or a theme</T></Tap>
+
+        <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>{([['people', 'Groups', 'Memorise together', '/groups'], ['beads', 'Tasbih', 'Count your dhikr', '/tasbih']] as const).map(([icon, title, sub, to]) => <Tap key={to} onPress={() => router.push(to)} accessibilityLabel={`${title}. ${sub}`} style={{ flex: 1, borderRadius: 10, borderWidth: 1, borderColor: th.line, padding: 16, gap: 10 }}><Icon name={icon} size={21} color={th.gold} /><View><T v="heading">{title}</T><T v="meta" tone="soft">{sub}</T></View></Tap>)}</View>
 
         <Section title={hour < 12 ? 'An ayah for the morning' : hour < 18 ? 'An ayah for today' : 'An ayah for the evening'} action={<BookmarkButton ayah={daily} size={21} />}>
           <Tap scale={0.99} onPress={() => router.push(`/ayah?i=${daily}`)} accessibilityLabel={`Open ${surahOf(daily).name} ${refOf(daily).ayah}`}>

@@ -50,3 +50,14 @@ Reading, five translations and transliteration, search by word and by meaning, r
 ## Sources
 
 Quran text, layout and font: King Fahd Glorious Quran Printing Complex, Uthmanic Hafs v3.0, prepared by quran.ws (CC BY 4.0). Translations: Tanzil.net, QuranEnc.com. Tafsir, word meanings, timings: Quran.com. Recitations: Quran.com, EveryAyah.com. Roots: Quranic Arabic Corpus 0.4 by Kais Dukes, corrections by mustafa0x (GPL). Tajweed: quran.ws annotations 0.5 (CC BY 4.0), transferred onto this text. Recitation engine: Tilawa (MIT), with react-native-tilawa. Meaning search: GloVe word vectors via wink (MIT, PDDL). Prayer times: Adhan (MIT). Hijri: @umalqura/core (MIT). Typefaces: Marcellus, Newsreader, Hanken Grotesk (OFL).
+
+
+## Accounts and groups
+
+Reading and listening never need an account. Accounts exist for memorisation groups and run on Supabase.
+
+1. Create a Supabase project and run `supabase/migrations/0001_groups.sql` in it.
+2. Build with `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` (the public "anon" or "publishable" key, never the service key).
+3. Connect an email sender in Supabase, because its built-in one is meant only for testing.
+
+Without those two values the app says that accounts are not switched on. `tests/groups.test.ts` runs the database file and tries to get past its rules.
