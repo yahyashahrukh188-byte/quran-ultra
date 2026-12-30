@@ -1,0 +1,38 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Linking, View } from 'react-native';
+import { AiSettings } from '../src/ai/AiSettings';
+import { reciterById } from '../src/audio/reciters';
+import { ThemePicker } from '../src/reader/ReadingSheet';
+import { useLibrary } from '../src/state/library';
+import { useSettings, type Dust } from '../src/state/settings';
+import { Button, Choice, Page, Row, Section, Stepper, T, Toggle } from '../src/ui/kit';
+import { Sheet } from '../src/ui/Sheet';
+import { allowAlerts, refreshAlerts } from '../src/worship/alerts';
+
+const TIMES = ['05:30', '08:00', '13:00', '17:00', '20:00', '21:30'];
+const CREDITS: [string, string, string][] = [
+  ['Quran text and script', 'King Fahd Glorious Quran Printing Complex, Uthmanic Hafs v3.0. Prepared by quran.ws, CC BY 4.0.', 'https://qurancomplex.gov.sa'],
+  ['Translations', 'Tanzil.net, and QuranEnc.com for downloads. Each translation belongs to its translator and publisher.', 'https://tanzil.net/trans/'],
+  ['Tafsir, word meanings and word timings', 'Quran.com and its contributors.', 'https://quran.com'], ['Recitations', 'Quran.com and EveryAyah.com, with thanks to every reciter.', 'https://everyayah.com'],
+  ['Word roots', 'Quranic Arabic Corpus 0.4 by Kais Dukes, with corrections by mustafa0x. GNU GPL.', 'https://corpus.quran.com'], ['Tajweed marking', 'quran.ws tajweed annotations 0.5, CC BY 4.0.', 'https://github.com/quran-ws/quran-tajweed'],
+  ['Recitation checking', 'Tilawa, on-device models and engine. MIT.', 'https://tilawa.dev'], ['Prayer times', 'Adhan by Batoul Apps. MIT.', 'https://github.com/batoulapps/adhan-js'], ['Typefaces', 'Marcellus, Newsreader and Hanken Grotesk. SIL Open Font License.', 'https://openfontlicense.org'],
+];
+export default function Settings() {
+  const s = useSettings(); const router = useRouter(); const [sheet, setSheet] = useState<'ai' | 'credits' | 'clear' | null>(null); const [note, setNote] = useState('');
+  const remind = async (t: string) => { if (t === 'off') { s.set({ reminder: null }); void refreshAlerts(); return; } if (!(await allowAlerts())) { setNote('Notifications are off for Quran Ultra. Turn them on in your phone settings.'); return; } setNote(''); s.set({ reminder: t }); void refreshAlerts(); };
+  return (
+    <View style={{ flex: 1 }}><Page back title="Settings" refSpace={50}>
+      <Section title="Appearance" style={{ marginTop: 12 }}><ThemePicker /><View style={{ height: 22 }} /><T v="label" tone="soft" style={{ marginBottom: 10 }}>Gold dust</T><Choice<Dust> items={[{ key: 'full', label: 'Full' }, { key: 'quiet', label: 'Quiet' }, { key: 'off', label: 'Off' }]} value={s.dust} onChange={(dust) => s.set({ dust })} /><View style={{ height: 8 }} /><Row title="Opening in gold" sub="Shown when the app starts" right={<Toggle label="Opening in gold" on={s.splash} onChange={(splash) => s.set({ splash })} />} /><Row title="Touch feedback" right={<Toggle label="Touch feedback" on={s.haptics} onChange={(haptics) => s.set({ haptics })} />} last /></Section>
+      <Section title="Reading"><Row title="Reading view" sub={s.readerMode === 'mushaf' ? 'Mushaf page' : 'Ayah by ayah'} onPress={() => s.set({ readerMode: s.readerMode === 'mushaf' ? 'study' : 'mushaf' })} /><Row title="Translations" sub={`${s.translations.length} shown`} onPress={() => router.push('/translations')} /><Row title="Pages each day" sub="A gentle aim, nothing more" right={<Stepper label="Pages each day" value={s.dailyPages} min={1} max={40} onChange={(dailyPages) => s.set({ dailyPages })} />} last />
+        <T v="label" tone="soft" style={{ marginTop: 16, marginBottom: 10 }}>Daily reminder</T><Choice items={[{ key: 'off', label: 'Off' }, ...TIMES.map((t) => ({ key: t, label: t }))]} value={s.reminder ?? 'off'} onChange={(t) => void remind(t)} />{note ? <T tone="error" style={{ marginTop: 10 }}>{note}</T> : null}</Section>
+      <Section title="Listening"><Row title="Reciter" sub={reciterById(s.reciter).name} onPress={() => router.push('/listen')} /><Row title="Best quality" sub="Turn off to use less data, where a smaller file exists" right={<Toggle label="Best quality" on={s.highQuality} onChange={(highQuality) => s.set({ highQuality })} />} /><Row title="On this device" onPress={() => router.push('/downloads')} last /></Section>
+      <Section title="More"><Row title="Prayer times and Qibla" onPress={() => router.push('/worship')} /><Row title="Study companion" sub="Connect Claude" onPress={() => setSheet('ai')} /><Row title="Sources and thanks" onPress={() => setSheet('credits')} /><Row title="Clear reading history" onPress={() => setSheet('clear')} last /></Section>
+      <T v="meta" tone="faint" style={{ marginTop: 30 }}>Quran Ultra 1.0.0. No account, no advertising, no tracking. What you read, write and recite stays on this device.</T>
+    </Page>
+      <Sheet open={sheet === 'ai'} onClose={() => setSheet(null)} title="Study companion"><AiSettings /></Sheet>
+      <Sheet open={sheet === 'credits'} onClose={() => setSheet(null)} title="Sources and thanks" tall>{CREDITS.map(([t, d, u], i) => <Row key={t} title={t} sub={d} onPress={() => void Linking.openURL(u)} last={i === CREDITS.length - 1} />)}</Sheet>
+      <Sheet open={sheet === 'clear'} onClose={() => setSheet(null)} title="Clear reading history?"><T tone="soft">Gilded pages, places you have been and your last page will be removed. Bookmarks, notes and memorisation stay.</T><Button kind="danger" title="Clear history" style={{ marginTop: 18 }} onPress={() => { useLibrary.getState().clearHistory(); setSheet(null); }} /></Sheet>
+    </View>
+  );
+}

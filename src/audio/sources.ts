@@ -1,0 +1,12 @@
+import { SURAHS } from '../data/quran';
+import { chapterAudio, type AyahAudio } from '../data/quranCom';
+import { useSettings } from '../state/settings';
+import { everyAyahUrl, reciterById } from './reciters';
+
+/** Audio for every ayah of a surah. Word timings are only present where the publisher provides them. */
+export async function sourcesFor(reciter: string, surah: number): Promise<AyahAudio[]> {
+  const r = reciterById(reciter);
+  if (r.timed) return chapterAudio(r.timed, surah);
+  const high = useSettings.getState().highQuality;
+  return Array.from({ length: SURAHS[surah - 1].count }, (_, i) => ({ url: everyAyahUrl(r, surah, i + 1, high), segments: [] }));
+}

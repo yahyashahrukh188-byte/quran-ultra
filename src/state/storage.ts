@@ -1,0 +1,5 @@
+import Storage from 'expo-sqlite/kv-store';
+import { createJSONStorage } from 'zustand/middleware';
+export const storage = createJSONStorage(() => ({
+  getItem: (k: string) => Storage.getItemSync(k), setItem: (k: string, v: string) => Storage.setItemSync(k, v), removeItem: (k: string) => { Storage.removeItemSync(k); },
+}));

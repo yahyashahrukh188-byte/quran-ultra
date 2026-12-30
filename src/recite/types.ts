@@ -1,0 +1,11 @@
+export type ReciteEvent = { kind: 'at'; ayah: number; word: number; confidence: number } | { kind: 'searching' } | { kind: 'check'; id: string; state: 'suspected' | 'confirmed' | 'resolved' | 'uncertain'; error: string; confidence: number | null; ayah: number; word: number };
+export interface ReciteOptions { surah: number; from: number; to: number; pronunciation: boolean; onEvent: (e: ReciteEvent) => void; onProgress: (f: number) => void; onLevel: (l: number) => void }
+export interface ReciteEngine { available: boolean; start: (o: ReciteOptions) => Promise<{ stop: () => Promise<void> }> }
+/** What each kind of slip means, in plain words. */
+const swap = (a: string, b: string) => `The ${a} may have sounded like ${b}`;
+export const SLIPS: Record<string, string> = {
+  wrong_word: 'A different word was heard', omitted_word: 'This word was not heard', added_word: 'An extra word was heard near here', skipped_passage: 'A passage was passed over from here',
+  short_vowel: 'A short vowel sounded different', long_vowel: 'A long vowel sounded different', vowel_length: 'The length of a vowel was off', missing_shadda: 'The doubling (shaddah) was not clear', madd_natural: 'The natural madd was too short or too long',
+  tafkheem: 'The heaviness of a letter was off', ghunna: 'The nasal sound (ghunnah) was not clear', qalqalah: 'The bounce (qalqalah) was not clear', consonant_h_ha: swap('ح', 'ه'), consonant_ain_hamza: swap('ع', 'ء'), consonant_sad_sin: swap('ص', 'س'), consonant_dad_dal: swap('ض', 'د'), consonant_ta_ta: swap('ط', 'ت'), consonant_qaf_kaf: swap('ق', 'ك'), consonant_dhal_zay: swap('ذ', 'ز'), consonant_tha_sin: swap('ث', 'س'), consonant_zha_dhal: swap('ظ', 'ذ'), consonant_kha_ha: swap('خ', 'ح'), consonant_shin_sin: swap('ش', 'س'), consonant_other: 'A letter sounded different',
+};
+export const slipText = (k: string) => SLIPS[k] ?? 'Something sounded different here';

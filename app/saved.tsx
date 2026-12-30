@@ -1,0 +1,18 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Share, View } from 'react-native';
+import { SURAHS, keyOf, pageOf, refOf, surahOf } from '../src/data/quran';
+import { translationSync } from '../src/data/translations';
+import { SAVED, useLibrary } from '../src/state/library';
+import { Button, Choice, Empty, Page, Row, T, Tabs } from '../src/ui/kit';
+import { GildedEdge } from '../src/ui/GildedEdge';
+import { AyahCard } from './ayah';
+export default function Saved() {
+  const l = useLibrary(); const router = useRouter(); const [tab, setTab] = useState<'marks' | 'notes' | 'history'>('marks'); const [col, setCol] = useState('All'); const marks = l.bookmarks.filter((b) => col === 'All' || b.collection === col); const notes = Object.entries(l.notes).map(([a, n]) => ({ a: Number(a), ...n })).sort((x, y) => y.at - x.at); const days = Object.entries(l.days).sort((a, b) => (a[0] < b[0] ? 1 : -1));
+  const exportNotes = () => { Share.share({ message: notes.sort((x, y) => x.a - y.a).map((n) => `${surahOf(n.a).name} ${keyOf(n.a)}\n${translationSync('hilali')![n.a]}\n\n${n.text}`).join('\n\n———\n\n') }).catch(() => {}); };
+  return <Page back title="Saved" refSpace={40}><Tabs items={[{ key: 'marks', label: 'Bookmarks' }, { key: 'notes', label: 'Notes' }, { key: 'history', label: 'Reading history' }]} value={tab} onChange={setTab} />
+    {tab === 'marks' ? <View style={{ paddingTop: 16 }}>{l.collections.length > 1 ? <Choice items={['All', ...l.collections].map((c) => ({ key: c, label: c }))} value={col} onChange={setCol} /> : null}{marks.length ? marks.map((b) => <AyahCard key={b.ayah} ayah={b.ayah} onPress={() => router.push(`/read?ayah=${b.ayah}`)} />) : <Empty title="No bookmarks yet" line="While reading, hold an ayah and tap the ribbon." />}{col !== 'All' && col !== SAVED ? <Button kind="danger" title={`Delete “${col}”, keep its bookmarks`} style={{ marginTop: 20 }} onPress={() => { l.removeCollection(col); setCol('All'); }} /> : null}</View>
+      : tab === 'notes' ? <View style={{ paddingTop: 8 }}>{notes.length ? <>{notes.map((n) => <Row key={n.a} title={`${surahOf(n.a).name} ${keyOf(n.a)}`} sub={n.text} onPress={() => router.push(`/read?ayah=${n.a}`)} />)}<Button kind="quiet" icon="share" title="Export all notes" style={{ marginTop: 20 }} onPress={exportNotes} /></> : <Empty title="No notes yet" line="Hold an ayah and choose “Write a note”. Notes stay on this device." />}</View>
+        : <View style={{ paddingTop: 24 }}><GildedEdge read={l.readPages} height={46} onPage={(p) => router.push(`/read?ayah=${firstAyahOfPage(p)}`)} /><T v="meta" tone="soft" style={{ marginTop: 10 }}>{Object.keys(l.readPages).length} of 604 pages. A page turns gold after it has been open for twenty seconds.</T>{l.recent.length ? <T v="heading" style={{ marginTop: 28 }}>Places you have been</T> : null}{l.recent.slice(0, 12).map((r) => <Row key={r.at} title={`${surahOf(r.ayah).name}, ayah ${refOf(r.ayah).ayah}`} sub={`Page ${pageOf(r.ayah)}, ${new Date(r.at).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}`} onPress={() => router.push(`/read?ayah=${r.ayah}`)} />)}{days.length ? <T v="heading" style={{ marginTop: 28 }}>By day</T> : null}{days.slice(0, 30).map(([d, p]) => <Row key={d} title={new Date(`${d}T12:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} sub={`${p.length} ${p.length === 1 ? 'page' : 'pages'}, ${[...new Set(p.map((x) => SURAHS[surahOf(firstAyahOfPage(x)).n - 1].name))].slice(0, 3).join(', ')}`} />)}</View>}</Page>;
+}
+import { firstAyahOfPage } from '../src/data/quran';

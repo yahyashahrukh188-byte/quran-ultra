@@ -1,0 +1,55 @@
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { useCallback, useEffect, useState } from 'react';
+import { Platform, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Splash } from '../src/design/Splash';
+import { THEMES, ThemeContext } from '../src/design/theme';
+import { FlightLayer } from '../src/ui/Flight';
+import { useSettings } from '../src/state/settings';
+import { refreshAlerts } from '../src/worship/alerts';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+let opened = false;
+export default function Root() {
+  const [ok, failed] = useFonts({
+    UthmanicHafs: require('../assets/fonts/UthmanicHafs.ttf'),
+    Marcellus: require('@expo-google-fonts/marcellus/400Regular/Marcellus_400Regular.ttf'),
+    Hanken: require('@expo-google-fonts/hanken-grotesk/400Regular/HankenGrotesk_400Regular.ttf'),
+    HankenMedium: require('@expo-google-fonts/hanken-grotesk/500Medium/HankenGrotesk_500Medium.ttf'),
+    HankenSemi: require('@expo-google-fonts/hanken-grotesk/600SemiBold/HankenGrotesk_600SemiBold.ttf'),
+    Newsreader: require('@expo-google-fonts/newsreader/400Regular/Newsreader_400Regular.ttf'),
+    NewsreaderItalic: require('@expo-google-fonts/newsreader/400Regular_Italic/Newsreader_400Regular_Italic.ttf'),
+  });
+  const theme = THEMES[useSettings((s) => s.theme)]; const wantSplash = useSettings((s) => s.splash);
+  const [intro, setIntro] = useState(!opened && wantSplash);
+  const reveal = useCallback(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
+  const finish = useCallback(() => { opened = true; setIntro(false); }, []);
+  const ready = ok || !!failed;
+  useEffect(() => { if (ready && !intro) { opened = true; reveal(); } }, [ready, intro, reveal]);
+  useEffect(() => { if (Platform.OS !== 'web') SystemUI.setBackgroundColorAsync(theme.bg).catch(() => {}); }, [theme.bg]);
+  useEffect(() => { void refreshAlerts(); }, []);
+  if (!ready) return null;
+  const slide = { animation: 'slide_from_right' as const };
+  return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.bg }}>
+      <SafeAreaProvider>
+        <ThemeContext.Provider value={theme}>
+          <StatusBar style={intro || theme.dark ? 'light' : 'dark'} />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg }, animation: 'fade', animationDuration: 260 }}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="player" options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical' }} />
+            {['settings', 'worship', 'ayah', 'topic/[id]', 'root/[root]', 'saved', 'translations', 'downloads', 'recite', 'roots', 'reciter/[id]', 'hifz-session/[id]', 'search'].map((n) => <Stack.Screen key={n} name={n} options={slide} />)}
+          </Stack>
+          <FlightLayer />
+          {intro ? <Splash onReady={reveal} onDone={finish} /> : null}
+        </ThemeContext.Provider>
+      </SafeAreaProvider>
+      <View />
+    </GestureHandlerRootView>
+  );
+}

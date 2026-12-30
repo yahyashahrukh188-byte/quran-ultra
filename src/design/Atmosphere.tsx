@@ -1,0 +1,35 @@
+import { Canvas, Fill, Shader } from '@shopify/react-native-skia';
+import { useIsFocused } from 'expo-router';
+import { memo, useEffect } from 'react';
+import { PixelRatio, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useDerivedValue, useFrameCallback, useReducedMotion, useSharedValue } from 'react-native-reanimated';
+import { useSettings } from '../state/settings';
+import { ambientEffect, burstEffect } from './shaders';
+import { useTheme } from './theme';
+
+interface Props { height?: number; light?: [number, number]; reach?: number; pattern?: number; density?: number; still?: boolean }
+/** The app's ground: soft light on a tessellation, with gold dust in the air. Stops moving when unseen or when motion is reduced. */
+export const Atmosphere = memo(function Atmosphere({ height, light = [0.72, 0.12], reach = 0.75, pattern = 1, density = 0.6, still }: Props) {
+  const th = useTheme(); const win = useWindowDimensions(); const reduced = useReducedMotion(); const focused = useIsFocused();
+  const level = useSettings((s) => s.dust); const amount = level === 'off' ? 0 : level === 'quiet' ? density * 0.45 : density;
+  const h = height ?? win.height; const w = win.width; const px = PixelRatio.get();
+  const time = useSharedValue(40); const last = useSharedValue(0);
+  const moving = focused && !reduced && !still && amount > 0;
+  const loop = useFrameCallback((f) => { if (f.timestamp - last.value > 30) { time.value += Math.min(0.1, (f.timestamp - last.value) / 1000); last.value = f.timestamp; } }, false);
+  useEffect(() => { loop.setActive(moving); return () => loop.setActive(false); }, [moving, loop]);
+  const uniforms = useDerivedValue(() => ({ res: [w, h], px: 1, t: time.value, density: amount, pattern, dark: th.dark ? 1 : 0, light, reach, base: th.base, warm: th.warm, cool: th.cool, dust: th.dust }));
+  void px;
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: h }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Canvas style={{ width: w, height: h }}><Fill><Shader source={ambientEffect()} uniforms={uniforms} /></Fill></Canvas>
+    </View>
+  );
+});
+
+/** Gold that breaks from a mark when it is made. Drive `k` from 0 to 1. */
+export function Burst({ k, size = 84 }: { k: { value: number }; size?: number }) {
+  const th = useTheme(); const off = useSettings((s) => s.dust) === 'off';
+  const uniforms = useDerivedValue(() => ({ res: [size, size], px: 1, k: k.value, dust: th.dust }));
+  if (off) return null;
+  return <View pointerEvents="none" style={{ position: 'absolute', width: size, height: size, left: '50%', top: '50%', marginLeft: -size / 2, marginTop: -size / 2 }}><Canvas style={{ width: size, height: size }}><Fill><Shader source={burstEffect()} uniforms={uniforms} /></Fill></Canvas></View>;
+}

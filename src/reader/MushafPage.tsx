@@ -1,0 +1,48 @@
+import { memo, useMemo } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { BASMALAH, SURAHS, ayahMark, firstAyahOfPage, juzOf, pageLines, surahOf, type MushafLine } from '../data/quran';
+import { tajweedSpans } from '../data/tajweed';
+import { F, useTheme } from '../design/theme';
+import { T } from '../ui/kit';
+import { TajweedWord, wordSlices } from './QuranText';
+import { SurahBand } from './SurahBand';
+
+const FIT = 17.3; // widest line, in ems, that is set at full size; longer lines are eased down to fit
+interface LineProps { line: MushafLine; width: number; size: number; height: number; activeAyah: number | null; activeWords: [number, number] | null; picked: number | null; tajweed: boolean; onTap: (ayah: number) => void; onHold: (ayah: number) => void }
+const Line = memo(function Line({ line, width, size, height, activeAyah, activeWords, picked, tajweed, onTap, onHold }: LineProps) {
+  const th = useTheme();
+  if (line.kind === 'header') return <SurahBand surah={line.surah} width={width} height={height} />;
+  const base = { fontFamily: F.quran, color: th.quran, lineHeight: height, includeFontPadding: false } as const;
+  if (line.kind === 'basmalah') return <View style={{ height, justifyContent: 'center' }}><Text allowFontScaling={false} style={[base, { fontSize: size, textAlign: 'center', writingDirection: 'rtl' }]}>{BASMALAH}</Text></View>;
+  const fs = Math.min(size, width / (line.em + 0.1));
+  return (
+    <View style={{ height, width, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: line.centered ? 'center' : 'space-between', gap: line.centered ? fs * 0.24 : 0 }}>
+      {line.words.map((w) => {
+        const now = w.ayah === activeAyah; const word = now && !!activeWords && w.word >= activeWords[0] && w.word < activeWords[1]; const sel = w.ayah === picked;
+        const bg = word ? th.mark : now || sel ? th.wash : undefined; const at = tajweed && !word ? wordSlices(w.ayah)[w.word]?.at ?? 0 : 0;
+        return (
+          <Pressable key={`${w.ayah}-${w.word}`} onPress={() => onTap(w.ayah)} onLongPress={() => onHold(w.ayah)} delayLongPress={280} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: fs * 0.16, borderRadius: 4, backgroundColor: bg }} accessible={w.word === 0} accessibilityLabel={w.word === 0 ? `${SURAHS[surahOf(w.ayah).n - 1].name}, ayah ${w.ayah - surahOf(w.ayah).first + 1}` : undefined} accessibilityHint="Hold for options">
+            <Text allowFontScaling={false} style={[base, { fontSize: fs, color: word ? th.goldBright : th.quran }]}>{tajweed && !word ? <TajweedWord text={w.text} at={at} spans={tajweedSpans(w.ayah)} /> : w.text}</Text>
+            {w.end ? <Text allowFontScaling={false} style={[base, { fontSize: fs, color: th.gold }]}>{ayahMark(w.end)}</Text> : null}
+          </Pressable>);
+      })}
+    </View>
+  );
+});
+
+interface Props { page: number; width: number; height: number; activeAyah: number | null; activeWords: [number, number] | null; picked: number | null; tajweed: boolean; onTap: (ayah: number) => void; onHold: (ayah: number) => void }
+/** A page of the Madinah mushaf: the same fifteen lines, broken at the same words. */
+export const MushafPage = memo(function MushafPage({ page, width, height, activeAyah, activeWords, picked, tajweed, onTap, onHold }: Props) {
+  const lines = useMemo(() => pageLines(page), [page]); const first = firstAyahOfPage(page);
+  const label = 26; const inner = Math.min(width - 32, (height - label * 2) * 0.66, 760); const lh = Math.min((height - label * 2 - 6) / 15, inner / 7.2); const size = Math.min(inner / FIT, lh / 1.72);
+  const has = (l: MushafLine, a: number | null) => a !== null && l.kind === 'text' && l.words[0].ayah <= a && l.words[l.words.length - 1].ayah >= a;
+  return (
+    <View style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: inner, height: label, flexDirection: 'row', justifyContent: 'space-between' }}><T v="meta" tone="faint" maxFontSizeMultiplier={1.2}>{surahOf(first).name}</T><T v="meta" tone="faint" maxFontSizeMultiplier={1.2}>Juz {juzOf(first)}</T></View>
+      <View style={{ width: inner, height: lh * 15, justifyContent: 'center' }}>
+        {lines.map((l, i) => { const a = has(l, activeAyah) ? activeAyah : null; return <Line key={i} line={l} width={inner} size={size} height={lh} activeAyah={a} activeWords={a === null ? null : activeWords} picked={has(l, picked) ? picked : null} tajweed={tajweed} onTap={onTap} onHold={onHold} />; })}
+      </View>
+      <View style={{ height: label, justifyContent: 'flex-end' }}><T v="meta" tone="faint" center maxFontSizeMultiplier={1.2} style={{ fontVariant: ['lining-nums'] }}>{page}</T></View>
+    </View>
+  );
+});

@@ -1,0 +1,35 @@
+export interface Reciter { id: string; name: string; ar: string; style: string; about: string; /** Quran.com recitation, with published word timings */ timed?: number; /** EveryAyah folders by quality */ dirs?: { kbps: number; dir: string }[] }
+const ea = (...d: [number, string][]) => d.map(([kbps, dir]) => ({ kbps, dir }));
+export const RECITERS: Reciter[] = [
+  { id: 'alafasy', name: 'Mishary Rashid al-Afasy', ar: 'مشاري راشد العفاسي', style: 'Murattal', about: 'Kuwaiti imam and reciter, among the most widely heard voices today.', timed: 7 },
+  { id: 'husary', name: 'Mahmoud Khalil al-Husary', ar: 'محمود خليل الحصري', style: 'Murattal', about: 'Egyptian master (1917 to 1980), known for measured, exact tajweed. A model for learners.', timed: 6 },
+  { id: 'husary-muallim', name: 'Mahmoud Khalil al-Husary', ar: 'محمود خليل الحصري', style: 'Teaching', about: 'His slow teaching recitation, made for repeating along.', timed: 12 },
+  { id: 'minshawi', name: 'Mohamed Siddiq al-Minshawi', ar: 'محمد صديق المنشاوي', style: 'Murattal', about: 'Egyptian reciter (1920 to 1969), loved for the humility in his voice.', timed: 9 },
+  { id: 'minshawi-mujawwad', name: 'Mohamed Siddiq al-Minshawi', ar: 'محمد صديق المنشاوي', style: 'Mujawwad', about: 'His slower, melodic recitation.', timed: 8 },
+  { id: 'abdulbasit', name: 'Abdul Basit Abdus-Samad', ar: 'عبد الباسط عبد الصمد', style: 'Murattal', about: 'Egyptian reciter (1927 to 1988), heard across the world for his breath and clarity.', timed: 2 },
+  { id: 'abdulbasit-mujawwad', name: 'Abdul Basit Abdus-Samad', ar: 'عبد الباسط عبد الصمد', style: 'Mujawwad', about: 'The celebrated melodic recitation.', timed: 1 },
+  { id: 'sudais', name: 'Abdur-Rahman as-Sudais', ar: 'عبد الرحمن السديس', style: 'Murattal', about: 'Imam of the Grand Mosque in Makkah.', timed: 3 },
+  { id: 'shuraym', name: 'Saud ash-Shuraym', ar: 'سعود الشريم', style: 'Murattal', about: 'Long-serving imam of the Grand Mosque in Makkah.', timed: 10 },
+  { id: 'shatri', name: 'Abu Bakr ash-Shatri', ar: 'أبو بكر الشاطري', style: 'Murattal', about: 'Saudi reciter with a warm, steady pace.', timed: 4 },
+  { id: 'rifai', name: 'Hani ar-Rifai', ar: 'هاني الرفاعي', style: 'Murattal', about: 'Imam and reciter from Jeddah, known for emotive recitation.', timed: 5 },
+  { id: 'tablawi', name: 'Mohamed al-Tablawi', ar: 'محمد الطبلاوي', style: 'Murattal', about: 'Egyptian reciter (1934 to 2020) of the classical school.', timed: 11 },
+  { id: 'muaiqly', name: 'Maher al-Muaiqly', ar: 'ماهر المعيقلي', style: 'Murattal', about: 'Imam of the Grand Mosque in Makkah.', dirs: ea([128, 'MaherAlMuaiqly128kbps'], [64, 'Maher_AlMuaiqly_64kbps']) },
+  { id: 'ghamdi', name: 'Saad al-Ghamdi', ar: 'سعد الغامدي', style: 'Murattal', about: 'Saudi reciter, a favourite for memorisation.', dirs: ea([40, 'Ghamadi_40kbps']) },
+  { id: 'dussary', name: 'Yasser ad-Dussary', ar: 'ياسر الدوسري', style: 'Murattal', about: 'Imam of the Grand Mosque in Makkah.', dirs: ea([128, 'Yasser_Ad-Dussary_128kbps']) },
+  { id: 'qatami', name: 'Nasser al-Qatami', ar: 'ناصر القطامي', style: 'Murattal', about: 'Saudi imam and reciter from Riyadh.', dirs: ea([128, 'Nasser_Alqatami_128kbps']) },
+  { id: 'ajamy', name: 'Ahmed al-Ajmi', ar: 'أحمد العجمي', style: 'Murattal', about: 'Saudi reciter with a strong, distinctive tone.', dirs: ea([128, 'ahmed_ibn_ali_al_ajamy_128kbps']) },
+  { id: 'ayyoub', name: 'Muhammad Ayyoub', ar: 'محمد أيوب', style: 'Murattal', about: 'Imam of the Prophet’s Mosque in Madinah (1952 to 2016).', dirs: ea([128, 'Muhammad_Ayyoub_128kbps'], [64, 'Muhammad_Ayyoub_64kbps']) },
+  { id: 'hudhaify', name: 'Ali al-Hudhaify', ar: 'علي الحذيفي', style: 'Murattal', about: 'Imam of the Prophet’s Mosque in Madinah.', dirs: ea([128, 'Hudhaify_128kbps'], [64, 'Hudhaify_64kbps']) },
+  { id: 'jaber', name: 'Ali Jaber', ar: 'علي جابر', style: 'Murattal', about: 'Former imam of the Grand Mosque in Makkah (1954 to 2005).', dirs: ea([64, 'Ali_Jaber_64kbps']) },
+  { id: 'jibreel', name: 'Muhammad Jibreel', ar: 'محمد جبريل', style: 'Murattal', about: 'Egyptian reciter, long associated with the Mosque of Amr ibn al-As.', dirs: ea([128, 'Muhammad_Jibreel_128kbps'], [64, 'Muhammad_Jibreel_64kbps']) },
+  { id: 'basfar', name: 'Abdullah Basfar', ar: 'عبد الله بصفر', style: 'Murattal', about: 'Saudi reciter and teacher from Jeddah.', dirs: ea([192, 'Abdullah_Basfar_192kbps'], [64, 'Abdullah_Basfar_64kbps']) },
+  { id: 'abbad', name: 'Fares Abbad', ar: 'فارس عباد', style: 'Murattal', about: 'Yemeni reciter with a gentle delivery.', dirs: ea([64, 'Fares_Abbad_64kbps']) },
+  { id: 'budair', name: 'Salah al-Budair', ar: 'صلاح البدير', style: 'Murattal', about: 'Imam of the Prophet’s Mosque in Madinah.', dirs: ea([128, 'Salah_Al_Budair_128kbps']) },
+];
+export const reciterById = (id: string): Reciter => RECITERS.find((r) => r.id === id) ?? RECITERS[0];
+const pad = (n: number) => String(n).padStart(3, '0');
+export function everyAyahUrl(r: Reciter, surah: number, ayah: number, high: boolean): string {
+  const dirs = [...r.dirs!].sort((a, b) => b.kbps - a.kbps); const d = high ? dirs[0] : dirs[dirs.length - 1];
+  return `https://everyayah.com/data/${d.dir}/${pad(surah)}${pad(ayah)}.mp3`;
+}
+export const fileName = (surah: number, ayah: number) => `${pad(surah)}${pad(ayah)}.mp3`;
