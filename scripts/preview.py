@@ -11,7 +11,13 @@ def fix(t):
     for old, new in names.items(): t = t.replace(f'"{old}"', f'(self.__B+"{new}")')
     return t.replace('"/_expo/', 'self.__B+"_expo/').replace("`/${", "`${self.__B}${")
 for p in (out / "_expo").rglob("*.js"): p.write_text(fix(p.read_text()))
-html = (out / "index.html").read_text(); scripts = re.findall(r'<script src="/([^"]+)"', html)
+js = {str(p.relative_to(out)): f"j/{i}.js" for i, p in enumerate(sorted((out / "_expo").rglob("*.js")))}; (out / "j").mkdir()
+for old, new in js.items():
+    t = (out / old).read_text()
+    for a, b in js.items(): t = t.replace(a, b)
+    (out / new).write_text(t)
+shutil.rmtree(out / "_expo")
+html = (out / "index.html").read_text(); scripts = [js[s] for s in re.findall(r'<script src="/([^"]+)"', html)]
 (out / "index.html").write_text(f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Quran Ultra</title>
 <meta name="claude:search" content="A working preview of Quran Ultra, a mobile Quran app in black and gold. Opens with the name forming from gold dust, then lets you read the 604-page mushaf, search by word or meaning, explore word roots, memorise and see prayer times. Recitations and tafsir load only in the installed app.">
