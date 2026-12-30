@@ -4,6 +4,8 @@ import { memo, useEffect, useMemo } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useDerivedValue, useFrameCallback, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { useSettings } from '../state/settings';
+import { canDraw } from './canDraw';
+import { Safely } from './Safely';
 import { ambientEffect, burstEffect } from './shaders';
 import { useTheme } from './theme';
 
@@ -19,9 +21,10 @@ export const Atmosphere = memo(function Atmosphere({ height, light = [0.72, 0.12
   const loop = useFrameCallback((f) => { if (f.timestamp - last.value > 30) { time.value += Math.min(0.1, (f.timestamp - last.value) / 1000); last.value = f.timestamp; } }, false);
   useEffect(() => { loop.setActive(moving); return () => loop.setActive(false); }, [moving, loop]);
   const uniforms = useDerivedValue(() => ({ res: [w, h], px: 1, t: time.value, density: amount, pattern, dark: th.dark ? 1 : 0, light, reach, melt: height ? 1 : 0, base, warm: th.warm, cool: th.cool, dust: th.dust }));
+  if (!canDraw()) return null;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: h }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Canvas style={{ width: w, height: h }}><Fill><Shader source={ambientEffect()} uniforms={uniforms} /></Fill></Canvas>
+      <Safely><Canvas style={{ width: w, height: h }}><Fill><Shader source={ambientEffect()} uniforms={uniforms} /></Fill></Canvas></Safely>
     </View>
   );
 });
@@ -30,6 +33,6 @@ export const Atmosphere = memo(function Atmosphere({ height, light = [0.72, 0.12
 export function Burst({ k, size = 84 }: { k: { value: number }; size?: number }) {
   const th = useTheme(); const off = useSettings((s) => s.dust) === 'off';
   const uniforms = useDerivedValue(() => ({ res: [size, size], px: 1, k: k.value, dust: th.dust }));
-  if (off) return null;
-  return <View pointerEvents="none" style={{ position: 'absolute', width: size, height: size, left: '50%', top: '50%', marginLeft: -size / 2, marginTop: -size / 2 }}><Canvas style={{ width: size, height: size }}><Fill><Shader source={burstEffect()} uniforms={uniforms} /></Fill></Canvas></View>;
+  if (off || !canDraw()) return null;
+  return <View pointerEvents="none" style={{ position: 'absolute', width: size, height: size, left: '50%', top: '50%', marginLeft: -size / 2, marginTop: -size / 2 }}><Safely><Canvas style={{ width: size, height: size }}><Fill><Shader source={burstEffect()} uniforms={uniforms} /></Fill></Canvas></Safely></View>;
 }

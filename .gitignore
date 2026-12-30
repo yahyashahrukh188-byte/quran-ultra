@@ -7,3 +7,4 @@ dist/
 .DS_Store
 .env*
 expo-env.d.ts
+dist-pages/

@@ -7,6 +7,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { canDraw } from '../src/design/canDraw';
+import { Safely } from '../src/design/Safely';
 import { Splash } from '../src/design/Splash';
 import { THEMES, ThemeContext } from '../src/design/theme';
 import { PortalHost } from '../src/ui/Portal';
@@ -27,7 +29,7 @@ export default function Root() {
     NewsreaderItalic: require('@expo-google-fonts/newsreader/400Regular_Italic/Newsreader_400Regular_Italic.ttf'),
   });
   const theme = THEMES[useSettings((s) => s.theme)]; const wantSplash = useSettings((s) => s.splash);
-  const [intro, setIntro] = useState(!opened && wantSplash);
+  const [intro, setIntro] = useState(!opened && wantSplash && canDraw());
   const reveal = useCallback(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
   const finish = useCallback(() => { opened = true; setIntro(false); }, []);
   const ready = ok || !!failed;
@@ -48,7 +50,7 @@ export default function Root() {
           </Stack>
           <PortalHost />
           <FlightLayer />
-          {intro ? <Splash onReady={reveal} onDone={finish} /> : null}
+          {intro ? <Safely onFail={() => { reveal(); finish(); }}><Splash onReady={reveal} onDone={finish} /></Safely> : null}
         </ThemeContext.Provider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
