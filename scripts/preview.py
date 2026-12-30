@@ -1,7 +1,7 @@
-"""Turns a web export into a folder that works from any address: python3 scripts/preview.py dist preview"""
+"""Turns a web export into a folder that works from any address: python3 scripts/preview.py dist preview [live]"""
 import re, shutil, sys
 from pathlib import Path
-src, out = Path(sys.argv[1]), Path(sys.argv[2]); shutil.rmtree(out, ignore_errors=True); shutil.copytree(src, out)
+src, out = Path(sys.argv[1]), Path(sys.argv[2]); live = len(sys.argv) > 3 and sys.argv[3] == "live"; shutil.rmtree(out, ignore_errors=True); shutil.copytree(src, out)
 for f in ("metadata.json", "favicon.ico"): (out / f).unlink(missing_ok=True)
 names = {}
 for i, p in enumerate(sorted((out / "assets").rglob("*.*"))):  # flat, plain names
@@ -18,9 +18,12 @@ for old, new in js.items():
     (out / new).write_text(t)
 shutil.rmtree(out / "_expo")
 html = (out / "index.html").read_text(); scripts = [js[s] for s in re.findall(r'<script src="/([^"]+)"', html)]
+about = "Quran Ultra: read the 604-page Madinah mushaf, listen with word-by-word highlighting, search by meaning, study tafsir and word roots, memorise, and see prayer times." if live else "A working preview of Quran Ultra, a mobile Quran app in black and gold. Opens with the name forming from gold dust, then lets you read the 604-page mushaf, search by word or meaning, explore word roots, memorise and see prayer times. Recitations and tafsir load only in the installed app."
+tag = "description" if live else "claude:search"
+(out / ".nojekyll").touch() if live else None
 (out / "index.html").write_text(f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Quran Ultra</title>
-<meta name="claude:search" content="A working preview of Quran Ultra, a mobile Quran app in black and gold. Opens with the name forming from gold dust, then lets you read the 604-page mushaf, search by word or meaning, explore word roots, memorise and see prayer times. Recitations and tafsir load only in the installed app.">
+<meta name="{tag}" content="{about}">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body,#root{{height:100%;margin:0;background:#050506}}body{{overflow:hidden}}#root{{display:flex;flex:1}}#w{{position:fixed;inset:0;display:grid;place-items:center;color:#8A857A;font:15px system-ui,sans-serif;text-align:center;padding:24px}}</style></head>
 <body><div id="w">Opening Quran Ultra</div><div id="root"></div>
