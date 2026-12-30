@@ -1,8 +1,12 @@
 import { getJSON, setJSON } from './files';
 import { SURAHS, indexOfKey, wordCount } from './quran';
 
+/** Set only for the shareable web preview, which is not allowed to reach other sites. */
+export const PREVIEW = process.env.EXPO_PUBLIC_PREVIEW === '1';
+export const PREVIEW_NOTE = 'This preview page cannot reach other sites. Recitations, tafsir and word meanings load in the installed app.';
 const API = 'https://api.quran.com/api/v4';
 async function get<T>(path: string): Promise<T> {
+  if (PREVIEW) throw new Error(PREVIEW_NOTE);
   let res: Response;
   try { res = await fetch(API + path); } catch { throw new Error('No connection. This needs the internet the first time; after that it stays on your device.'); }
   if (!res.ok) throw new Error(`Quran.com answered ${res.status}. Try again in a moment.`);

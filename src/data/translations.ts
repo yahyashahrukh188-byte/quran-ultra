@@ -1,4 +1,5 @@
 import { getJSON, setJSON, remove } from './files';
+import { PREVIEW, PREVIEW_NOTE } from './quranCom';
 import { SURAHS, AYAH_COUNT } from './quran';
 
 export interface Translation { id: string; title: string; author: string; language: string; source: string; bundled: boolean; rtl?: boolean; version?: string; encKey?: string }
@@ -47,7 +48,7 @@ export const footnote = (id: string, ayah: number): string | undefined => memory
 
 /** Downloads every surah from QuranEnc and only keeps the result when all 6,236 ayahs arrived in order. */
 export async function downloadTranslation(id: string, onProgress: (f: number) => void): Promise<void> {
-  const t = translationById(id); if (!t?.encKey) throw new Error('This translation cannot be downloaded.');
+  const t = translationById(id); if (!t?.encKey) throw new Error('This translation cannot be downloaded.'); if (PREVIEW) throw new Error(PREVIEW_NOTE);
   const text: string[] = new Array(AYAH_COUNT); const notes: Notes = {}; let done = 0; let next = 0;
   const worker = async () => {
     while (next < SURAHS.length) {

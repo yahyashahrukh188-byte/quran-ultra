@@ -3,6 +3,12 @@ import { useSettings, type Place } from '../state/settings';
 import { methodFor } from './prayer';
 import { refreshAlerts } from './alerts';
 
+export const CITIES: (Place & { iso: string })[] = [
+  { name: 'Makkah', lat: 21.4225, lng: 39.8262, iso: 'SA' }, { name: 'Madinah', lat: 24.4672, lng: 39.6111, iso: 'SA' }, { name: 'Riyadh', lat: 24.7136, lng: 46.6753, iso: 'SA' }, { name: 'Dubai', lat: 25.2048, lng: 55.2708, iso: 'AE' }, { name: 'Cairo', lat: 30.0444, lng: 31.2357, iso: 'EG' }, { name: 'Istanbul', lat: 41.0082, lng: 28.9784, iso: 'TR' },
+  { name: 'Karachi', lat: 24.8607, lng: 67.0011, iso: 'PK' }, { name: 'Lahore', lat: 31.5204, lng: 74.3587, iso: 'PK' }, { name: 'Dhaka', lat: 23.8103, lng: 90.4125, iso: 'BD' }, { name: 'Jakarta', lat: -6.2088, lng: 106.8456, iso: 'ID' }, { name: 'London', lat: 51.5074, lng: -0.1278, iso: 'GB' }, { name: 'New York', lat: 40.7128, lng: -74.006, iso: 'US' },
+];
+export const setCity = ({ iso, ...place }: Place & { iso: string }) => keep(place, iso);
+
 /** Asked for only when someone turns on prayer times or the Qibla. */
 export async function locate(): Promise<Place> {
   const p = await Location.requestForegroundPermissionsAsync(); if (!p.granted) throw new Error('Location is off for Quran Ultra. You can turn it on in your phone settings, or type a city.');

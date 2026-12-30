@@ -1,5 +1,5 @@
 import { SURAHS } from '../data/quran';
-import { chapterAudio, type AyahAudio } from '../data/quranCom';
+import { PREVIEW, PREVIEW_NOTE, chapterAudio, type AyahAudio } from '../data/quranCom';
 import { useSettings } from '../state/settings';
 import { everyAyahUrl, reciterById } from './reciters';
 
@@ -7,6 +7,7 @@ import { everyAyahUrl, reciterById } from './reciters';
 export async function sourcesFor(reciter: string, surah: number): Promise<AyahAudio[]> {
   const r = reciterById(reciter);
   if (r.timed) return chapterAudio(r.timed, surah);
+  if (PREVIEW) throw new Error(PREVIEW_NOTE);
   const high = useSettings.getState().highQuality;
   return Array.from({ length: SURAHS[surah - 1].count }, (_, i) => ({ url: everyAyahUrl(r, surah, i + 1, high), segments: [] }));
 }

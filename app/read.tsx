@@ -25,7 +25,7 @@ export default function Read() {
   const th = useTheme(); const ins = useSafeAreaInsets(); const { width, height } = useWindowDimensions();
   const mode = useSettings((s) => s.readerMode); const tajweed = useSettings((s) => s.tajweed); const read = useLibrary((s) => s.readPages);
   const [ayah, setAyah] = useState(target); const [page, setPage] = useState(pageOf(target)); const [chrome, setChrome] = useState(true); const [picked, setPicked] = useState<number | null>(q.ayah || q.key ? target : null); const [sheet, setSheet] = useState<number | null>(null); const [prefs, setPrefs] = useState(false);
-  const pAyah = usePlayer((s) => s.ayah); const words = usePlayer((s) => s.words); const playing = usePlayer((s) => s.playing); const active = usePlayer((s) => s.surah !== null);
+  const pAyah = usePlayer((s) => s.ayah); const words = usePlayer((s) => s.words); const playing = usePlayer((s) => s.playing); const active = usePlayer((s) => s.surah !== null); const error = usePlayer((s) => s.error);
   const list = useRef<FlatList<number>>(null); const study = useRef<StudyHandle>(null); const dwell = useRef<ReturnType<typeof setTimeout> | null>(null);
   const spread = width > height && width >= 900; const wideRef = useRef(spread); wideRef.current = spread; const pw = spread ? width / 2 : width;
 
@@ -69,7 +69,7 @@ export default function Read() {
             <IconButton name={playing ? 'pause' : 'play'} label={playing ? 'Pause recitation' : `Play from ayah ${refOf(ayah).ayah}`} color={th.gold} onPress={() => { if (following) toggle(); else void play(ayah); }} />
             <GildedEdge read={read} page={page} onPage={(p) => { if (mode === 'mushaf') { goPage(p); setAyah(firstAyahOfPage(p)); } else goAyah(firstAyahOfPage(p)); }} height={active ? 18 : 24} style={{ flex: 1, marginBottom: active ? 18 : 0 }} />
           </View>
-          {active ? <T v="meta" tone="soft" numberOfLines={1} style={{ position: 'absolute', left: 56, right: 16, bottom: 7 }} onPress={() => router.push('/player')}>{pAyah !== null ? `${SURAHS[refOf(pAyah).surah - 1].name} ${refOf(pAyah).surah}:${refOf(pAyah).ayah}, ` : ''}{reciterById(usePlayer.getState().reciter).name}</T> : null}
+          {active ? <T v="meta" tone={error ? 'error' : 'soft'} numberOfLines={1} style={{ position: 'absolute', left: 56, right: 16, bottom: 7 }} onPress={() => router.push('/player')}>{error ?? <>{pAyah !== null ? `${SURAHS[refOf(pAyah).surah - 1].name} ${refOf(pAyah).surah}:${refOf(pAyah).ayah}, ` : ''}{reciterById(usePlayer.getState().reciter).name}</>}</T> : null}
         </Glass>
       </Animated.View>
       <ReadingSheet open={prefs} onClose={() => setPrefs(false)} />
