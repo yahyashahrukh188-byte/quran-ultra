@@ -40,6 +40,12 @@ let list: AudioPlaylist | null = null; let at: number[] = []; let files = 0;
 let ticket = 0; let extending = false; let turnTimer: ReturnType<typeof setTimeout> | null = null; let unsaved = 0; let lastTick = 0; let quiet = 0;
 /** A place inside a recording we asked for. A player that is still loading can ignore the request, so it is asked again until it lands. */
 let aim: { ms: number; asked: number; until: number } | null = null;
+/** Gives up on a recording whose server never answers, so the listener is told instead of left on "Loading". */
+let patience: ReturnType<typeof setTimeout> | null = null;
+function expectSound() {
+  if (patience) clearTimeout(patience); const mine = ticket;
+  patience = setTimeout(() => { patience = null; const s = get(); if (mine !== ticket || !list || list.isLoaded || s.turn) return; aim = null; list.pause(); put({ loading: false, playing: false, error: `${findReciter(s.reciter).name}’s recording is not answering. Check your connection, or choose another reciter.` }); }, 15000);
+}
 const get = usePlayer.getState; const put = usePlayer.setState; const gap = () => useSettings.getState().gap;
 
 async function clipsFor(reciter: string, surah: number, from: number, to: number): Promise<Clip[]> {
@@ -69,7 +75,7 @@ function follow(index: number) {
 function goTo(index: number, start: boolean) {
   const c = get().clips[index]; if (!list || !c) return; endTurn(); quiet = Date.now() + 350;
   const from = (c.from ?? 0) / 1000; const moved = list.currentIndex !== at[index]; if (moved) list.skipTo(at[index]); if (!moved || from > 0) void list.seekTo(from); aim = from > 0 ? { ms: from * 1000, asked: Date.now(), until: Date.now() + 15000 } : null;
-  follow(index); if (start) list.play();
+  follow(index); if (start) { list.play(); if (moved) expectSound(); }
 }
 function endTurn() { if (turnTimer) clearTimeout(turnTimer); turnTimer = null; if (get().turn) put({ turn: null }); }
 /** The reciter has finished an ayah: hold still long enough for it to be repeated, then carry on from `next`. */
@@ -122,7 +128,7 @@ async function start(clips: Clip[], index: number, loop: boolean) {
   await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' });
   const laid = layFiles(clips); at = laid.at; files = laid.files.length; list?.destroy();
   list = createAudioPlaylist({ sources: laid.files.map((uri) => ({ uri })), loop: loop && clips[0].from === undefined && gap() === 0 ? 'all' : 'none', updateInterval: 80 });
-  put({ clips }); attach(list); goTo(index, false); list.playbackRate = useSettings.getState().rate; list.play();
+  put({ clips }); attach(list); goTo(index, false); list.playbackRate = useSettings.getState().rate; list.play(); expectSound();
   list.setActiveForLockScreen(true, metadata(), { showNextTrack: true, showPreviousTrack: true });
 }
 export interface PlayOptions { reciter?: string; from?: number; to?: number; each?: number; whole?: number; loop?: boolean }
