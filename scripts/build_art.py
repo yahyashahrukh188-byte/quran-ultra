@@ -38,3 +38,10 @@ icon(1024, 1.12, True).save(A / "icon.png"); icon(1024, .74, False).save(A / "ic
 n = Image.new("RGBA", (96, 96)); nd_ = ImageDraw.Draw(n)
 for k in (0, 45): nd_.polygon([(48 + 38 * np.cos(np.radians(k + 45 + 90 * j)), 48 + 38 * np.sin(np.radians(k + 45 + 90 * j))) for j in range(4)], outline=(255,) * 4, width=6)
 nd_.ellipse((40, 40, 56, 56), fill=(255,) * 4); n.save(A / "notification.png"); Image.new("RGBA", (8, 8)).save(A / "blank.png")
+
+# Web opening: where each grain comes to rest. x, y (16-bit) and a light value (8-bit), packed for the page itself.
+import base64, struct
+ys, xs = np.where(a > .5); g = np.gradient(h); lit = np.clip(.46 - 3.4 * g[0] - 1.7 * g[1], .08, 1); r2 = np.random.default_rng(11)
+w = .55 + .9 * np.hypot(g[0], g[1])[ys, xs] / np.hypot(g[0], g[1]).max(); pick = r2.choice(len(xs), 15000, replace=False, p=w / w.sum()); buf = bytearray()
+for i in pick: buf += struct.pack("<HHB", int((xs[i] + r2.random()) / W * 65535), int((ys[i] + r2.random()) / H * 65535), int(lit[ys[i], xs[i]] * 255))
+(R / "web" / "grains.txt").write_text(base64.b64encode(bytes(buf)).decode())

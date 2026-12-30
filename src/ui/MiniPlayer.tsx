@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { usePlayer, toggle, stop } from '../audio/player';
-import { reciterById } from '../audio/reciters';
+import { findReciter as reciterById } from '../audio/catalogue';
 import { SURAHS, refOf } from '../data/quran';
 import { useTheme } from '../design/theme';
 import { Glass, IconButton, T, Tap } from './kit';

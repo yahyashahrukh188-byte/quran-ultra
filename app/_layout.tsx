@@ -11,6 +11,7 @@ import { canDraw } from '../src/design/canDraw';
 import { Safely } from '../src/design/Safely';
 import { Splash } from '../src/design/Splash';
 import { THEMES, ThemeContext } from '../src/design/theme';
+import { loadCatalogue } from '../src/audio/catalogue';
 import { PortalHost } from '../src/ui/Portal';
 import { FlightLayer } from '../src/ui/Flight';
 import { useSettings } from '../src/state/settings';
@@ -29,25 +30,26 @@ export default function Root() {
     NewsreaderItalic: require('@expo-google-fonts/newsreader/400Regular_Italic/Newsreader_400Regular_Italic.ttf'),
   });
   const theme = THEMES[useSettings((s) => s.theme)]; const wantSplash = useSettings((s) => s.splash);
-  const [intro, setIntro] = useState(!opened && wantSplash && canDraw());
+  const [intro, setIntro] = useState(!opened && wantSplash && Platform.OS !== 'web' && canDraw());
   const reveal = useCallback(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
   const finish = useCallback(() => { opened = true; setIntro(false); }, []);
   const ready = ok || !!failed;
   useEffect(() => { if (ready && !intro) { opened = true; reveal(); } }, [ready, intro, reveal]);
   useEffect(() => { if (Platform.OS !== 'web') SystemUI.setBackgroundColorAsync(theme.bg).catch(() => {}); }, [theme.bg]);
-  useEffect(() => { void refreshAlerts(); }, []);
-  if (!ready) return null;
+  useEffect(() => { void refreshAlerts(); if (useSettings.getState().reciter.startsWith('mq:')) void loadCatalogue(); }, []);
+  // On the web the opening is drawn by the page itself, from the very first frame. Tell it when the app is ready behind it.
+  useEffect(() => { if (ready && Platform.OS === 'web') { const id = setTimeout(() => (globalThis as { __ready?: () => void }).__ready?.(), 60); return () => clearTimeout(id); } }, [ready]);
   const slide = { animation: 'slide_from_right' as const };
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.bg }}>
       <SafeAreaProvider>
         <ThemeContext.Provider value={theme}>
           <StatusBar style={intro || theme.dark ? 'light' : 'dark'} />
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg }, animation: 'fade', animationDuration: 260 }}>
+          {ready ? <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg }, animation: 'fade', animationDuration: 260 }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="player" options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical' }} />
-            {['settings', 'worship', 'ayah', 'topic/[id]', 'root/[root]', 'saved', 'translations', 'downloads', 'recite', 'roots', 'reciter/[id]', 'hifz-session/[id]', 'search'].map((n) => <Stack.Screen key={n} name={n} options={slide} />)}
-          </Stack>
+            {['settings', 'worship', 'ayah', 'topic/[id]', 'root/[root]', 'saved', 'translations', 'downloads', 'recite', 'roots', 'reciters', 'reciter/[id]', 'hifz-session/[id]', 'search'].map((n) => <Stack.Screen key={n} name={n} options={slide} />)}
+          </Stack> : null}
           <PortalHost />
           <FlightLayer />
           {intro ? <Safely onFail={() => { reveal(); finish(); }}><Splash onReady={reveal} onDone={finish} /></Safely> : null}

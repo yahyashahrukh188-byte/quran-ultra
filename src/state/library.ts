@@ -11,16 +11,16 @@ export interface Library {
   lastRead: { ayah: number; at: number } | null; recent: { ayah: number; at: number }[];
   /** Pages read, by day. The gilded edge is drawn from this. */
   days: Record<string, number[]>; readPages: Record<number, string>;
-  searches: string[]; worship: Record<string, string[]>;
+  listened: Record<string, number>; searches: string[]; worship: Record<string, string[]>;
 }
 interface Actions {
   toggleBookmark: (ayah: number, collection?: string) => boolean; moveBookmark: (ayah: number, collection: string) => void;
   addCollection: (name: string) => void; removeCollection: (name: string) => void; setNote: (ayah: number, text: string) => void;
-  visit: (ayah: number) => void; pageRead: (page: number) => void; addSearch: (q: string) => void; clearSearches: () => void; clearHistory: () => void; toggleWorship: (day: string, prayer: string) => void;
+  visit: (ayah: number) => void; pageRead: (page: number) => void; addSearch: (q: string) => void; heard: (seconds: number) => void; clearSearches: () => void; clearHistory: () => void; toggleWorship: (day: string, prayer: string) => void;
 }
 export const SAVED = 'Saved';
 export const useLibrary = create<Library & Actions>()(persist((set, get) => ({
-  bookmarks: [], collections: [SAVED], notes: {}, lastRead: null, recent: [], days: {}, readPages: {}, searches: [], worship: {},
+  bookmarks: [], collections: [SAVED], notes: {}, lastRead: null, recent: [], days: {}, readPages: {}, listened: {}, searches: [], worship: {},
   toggleBookmark: (ayah, collection = SAVED) => {
     const has = get().bookmarks.some((b) => b.ayah === ayah);
     set((s) => ({ bookmarks: has ? s.bookmarks.filter((b) => b.ayah !== ayah) : [{ ayah, at: Date.now(), collection }, ...s.bookmarks] }));
@@ -39,8 +39,9 @@ export const useLibrary = create<Library & Actions>()(persist((set, get) => ({
     const d = today(); const list = s.days[d] ?? []; if (list.includes(page)) return s;
     return { days: { ...s.days, [d]: [...list, page] }, readPages: { ...s.readPages, [page]: d } };
   }),
+  heard: (seconds) => set((s) => { const d = today(); return { listened: { ...s.listened, [d]: Math.round((s.listened[d] ?? 0) + seconds) } }; }),
   addSearch: (q) => { const t = q.trim(); if (t.length > 1) set((s) => ({ searches: [t, ...s.searches.filter((x) => x !== t)].slice(0, 12) })); },
   clearSearches: () => set({ searches: [] }),
-  clearHistory: () => set({ recent: [], days: {}, readPages: {}, lastRead: null }),
+  clearHistory: () => set({ recent: [], days: {}, readPages: {}, listened: {}, lastRead: null }),
   toggleWorship: (day, prayer) => set((s) => { const l = s.worship[day] ?? []; return { worship: { ...s.worship, [day]: l.includes(prayer) ? l.filter((p) => p !== prayer) : [...l, prayer] } }; }),
 }), { name: 'library', version: 1, storage }));

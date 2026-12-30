@@ -1,4 +1,4 @@
-export interface Reciter { id: string; name: string; ar: string; style: string; about: string; /** Quran.com recitation, with published word timings */ timed?: number; /** EveryAyah folders by quality */ dirs?: { kbps: number; dir: string }[] }
+export interface Reciter { id: string; name: string; ar: string; style: string; about: string; /** Quran.com recitation, with published word timings */ timed?: number; /** EveryAyah folders by quality */ dirs?: { kbps: number; dir: string }[]; /** MP3Quran recitation: one file for each surah, with ayah and word timings */ mq?: string; /** Set when some surahs are missing */ surahs?: number[] }
 const ea = (...d: [number, string][]) => d.map(([kbps, dir]) => ({ kbps, dir }));
 export const RECITERS: Reciter[] = [
   { id: 'alafasy', name: 'Mishary Rashid al-Afasy', ar: 'مشاري راشد العفاسي', style: 'Murattal', about: 'Kuwaiti imam and reciter, among the most widely heard voices today.', timed: 7 },
@@ -25,8 +25,21 @@ export const RECITERS: Reciter[] = [
   { id: 'basfar', name: 'Abdullah Basfar', ar: 'عبد الله بصفر', style: 'Murattal', about: 'Saudi reciter and teacher from Jeddah.', dirs: ea([192, 'Abdullah_Basfar_192kbps'], [64, 'Abdullah_Basfar_64kbps']) },
   { id: 'abbad', name: 'Fares Abbad', ar: 'فارس عباد', style: 'Murattal', about: 'Yemeni reciter with a gentle delivery.', dirs: ea([64, 'Fares_Abbad_64kbps']) },
   { id: 'budair', name: 'Salah al-Budair', ar: 'صلاح البدير', style: 'Murattal', about: 'Imam of the Prophet’s Mosque in Madinah.', dirs: ea([128, 'Salah_Al_Budair_128kbps']) },
+  { id: 'matroud', name: 'Abdullah Matroud', ar: 'عبد الله المطرود', style: 'Murattal', about: 'Saudi reciter.', dirs: ea([128, 'Abdullah_Matroud_128kbps']) },
+  { id: 'juhaynee', name: 'Abdullah Awad al-Juhany', ar: 'عبد الله الجهني', style: 'Murattal', about: 'Imam of the Grand Mosque in Makkah.', dirs: ea([128, 'Abdullaah_3awwaad_Al-Juhaynee_128kbps']) },
+  { id: 'qasim', name: 'Abdul Muhsin al-Qasim', ar: 'عبد المحسن القاسم', style: 'Murattal', about: 'Imam of the Prophet’s Mosque in Madinah.', dirs: ea([192, 'Muhsin_Al_Qasim_192kbps']) },
+  { id: 'bukhatir', name: 'Salah Bukhatir', ar: 'صلاح بو خاطر', style: 'Murattal', about: 'Emirati reciter from Sharjah.', dirs: ea([128, 'Salaah_AbdulRahman_Bukhatir_128kbps']) },
+  { id: 'akhdar', name: 'Ibrahim al-Akhdar', ar: 'إبراهيم الأخضر', style: 'Murattal', about: 'Teacher of recitation in Madinah.', dirs: ea([64, 'Ibrahim_Akhdar_64kbps']) },
+  { id: 'husary-mujawwad', name: 'Mahmoud Khalil al-Husary', ar: 'محمود خليل الحصري', style: 'Mujawwad', about: 'His melodic recitation.', dirs: ea([128, 'Husary_128kbps_Mujawwad']) },
+  { id: 'neana', name: 'Ahmed Neana', ar: 'أحمد نعينع', style: 'Murattal', about: 'Egyptian reciter.', dirs: ea([128, 'Ahmed_Neana_128kbps']) },
+  { id: 'suesy', name: 'Ali Hajjaj as-Suesy', ar: 'علي حجاج السويسي', style: 'Murattal', about: 'Egyptian reciter.', dirs: ea([128, 'Ali_Hajjaj_AlSuesy_128kbps']) },
+  { id: 'yassin', name: 'Sahl Yassin', ar: 'سهل ياسين', style: 'Murattal', about: 'Saudi reciter.', dirs: ea([128, 'Sahl_Yassin_128kbps']) },
+  { id: 'salamah', name: 'Yaser Salamah', ar: 'ياسر سلامة', style: 'Murattal', about: 'Reciter with a calm, even pace.', dirs: ea([128, 'Yaser_Salamah_128kbps']) },
+  { id: 'abdulkareem', name: 'Muhammad Abdul Kareem', ar: 'محمد عبد الكريم', style: 'Murattal', about: 'Reciter of the murattal style.', dirs: ea([128, 'Muhammad_AbdulKareem_128kbps']) },
+  { id: 'tunaiji', name: 'Khalifa at-Tunaiji', ar: 'خليفة الطنيجي', style: 'Murattal', about: 'Emirati reciter.', dirs: ea([64, 'khalefa_al_tunaiji_64kbps']) },
+  { id: 'qahtani', name: 'Khalid al-Qahtani', ar: 'خالد القحطاني', style: 'Murattal', about: 'Saudi reciter.', dirs: ea([192, 'Khaalid_Abdullaah_al-Qahtaanee_192kbps']) },
+  { id: 'alaqimy', name: 'Akram al-Alaqimy', ar: 'أكرم العلاقمي', style: 'Murattal', about: 'Egyptian reciter.', dirs: ea([128, 'Akram_AlAlaqimy_128kbps']) },
 ];
-export const reciterById = (id: string): Reciter => RECITERS.find((r) => r.id === id) ?? RECITERS[0];
 const pad = (n: number) => String(n).padStart(3, '0');
 export function everyAyahUrl(r: Reciter, surah: number, ayah: number, high: boolean): string {
   const dirs = [...r.dirs!].sort((a, b) => b.kbps - a.kbps); const d = high ? dirs[0] : dirs[dirs.length - 1];

@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { Done } from '../ai/actions';
 import type { Source } from '../ai/tools';
 import { storage } from './storage';
-export interface Message { id: string; role: 'user' | 'assistant'; text: string; sources: Source[]; hits?: number[]; error?: string }
+export interface Message { id: string; role: 'user' | 'assistant'; text: string; sources: Source[]; hits?: number[]; error?: string; done?: Done[] }
 export interface Chat { id: string; title: string; at: number; messages: Message[] }
 interface S { chats: Chat[]; current: string | null; open: (id: string | null) => void; put: (id: string, title: string, f: (m: Message[]) => Message[]) => void; remove: (id: string) => void }
 export const useChats = create<S>()(persist((set) => ({ chats: [], current: null, open: (current) => set({ current }),

@@ -12,9 +12,9 @@ import { Icon } from '../ui/Icon';
 import { Rule, T, Tap, TextLink } from '../ui/kit';
 import { QuranText } from './QuranText';
 
-export interface StudyHandle { go: (i: number) => void; follow: (i: number) => void }
-interface Props { start: number; top: number; bottom: number; onVisible: (i: number) => void; onOpen: (i: number) => void; onToggle: () => void; picked: number | null; goTo: (i: number) => void }
-export const StudyList = forwardRef<StudyHandle, Props>(function StudyList({ start, top, bottom, onVisible, onOpen, onToggle, picked, goTo }, ref) {
+export interface StudyHandle { go: (i: number) => void; follow: (i: number, through: number) => void }
+interface Props { start: number; top: number; bottom: number; onVisible: (i: number) => void; onOpen: (i: number) => void; onToggle: () => void; picked: number | null; goTo: (i: number) => void; onDrag: () => void }
+export const StudyList = forwardRef<StudyHandle, Props>(function StudyList({ start, top, bottom, onVisible, onOpen, onToggle, picked, goTo, onDrag }, ref) {
   const [surah, setSurah] = useState(surahOf(start).n); const [from, setFrom] = useState(start); const s = SURAHS[surah - 1]; const { width } = useWindowDimensions(); const pad = Math.max(GUTTER, (width - MEASURE) / 2);
   const list = useRef<FlashListRef<number>>(null); const data = useMemo(() => Array.from({ length: s.count }, (_, i) => s.first + i), [s]);
   const wbw = useSettings((x) => x.wordByWord); const ids = useSettings((x) => x.translations); const [glosses, setGlosses] = useState<{ n: number; w: (Gloss[] | null)[] } | null>(null); const [error, setError] = useState(''); const [, bump] = useState(0);
@@ -31,12 +31,19 @@ export const StudyList = forwardRef<StudyHandle, Props>(function StudyList({ sta
     }
   }, [top]);
   const move = useCallback((i: number, animated: boolean) => { const t = surahOf(i); if (t.n !== surah) { setFrom(i); setSurah(t.n); } else if (animated) void list.current?.scrollToIndex({ index: i - s.first, animated, viewOffset: -top }); else void land(i - s.first); }, [surah, s, top, land]);
-  useImperativeHandle(ref, () => ({ go: (i) => move(i, false), follow: (i) => move(i, true) }), [move]);
+  // While someone recites, keep the line being read about a third of the way down, sliding rather than jumping.
+  const height = useWindowDimensions().height; const settle = useRef(0);
+  const glide = useCallback((i: number, through: number) => {
+    const l = list.current; if (surahOf(i).n !== surah) { move(i, false); return; } const box = l?.getLayout(i - s.first); if (!l || !box || Date.now() < settle.current) return;
+    const arabic = Math.max(60, Math.min(box.height - 60, box.height * 0.72)); const y = box.y + l.getFirstItemOffset() + 30 + arabic * through; const now = l.getAbsoluteLastScrollOffset(); const want = Math.max(0, y - height * 0.34);
+    const far = Math.abs(want - now); if (far < 34) return; settle.current = Date.now() + (far > 1400 ? 200 : 520); if (far > 1400) void land(i - s.first); else l.scrollToOffset({ offset: want, animated: true });
+  }, [surah, s, move, land, height]);
+  useImperativeHandle(ref, () => ({ go: (i) => move(i, false), follow: glide }), [move, glide]);
   const vis = useRef(onVisible); vis.current = onVisible;
   const seen = useRef(({ viewableItems }: { viewableItems: ViewToken<number>[] }) => { const f = viewableItems.find((v) => v.isViewable)?.item; if (f !== undefined && f !== null) vis.current(f); }).current;
   return (
     <FlashList ref={list} key={surah} data={data} extraData={[picked, glosses, ids.join(), wbw]} keyExtractor={String} onLoad={() => { if (from > s.first) void land(from - s.first); }} onViewableItemsChanged={seen} viewabilityConfig={{ itemVisiblePercentThreshold: 40 }}
-      maintainVisibleContentPosition={{ disabled: true }} onScrollBeginDrag={() => { landing.current++; }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + 12, paddingBottom: bottom, paddingHorizontal: pad }}
+      maintainVisibleContentPosition={{ disabled: true }} onScrollBeginDrag={() => { landing.current++; onDrag(); }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + 12, paddingBottom: bottom, paddingHorizontal: pad }}
       ListHeaderComponent={<View><SurahOpening surah={surah} />{wbw && error ? <T v="meta" tone="error" center style={{ marginBottom: 16 }}>{error}</T> : null}</View>}
       ListFooterComponent={<View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 30 }}>{surah > 1 ? <TextLink title={`Back to ${SURAHS[surah - 2].name}`} onPress={() => goTo(SURAHS[surah - 2].first)} /> : <View />}{surah < 114 ? <TextLink title={`On to ${SURAHS[surah].name}`} onPress={() => goTo(SURAHS[surah].first)} /> : null}</View>}
       renderItem={({ item }) => <AyahBlock ayah={item} picked={picked === item} gloss={wbw && glosses?.n === surah ? glosses.w[item - s.first] : null} onOpen={onOpen} onToggle={onToggle} />} />

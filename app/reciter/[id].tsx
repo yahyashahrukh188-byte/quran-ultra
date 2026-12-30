@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { FlatList, View, useWindowDimensions } from 'react-native';
 import { deleteSurah, downloadSurah, keyFor, useDownloads } from '../../src/audio/downloads';
 import { enqueue, play, useListening, usePlayer } from '../../src/audio/player';
-import { reciterById } from '../../src/audio/reciters';
+import { findReciter as reciterById } from '../../src/audio/catalogue';
 import { SURAHS } from '../../src/data/quran';
 import { Atmosphere } from '../../src/design/Atmosphere';
 import { GUTTER, MEASURE, useTheme } from '../../src/design/theme';
@@ -18,8 +18,8 @@ export default function ReciterScreen() {
   const start = (n: number) => { void play(SURAHS[n - 1].first, { reciter: r.id }); router.push('/player'); };
   return (
     <View style={{ flex: 1 }}><Page back scroll={false} atmosphere={<Atmosphere height={460} light={[0.5, 0.18]} reach={0.6} density={0.6} />}>
-      <FlatList data={SURAHS} keyExtractor={(s) => String(s.n)} extraData={[dl, now]} contentContainerStyle={{ paddingHorizontal: pad, paddingBottom: 130 }} showsVerticalScrollIndicator={false} initialNumToRender={12}
-        ListHeaderComponent={<View style={{ alignItems: 'center', paddingBottom: 26 }}><T v="arabic" tone="gold" center style={{ fontSize: 34, lineHeight: 72, textAlign: 'center' }}>{r.ar}</T><T v="title" center>{r.name}</T><T tone="soft" center style={{ marginTop: 6, maxWidth: 420 }}>{r.about}</T><View style={{ flexDirection: 'row', gap: 10, marginTop: 20 }}><Button title="Play from the start" icon="play" onPress={() => start(1)} />{mine ? null : <Button kind="quiet" title="Use everywhere" onPress={() => { thud(); useSettings.getState().set({ reciter: r.id }); }} />}</View></View>}
+      <FlatList data={r.surahs ? SURAHS.filter((x) => r.surahs!.includes(x.n)) : SURAHS} keyExtractor={(s) => String(s.n)} extraData={[dl, now]} contentContainerStyle={{ paddingHorizontal: pad, paddingBottom: 130 }} showsVerticalScrollIndicator={false} initialNumToRender={12}
+        ListHeaderComponent={<View style={{ alignItems: 'center', paddingBottom: 26 }}>{r.ar ? <T v="arabic" tone="gold" center style={{ fontSize: 34, lineHeight: 72, textAlign: 'center' }}>{r.ar}</T> : null}<T v="title" center>{r.name}</T><T tone="soft" center style={{ marginTop: 6, maxWidth: 420 }}>{r.about}</T><View style={{ flexDirection: 'row', gap: 10, marginTop: 20 }}><Button title="Play from the start" icon="play" onPress={() => start(r.surahs?.[0] ?? 1)} />{mine ? null : <Button kind="quiet" title="Use everywhere" onPress={() => { thud(); useSettings.getState().set({ reciter: r.id }); }} />}</View></View>}
         renderItem={({ item: s }) => { const k = keyFor(r.id, s.n); const p = dl.progress[k]; const have = !!dl.done[k]; const err = dl.failed[k]; return (
           <Tap onPress={() => start(s.n)} onLongPress={() => setMenu(s.n)} accessibilityLabel={`Play ${s.name}`} accessibilityHint="Hold for more" style={{ flexDirection: 'row', alignItems: 'center', minHeight: 64, borderBottomWidth: 1, borderBottomColor: th.line }}>
             <T tone="faint" style={{ width: 38, fontVariant: ['lining-nums', 'tabular-nums'] }}>{s.n}</T><View style={{ flex: 1 }}><T v="strong" tone={now === s.n ? 'gold' : 'ink'}>{s.name}</T><T v="meta" tone={err ? 'error' : 'soft'} numberOfLines={2}>{err ?? s.meaning}</T></View>

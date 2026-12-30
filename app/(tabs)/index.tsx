@@ -4,7 +4,7 @@ import { View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { play, resume, useListening, usePlayer } from '../../src/audio/player';
-import { reciterById } from '../../src/audio/reciters';
+import { findReciter as reciterById } from '../../src/audio/catalogue';
 import { JUZ, SURAHS, indexOfKey, pageOf, refOf, surahOf } from '../../src/data/quran';
 import { DAILY, TOPICS } from '../../src/data/topics';
 import { translationSync } from '../../src/data/translations';
@@ -19,18 +19,21 @@ import { useSettings } from '../../src/state/settings';
 import { fly } from '../../src/ui/Flight';
 import { GildedEdge } from '../../src/ui/GildedEdge';
 import { Icon } from '../../src/ui/Icon';
-import { Button, IconButton, Rule, Section, T, Tap, TextLink, TAB_SPACE } from '../../src/ui/kit';
+import { Greeting } from '../../src/ui/Greeting';
+import { Rings, ringColors, useToday } from '../../src/ui/Rings';
+import { Sheet } from '../../src/ui/Sheet';
+import { Button, IconButton, Row, Rule, Section, Stepper, T, Tap, TextLink, TAB_SPACE } from '../../src/ui/kit';
 import { clock, hijri, nextPrayer, until } from '../../src/worship/prayer';
 
 export default function Today() {
   const th = useTheme(); const router = useRouter(); const ins = useSafeAreaInsets(); const { width, height } = useWindowDimensions(); const pad = Math.max(GUTTER, (width - 860) / 2); const wide = width >= 760;
   const lib = useLibrary(); const s = useSettings(); const portions = useHifz((x) => x.portions); const heard = useListening((x) => x.recent[0]); const now = usePlayer();
   const [clockNow, setNow] = useState(new Date()); useEffect(() => { const id = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(id); }, []);
-  const at = lib.lastRead?.ayah ?? 0; const sur = surahOf(at); const ref = refOf(at); const d = today(); const pages = lib.days[d]?.length ?? 0; const h = hijri(clockNow, s.hijriOffset);
+  const at = lib.lastRead?.ayah ?? 0; const sur = surahOf(at); const ref = refOf(at); const d = today(); const h = hijri(clockNow, s.hijriOffset);
   const prayer = useMemo(() => nextPrayer(clockNow, s), [clockNow, s]); const due = portions.filter((p) => isDue(p, d)).length;
   const daily = indexOfKey(DAILY[Math.floor(clockNow.getTime() / 86400000 - clockNow.getTimezoneOffset() / 1440) % DAILY.length])!;
   const y = useSharedValue(0); const scroll = useAnimatedScrollHandler((e) => { y.value = e.contentOffset.y; }); const drift = useAnimatedStyle(() => ({ transform: [{ translateY: -y.value * 0.45 }] }));
-  const hour = clockNow.getHours();
+  const hour = clockNow.getHours(); const goals = useToday(); const [aims, setAims] = useState(false); const marks = lib.bookmarks.slice(0, 3);
   const listenTitle = now.surah ? SURAHS[now.surah - 1].name : heard ? SURAHS[heard.surah - 1].name : 'Al-Fātiḥah'; const listenBy = reciterById(now.surah ? now.reciter : heard?.reciter ?? s.reciter).name;
   return (
     <View style={{ flex: 1, backgroundColor: th.bg }}>
@@ -38,11 +41,15 @@ export default function Today() {
       <Animated.ScrollView onScroll={scroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad, paddingTop: ins.top + 8, paddingBottom: ins.bottom + TAB_SPACE + (now.surah ? 60 : 0) }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
           <View style={{ flex: 1 }}><T v="heading" style={{ fontSize: 17 }}>Quran Ultra</T></View>
-          <IconButton name="search" label="Search" onPress={() => router.push('/search')} /><IconButton name="settings" label="Settings" onPress={() => router.push('/settings')} style={{ marginRight: -10 }} />
+          <IconButton name="bookmark" label="Bookmarks and notes" onPress={() => router.push('/saved')} /><IconButton name="search" label="Search" onPress={() => router.push('/search')} /><IconButton name="settings" label="Settings" onPress={() => router.push('/settings')} style={{ marginRight: -10 }} />
         </View>
-        <View style={{ paddingTop: sp(9), maxWidth: MEASURE }}>
-          <T tone="soft">{h.day} {h.monthName} {h.year}</T>
-          <T v="display" style={{ marginTop: 6 }}>{lib.lastRead ? 'Where you stopped' : 'Begin with the Opening'}</T>
+        <View style={{ paddingTop: sp(4), flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}><View style={{ flex: 1 }}><Greeting /></View><T v="meta" tone="soft" style={{ paddingBottom: 9 }}>{h.day} {h.monthName}</T></View>
+        <Tap scale={0.99} onPress={() => setAims(true)} accessibilityLabel={`Today. ${goals.map((g) => `${g.name}, ${g.text}`).join('. ')}. Change your aims`} style={{ flexDirection: 'row', alignItems: 'center', gap: 24, marginTop: sp(6) }}>
+          <Rings goals={goals} size={wide ? 156 : 132} />
+          <View style={{ flex: 1, gap: 13 }}>{goals.map((g, i) => <View key={g.id} style={{ flexDirection: 'row', gap: 11 }}><View style={{ width: 3, borderRadius: 2, backgroundColor: ringColors(th.dark)[i] }} /><View><T v="label">{g.name}</T><T v="meta" tone="soft">{g.text}</T></View></View>)}</View>
+        </Tap>
+        <View style={{ paddingTop: sp(8), maxWidth: MEASURE }}>
+          <T v="heading">{lib.lastRead ? 'Where you stopped' : 'Begin with the Opening'}</T>
           <Tap scale={0.99} onPress={() => router.push(`/read?ayah=${at}`)} accessibilityLabel={`Continue reading ${sur.name}, ayah ${ref.ayah}`} style={{ marginTop: sp(4) }}>
             <QuranText ayah={at} size={wide ? 38 : 30} lines={4} style={{ textAlign: 'right' }} />
           </Tap>
@@ -53,7 +60,7 @@ export default function Today() {
         </View>
         <View style={{ marginTop: sp(9) }}>
           <GildedEdge read={lib.readPages} page={pageOf(at)} height={40} onPage={(p) => router.push(`/read?key=${firstKey(p)}`)} />
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}><T v="meta" tone="soft">{Object.keys(lib.readPages).length ? `${Object.keys(lib.readPages).length} pages gilded so far` : 'Every page you read turns gold'}</T><T v="meta" tone="soft">{pages ? `${pages} of ${s.dailyPages} today` : `${s.dailyPages} pages for today`}</T></View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}><T v="meta" tone="soft">{Object.keys(lib.readPages).length ? `${Object.keys(lib.readPages).length} pages gilded so far` : 'Every page you read turns gold'}</T><T v="meta" tone="soft">Page {pageOf(at)} of 604</T></View>
         </View>
 
         <View style={{ flexDirection: 'row', marginTop: sp(9), borderTopWidth: 1, borderBottomWidth: 1, borderColor: th.line }}>
@@ -78,6 +85,8 @@ export default function Today() {
             <QuranText ayah={daily} size={26} /><T v="read" tone="soft" style={{ marginTop: 10 }}>{translationSync(s.translations.find((x) => translationSync(x) && x !== 'translit') ?? 'hilali')![daily]}</T><T v="meta" tone="faint" style={{ marginTop: 8 }}>{surahOf(daily).name} {refOf(daily).surah}:{refOf(daily).ayah}</T></Tap>
         </Section>
 
+        <Section title="Bookmarks" action={marks.length ? <TextLink title={`See all ${lib.bookmarks.length}`} onPress={() => router.push('/saved')} /> : undefined}>{marks.length ? marks.map((b, i) => <Row key={b.ayah} icon="bookmark" title={`${surahOf(b.ayah).name}, ayah ${refOf(b.ayah).ayah}`} sub={b.collection} onPress={() => router.push(`/read?ayah=${b.ayah}`)} last={i === marks.length - 1} />) : <T tone="soft">Hold any ayah while reading, then touch the ribbon. It will be kept here.</T>}</Section>
+
         <Section title="Often returned to"><View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>{(clockNow.getDay() === 5 ? [18, 36, 67, 55, 56, 112] : [36, 67, 18, 55, 56, 112]).map((n) => <Quick key={n} n={n} cols={wide ? 6 : 3} />)}</View></Section>
 
         <Section title="Explore" action={<TextLink title="Word roots" onPress={() => router.push('/roots')} />}>
@@ -85,6 +94,7 @@ export default function Today() {
         </Section>
         <Section title="Jump to a juz"><View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>{JUZ.map((i, n) => <Tap key={n} onPress={() => router.push(`/read?ayah=${i}`)} accessibilityLabel={`Juz ${n + 1}`} style={{ width: `${100 / (wide ? 15 : 6)}%`, height: 46, alignItems: 'center', justifyContent: 'center' }}><T v="strong" tone={pageOf(i) <= pageOf(at) && lib.lastRead && (JUZ[n + 1] ?? 6236) > at ? 'gold' : 'soft'} style={{ fontVariant: ['lining-nums', 'tabular-nums'] }}>{n + 1}</T></Tap>)}</View></Section>
       </Animated.ScrollView>
+      <Sheet open={aims} onClose={() => setAims(false)} title="Your aims for each day"><Row title="Read" sub="Pages of the mushaf" right={<Stepper label="Pages" value={s.dailyPages} min={1} max={40} onChange={(dailyPages) => s.set({ dailyPages })} />} /><Row title="Listen" sub="Minutes of recitation" right={<Stepper label="Minutes" value={s.dailyMinutes} min={5} max={240} step={5} onChange={(dailyMinutes) => s.set({ dailyMinutes })} />} /><Row title="Memorise" sub="Whatever is due to be gone over" onPress={() => { setAims(false); router.push('/hifz'); }} last /><T v="meta" tone="faint" style={{ marginTop: 10 }}>The circles close as you go and begin again at midnight. A page counts after twenty seconds. Nothing is lost if you miss a day.</T></Sheet>
     </View>
   );
 }

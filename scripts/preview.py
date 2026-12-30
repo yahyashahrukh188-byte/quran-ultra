@@ -30,6 +30,8 @@ tag = "description" if live else "claude:search"
 <script>self.__B=new URL('./',location.href.split('#')[0].split('?')[0]).href;
 try{{localStorage.setItem('_t','1');localStorage.removeItem('_t')}}catch(e){{const m=new Map();Object.defineProperty(window,'localStorage',{{value:{{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)}}}})}}
 try{{history.replaceState(null,'','/')}}catch(e){{}}
-new MutationObserver((r,o)=>{{if(document.getElementById('root').childElementCount){{document.getElementById('w').remove();o.disconnect()}}}}).observe(document.getElementById('root'),{{childList:true}});
-addEventListener('error',e=>{{const w=document.getElementById('w');if(w)w.textContent='The preview could not start here: '+e.message}});
+new MutationObserver((r,o)=>{{o.disconnect()}}).observe(document.getElementById('root'),{{childList:true}});
+addEventListener('error',e=>{{if(!document.getElementById('root').childElementCount&&self.__ready)self.__ready()}});
 for(const s of {scripts}){{const e=document.createElement('script');e.src=self.__B+s;e.async=false;document.body.append(e)}}</script></body></html>""")
+import subprocess
+subprocess.run([sys.executable, str(Path(__file__).with_name('opening.py')), str(out / 'index.html')], check=True)

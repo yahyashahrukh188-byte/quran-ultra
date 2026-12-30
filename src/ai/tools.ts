@@ -2,19 +2,21 @@ import { AYAHS, SURAHS, indexOf, indexOfKey, keyOf, surahOf } from '../data/qura
 import { TAFSIRS, chapterWords, tafsir } from '../data/quranCom';
 import { allRoots, rootEntry, rootOf, unique } from '../data/roots';
 import { searchMeaning, searchText } from '../data/search';
+import { ACTION_TOOLS } from './actions';
 import { CATALOG, loadTranslation, translationById } from '../data/translations';
 
 export interface Source { kind: 'tafsir' | 'translation' | 'lexicon' | 'search'; title: string; detail: string; ayah?: number; tafsir?: number }
 const tr = async (id: string, i: number) => (await loadTranslation(id))?.[i] ?? '';
 const brief = async (i: number) => `${keyOf(i)} (${surahOf(i).name}): ${await tr('hilali', i)}`;
 
-export const TOOLS = [
+const LOOKUPS = [
   { name: 'search_quran', description: 'Find ayahs. mode "meaning" ranks by closeness of meaning and suits topics and questions; mode "words" finds exact words in Arabic or in the English translations.', input_schema: { type: 'object', properties: { query: { type: 'string' }, mode: { type: 'string', enum: ['meaning', 'words'] }, limit: { type: 'integer', minimum: 1, maximum: 30 } }, required: ['query', 'mode'] } },
   { name: 'get_ayahs', description: 'Read up to 40 consecutive ayahs with Arabic and translation. Call this before explaining any ayah.', input_schema: { type: 'object', properties: { surah: { type: 'integer' }, from: { type: 'integer' }, to: { type: 'integer' }, translations: { type: 'array', items: { type: 'string', enum: ['hilali', 'sahih', 'pickthall', 'yusufali'] } } }, required: ['surah', 'from', 'to'] } },
   { name: 'get_tafsir', description: `Read published commentary on one ayah. Sources: ${TAFSIRS.map((t) => `${t.id} = ${t.name}, ${t.author}`).join('; ')}. Use it for any claim about what an ayah means, why it was revealed, or what scholars said.`, input_schema: { type: 'object', properties: { ayah: { type: 'string', description: 'surah:ayah, such as 2:255' }, source: { type: 'integer', enum: TAFSIRS.map((t) => t.id) } }, required: ['ayah', 'source'] } },
   { name: 'get_words', description: 'Word-by-word English, transliteration and root for one ayah.', input_schema: { type: 'object', properties: { ayah: { type: 'string' } }, required: ['ayah'] } },
   { name: 'get_root', description: 'Every form and occurrence of an Arabic root, given as Arabic letters without spaces, such as رحم.', input_schema: { type: 'object', properties: { root: { type: 'string' } }, required: ['root'] } },
 ] as const;
+export const TOOLS = [...LOOKUPS, ...ACTION_TOOLS];
 
 type Input = Record<string, unknown>;
 export async function runTool(name: string, input: Input, note: (s: Source) => void): Promise<string> {

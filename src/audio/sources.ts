@@ -1,7 +1,8 @@
 import { SURAHS } from '../data/quran';
 import { PREVIEW, PREVIEW_NOTE, chapterAudio, type AyahAudio } from '../data/quranCom';
 import { useSettings } from '../state/settings';
-import { everyAyahUrl, reciterById } from './reciters';
+import { everyAyahUrl } from './reciters';
+import { findReciter as reciterById } from './catalogue';
 
 /** Audio for every ayah of a surah. Word timings are only present where the publisher provides them. */
 export async function sourcesFor(reciter: string, surah: number): Promise<AyahAudio[]> {

@@ -62,12 +62,14 @@ half4 main(float2 xy){
   float2 n = (p - b0) / bs; float along = clamp(0.6*n.x + 0.4*vn(p*0.02), 0.0, 1.0);
   float gather = smoothstep(0.0, 1.0, clamp(form*1.55 - along*0.55, 0.0, 1.0)); float loose = 1.0 - gather;
   float gone = smoothstep(0.0, 1.0, clamp(away*1.5 - along*0.5, 0.0, 1.0));
-  for (int k = 0; k < 5; k++) {
-    float fk = float(k); float cs = 1.50 + 0.27*fk;
-    float2 wind = curl(p*0.0085 + fk*3.7 + t*0.10) * 40.0 + curl(p*0.026 + fk*9.1 - t*0.16) * 9.0;
-    float2 q = p - wind*loose*(0.7+0.35*fk) - float2(0.0, 26.0*loose*(fk-1.2));
-    float2 wind2 = curl(p*0.0075 + fk*6.3 + t*0.12) * 48.0 + curl(p*0.03 + fk*2.1) * 9.0;
-    q -= (wind2 + float2(70.0, -46.0)*(0.5+0.4*fk)) * gone * (0.55+0.3*fk);
+  float2 outBy = max(abs(p - (b0 + bs*0.5)) - bs*0.5, 0.0); bool near = max(outBy.x, outBy.y) < 12.0 + 130.0*max(loose, gone);
+  float2 w1 = float2(0.0); float2 w2 = float2(0.0);
+  if (near && loose > 0.002) w1 = curl(p*0.0085 + t*0.10) * 44.0;
+  if (near && gone > 0.002) w2 = curl(p*0.0075 + 6.3 + t*0.12) * 52.0;
+  if (near) for (int k = 0; k < 4; k++) {
+    float fk = float(k); float cs = 1.55 + 0.31*fk;
+    float turn = 0.45*(fk-1.5); float2 v1 = float2(w1.x*cos(turn)-w1.y*sin(turn), w1.x*sin(turn)+w1.y*cos(turn)); float2 v2 = float2(w2.x*cos(turn)-w2.y*sin(turn), w2.x*sin(turn)+w2.y*cos(turn));
+    float2 q = p - v1*loose*(0.7+0.35*fk) - float2(0.0, 26.0*loose*(fk-1.2)) - (v2 + float2(70.0, -46.0)*(0.5+0.4*fk)) * gone * (0.55+0.3*fk);
     float2 cell = floor(q/cs); float2 r = h2(cell + fk*113.0); float2 home = (cell + 0.2 + 0.6*r)*cs;
     float seed = h1(cell*1.31 + fk*29.0);
     float2 own = (h2(cell*1.9 + fk*57.0) - 0.5) * 2.0; own *= dot(own, own);
@@ -84,11 +86,11 @@ half4 main(float2 xy){
     col = max(col, metal(v) * a * here * (0.55 + 0.5*v) * (1.0 + 0.5*loose));
   }
   float env = smoothstep(0.0, 0.16, form) * (1.0 - smoothstep(0.55, 1.0, away));
-  for (int j = 0; j < 3; j++) {
+  for (int j = 0; j < 2; j++) {
     float fj = float(j); float cs = 13.0 + 11.0*fj;
     float2 v = p - curl(p*0.006 + fj*4.0 + t*0.08)*42.0 + float2(-9.0*t, 5.0*t)*(0.4+0.4*fj); float2 cell = floor(v/cs); float2 r = h2(cell + fj*37.0);
-    float near = exp(-pow(abs((p.y - (b0.y+bs.y*0.5)) / (bs.y*0.85)), 2.0));
-    float on = step(1.0 - 0.42*near*(0.35 + 0.65*max(loose, gone)), h1(cell*2.3 + fj)); float dd = length(v - (cell+0.2+0.6*r)*cs); float size = 0.45 + 0.8*r.x*r.x;
+    float hz = exp(-pow(abs((p.y - (b0.y+bs.y*0.5)) / (bs.y*0.85)), 2.0));
+    float on = step(1.0 - 0.50*hz*(0.35 + 0.65*max(loose, gone)), h1(cell*2.3 + fj)); float dd = length(v - (cell+0.2+0.6*r)*cs); float size = 0.45 + 0.8*r.x*r.x;
     col += metal(0.45+0.5*r.y) * exp(-dd*dd/(size*size)) * on * env * (0.35+0.65*sin(t*1.6 + r.x*50.0)*sin(t*1.6 + r.x*50.0));
   }
   float2 cc = (p - (b0 + bs*0.5)) / bs; col += float3(0.052, 0.039, 0.018) * exp(-dot(cc, cc)*3.2) * gather * (1.0-gone);
