@@ -4,7 +4,7 @@
 /* The opening starts with the page, before the app has loaded, and runs on its own thread so loading cannot make it stutter. */
 (()=>{
 const box=document.getElementById('opening'),cv=box.firstChild,still=matchMedia('(prefers-reduced-motion:reduce)').matches;let off=false;
-try{const s=JSON.parse(localStorage.getItem('settings')||'{}').state;off=s&&s.splash===false}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('settings')||'{}').state;off=s&&s.splash===false}catch(e){}if(/[?&]studio=1/.test(location.search))off=true;
 let gone=false,ready=false,send=()=>{};
 const finish=()=>{if(gone)return;gone=true;box.style.transition='opacity .45s';box.style.opacity=0;setTimeout(()=>box.remove(),460)};
 const plain=()=>{box.innerHTML='<p>QURAN ULTRA</p>';send=finish;if(ready)finish()};

@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -15,6 +15,8 @@ import { loadCatalogue } from '../src/audio/catalogue';
 import { PortalHost } from '../src/ui/Portal';
 import { FlightLayer } from '../src/ui/Flight';
 import { useSettings } from '../src/state/settings';
+import { useNature } from '../src/audio/nature';
+import { dress, startLook, useLook, useStudioMode } from '../src/design/live';
 import { startAccount } from '../src/account/session';
 import { refreshAlerts } from '../src/worship/alerts';
 
@@ -30,14 +32,14 @@ export default function Root() {
     Newsreader: require('@expo-google-fonts/newsreader/400Regular/Newsreader_400Regular.ttf'),
     NewsreaderItalic: require('@expo-google-fonts/newsreader/400Regular_Italic/Newsreader_400Regular_Italic.ttf'),
   });
-  const theme = THEMES[useSettings((s) => s.theme)]; const wantSplash = useSettings((s) => s.splash);
+  const seasonal = useSettings((s) => s.seasonal); const look = useLook(seasonal); const themeId = useSettings((s) => s.theme); const studio = useStudioMode(); const theme = useMemo(() => dress(THEMES[studio ?? themeId], look), [studio, themeId, look]); useNature(); const wantSplash = useSettings((s) => s.splash);
   const [intro, setIntro] = useState(!opened && wantSplash && Platform.OS !== 'web' && canDraw());
   const reveal = useCallback(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
   const finish = useCallback(() => { opened = true; setIntro(false); }, []);
   const ready = ok || !!failed;
   useEffect(() => { if (ready && !intro) { opened = true; reveal(); } }, [ready, intro, reveal]);
   useEffect(() => { if (Platform.OS !== 'web') SystemUI.setBackgroundColorAsync(theme.bg).catch(() => {}); }, [theme.bg]);
-  useEffect(() => { void refreshAlerts(); startAccount(); if (useSettings.getState().reciter.startsWith('mq:')) void loadCatalogue(); }, []);
+  useEffect(() => { void refreshAlerts(); startAccount(); startLook(); if (useSettings.getState().reciter.startsWith('mq:')) void loadCatalogue(); }, []);
   // On the web the opening is drawn by the page itself, from the very first frame. Tell it when the app is ready behind it.
   useEffect(() => { if (ready && Platform.OS === 'web') { const id = setTimeout(() => (globalThis as { __ready?: () => void }).__ready?.(), 60); return () => clearTimeout(id); } }, [ready]);
   const slide = { animation: 'slide_from_right' as const };
@@ -49,7 +51,7 @@ export default function Root() {
           {ready ? <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg }, animation: 'fade', animationDuration: 260 }}>
             <Stack.Screen name="(tabs)" /><Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
             <Stack.Screen name="player" options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical' }} />
-            {['settings', 'worship', 'ayah', 'topic/[id]', 'root/[root]', 'saved', 'translations', 'downloads', 'recite', 'roots', 'reciters', 'reciter/[id]', 'hifz-session/[id]', 'search', 'account', 'groups', 'group/[id]', 'tasbih'].map((n) => <Stack.Screen key={n} name={n} options={slide} />)}
+            {['settings', 'worship', 'ayah', 'topic/[id]', 'root/[root]', 'saved', 'translations', 'downloads', 'recite', 'roots', 'reciters', 'reciter/[id]', 'hifz-session/[id]', 'search', 'account', 'groups', 'group/[id]', 'tasbih', 'khatm', 'insights', 'premium'].map((n) => <Stack.Screen key={n} name={n} options={slide} />)}
           </Stack> : null}
           <PortalHost />
           <FlightLayer />

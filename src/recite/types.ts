@@ -1,6 +1,15 @@
+import type { TilawaSession } from '@tilawa/core';
 export type ReciteEvent = { kind: 'at'; ayah: number; word: number; confidence: number } | { kind: 'searching' } | { kind: 'check'; id: string; state: 'suspected' | 'confirmed' | 'resolved' | 'uncertain'; error: string; confidence: number | null; ayah: number; word: number };
 export interface ReciteOptions { surah: number; from: number; to: number; pronunciation: boolean; onEvent: (e: ReciteEvent) => void; onProgress: (f: number) => void; onLevel: (l: number) => void }
-export interface ReciteEngine { available: boolean; start: (o: ReciteOptions) => Promise<{ stop: () => Promise<void> }> }
+export interface ReciteEngine { available: boolean; /** Fetches what it can before the button is pressed. */ warm?: () => void; start: (o: ReciteOptions) => Promise<{ stop: () => Promise<void> }> }
+/** Passes on what the checker reports, in the app's own terms. */
+export function relay(session: TilawaSession, indexOf: (s: number, a: number) => number | null, tell: (e: ReciteEvent) => void) {
+  const pos = (l: { surah: number; ayah: number; word: number }) => ({ ayah: indexOf(l.surah, l.ayah) ?? 0, word: l.word - 1 });
+  session.subscribe((e) => {
+    if (e.type === 'position') { const o = e.observed[0]; tell(o && e.state === 'locked' ? { kind: 'at', ...pos(o.word), confidence: o.confidence } : { kind: 'searching' }); }
+    if (e.type === 'checker') tell({ kind: 'check', id: e.id, state: e.state, error: e.errorClass, confidence: (e as { confidence?: number }).confidence ?? null, ...pos(e.location as { surah: number; ayah: number; word: number }) });
+  });
+}
 /** What each kind of slip means, in plain words. */
 const swap = (a: string, b: string) => `The ${a} may have sounded like ${b}`;
 export const SLIPS: Record<string, string> = {

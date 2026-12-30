@@ -21,7 +21,7 @@ It contains native code (recitation engine, GPU drawing), so it does not run in 
 | `app/` | Screens, one file per route |
 | `src/data/` | Quran text, mushaf layout, translations, roots, tajweed, search, online sources |
 | `src/audio/` | Player, queue, reciters, downloads |
-| `src/ai/` | Claude, its lookup tools, and the check on every answer |
+| `src/ai/` | The study companion: what it looks up, plain commands, and the check on every answer |
 | `src/recite/` | Recitation checking |
 | `src/hifz/`, `src/worship/` | Spaced repetition; prayer times, Hijri date, Qibla, reminders |
 | `src/design/`, `src/ui/`, `src/reader/` | Themes, gold dust shaders, components, reader |
@@ -32,7 +32,7 @@ It contains native code (recitation engine, GPU drawing), so it does not run in 
 - **Quran text is never generated or edited.** It comes from the King Fahd Complex release and tests confirm that all 6,236 ayahs and every word appear once, in order, on the right page and line.
 - **The AI cannot put words in the Quran's mouth.** It refers to ayahs by number and the app fills in the verified text. References that do not exist are dropped, and long Arabic passages that are not in the Quran are withheld.
 - **Timings are published ones or none.** A reciter without word timings follows ayah by ayah.
-- **No key ships with the app.** The study companion uses the reader's own Anthropic key, kept in the device keychain.
+- **No secret ships with the app.** The companion runs on open models behind `supabase/functions/ask`. Provider keys are secrets there: `GROQ_API_KEY`, or `CLOUDFLARE_API_TOKEN` with `CLOUDFLARE_ACCOUNT_ID`, or `OPENROUTER_API_KEY`, or your own server with `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL`.
 - **Voice stays on the device.** Recitation models run locally, and Tilawa's usage counts are turned off.
 
 ### What needs the internet
@@ -61,3 +61,12 @@ Reading and listening never need an account. Accounts exist for memorisation gro
 3. Connect an email sender in Supabase, because its built-in one is meant only for testing.
 
 The app falls back to the project set in `src/account/config.ts`. The preview build leaves accounts off. `tests/groups.test.ts` runs the database file and tries to get past its rules.
+
+
+## The studio
+
+`studio/` is a separate, private web app for changing how Quran Ultra looks. It writes a design (plain data, checked by `src/design/look.ts`) to Supabase, and every app reads the live one when it opens. No store update is needed. A design cannot reach the Quran text. Build it with `bash scripts/studio.sh <address of the web app>`; the two must share a domain for the preview to work.
+
+## Training
+
+`training/finetune.ipynb` teaches an open model from answers readers marked as right. Recitation checking uses Tilawa, an open model that runs on the device.

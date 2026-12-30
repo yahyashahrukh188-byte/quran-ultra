@@ -9,8 +9,8 @@ import { readTimings, toReciter } from '../src/audio/catalogue';
 import { addDays, divide, newPortion, review } from '../src/hifz/schedule';
 import { hijri, nextPrayer, qibla, timesFor } from '../src/worship/prayer';
 import { verify, isQuran } from '../src/ai/verify';
-import { StreamParser } from '../src/ai/claude';
-import { runTool } from '../src/ai/tools';
+import { StreamText, gather, pointed } from '../src/ai/companion';
+vi.mock('../src/account/session', () => ({ token: async () => null }));
 vi.mock('expo/fetch', () => ({ fetch: vi.fn() }));
 const keys = (h: { ayah: number }[]) => h.map((x) => keyOf(x.ayah));
 
@@ -57,6 +57,17 @@ describe('AI safeguards', () => {
   it('recognises real passages in either spelling', () => { expect(isQuran('إن مع العسر يسرا')).toBe(true); expect(isQuran('الحمد لله رب العالمين الرحمن الرحيم')).toBe(true); });
   it('withholds Arabic passages that are not in the Quran', () => { const p = verify('It says: يا أيها الناس اشتروا السيارات الجديدة كل يوم. Then more.'); expect(p.some((x) => x.kind === 'withheld')).toBe(true); expect(p.some((x) => x.kind === 'text' && x.text.includes('السيارات'))).toBe(false); });
   it('leaves short terms alone', () => expect(verify('The word تقوى comes from و ق ي.')).toHaveLength(1));
-  it('rebuilds streamed blocks, even when split mid-line', () => { let text = ''; const p = new StreamParser((t) => { text += t; }); const ev = [{ type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '', signature: '' } }, { type: 'content_block_delta', index: 0, delta: { type: 'signature_delta', signature: 'sig' } }, { type: 'content_block_stop', index: 0 }, { type: 'content_block_start', index: 1, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: 'Peace' } }, { type: 'content_block_stop', index: 1 }, { type: 'content_block_start', index: 2, content_block: { type: 'tool_use', id: 't', name: 'get_ayahs', input: {} } }, { type: 'content_block_delta', index: 2, delta: { type: 'input_json_delta', partial_json: '{"surah":1,' } }, { type: 'content_block_delta', index: 2, delta: { type: 'input_json_delta', partial_json: '"from":1,"to":2}' } }, { type: 'content_block_stop', index: 2 }, { type: 'message_delta', index: 0, delta: { stop_reason: 'tool_use' } }].map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''); for (let i = 0; i < ev.length; i += 7) p.push(ev.slice(i, i + 7)); expect(text).toBe('Peace'); expect(p.stop).toBe('tool_use'); expect(p.blocks[0].signature).toBe('sig'); expect(p.blocks[2].input).toEqual({ surah: 1, from: 1, to: 2 }); });
-  it('looks things up in the app’s own data', async () => { const src: unknown[] = []; const out = await runTool('get_ayahs', { surah: 112, from: 1, to: 99 }, (s) => src.push(s)); expect(out).toContain('112:4'); expect(out).not.toContain('113:1'); expect(src).toHaveLength(1); expect(await runTool('get_ayahs', { surah: 200, from: 1, to: 2 }, () => {})).toMatch(/does not exist/); expect(await runTool('get_root', { root: 'رحم' }, () => {})).toContain('339'); });
+  it('reads a streamed answer, however it is cut', () => { let text = ''; const p = new StreamText((x) => { text += x; }); const s = `: hi
+
+data: {"choices":[{"delta":{"reasoning":"hmm"}}]}
+
+data: {"choices":[{"delta":{"content":"Pat"}}]}
+
+data: {"choices":[{"delta":{"content":"ience"},"finish_reason":"stop"}]}
+
+data: [DONE]
+
+`; for (let i = 0; i < s.length; i += 7) p.push(s.slice(i, i + 7)); expect(text).toBe('Patience'); expect(p.done).toBe(true); });
+  it('knows which ayahs a question points at', () => { const k = (q: string) => pointed(q).map(keyOf); expect(k('What does Ayat al-Kursi teach?')).toEqual(['2:255']); expect(k('explain 94:5-6')).toEqual(['94:5', '94:6']); expect(k('what is surah al-ikhlas about')).toEqual(['112:1', '112:2', '112:3', '112:4']); expect(k('surah yusuf 87')).toEqual(['12:87']); expect(k('how to be patient')).toEqual([]); });
+  it('gathers real sources before asking', async () => { const src: unknown[] = []; const g = await gather('kindness to parents', undefined, (s) => src.push(s)); expect(g.context).toContain('17:23 ('); expect(g.context.length).toBeLessThan(14000); expect(src.length).toBeGreaterThan(0); });
 });

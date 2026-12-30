@@ -44,7 +44,7 @@ export function Button({ title, onPress, kind = 'primary', icon, busy, disabled,
   const th = useTheme(); const c = kind === 'primary' ? th.onGold : kind === 'danger' ? th.error : kind === 'plain' ? th.gold : th.ink;
   return (
     <Tap disabled={disabled || busy} onPress={onPress} accessibilityLabel={title} accessibilityState={{ disabled: !!disabled, busy: !!busy }}
-      style={[{ minHeight: 48, paddingHorizontal: kind === 'plain' ? 0 : 20, borderRadius: 7, flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 },
+      style={[{ minHeight: 50, paddingHorizontal: kind === 'plain' ? 0 : 20, borderRadius: Math.min(25, th.r * 0.8), flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 },
         kind === 'primary' && { backgroundColor: th.gold }, (kind === 'quiet' || kind === 'danger') && { borderWidth: StyleSheet.hairlineWidth * 2, borderColor: th.line }, style]}>
       {busy ? <ActivityIndicator size="small" color={c} /> : icon ? <Icon name={icon} size={18} color={c} /> : null}
       <Text style={{ fontFamily: F.uiBold, fontSize: 15, color: c }}>{title}</Text>
@@ -106,7 +106,7 @@ export function Tabs<K extends string>({ items, value, onChange, style }: { item
 export function Choice<K extends string | number>({ items, value, onChange }: { items: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
   const th = useTheme();
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{items.map((it) => { const on = it.key === value; return (
-    <Tap key={String(it.key)} accessibilityState={{ selected: on }} accessibilityLabel={it.label} onPress={() => { tick(); onChange(it.key); }} style={{ minHeight: 40, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 6, borderWidth: 1, borderColor: on ? th.gold : th.line, backgroundColor: on ? th.wash : 'transparent' }}><T v="label" tone={on ? 'gold' : 'soft'}>{it.label}</T></Tap>); })}</View>;
+    <Tap key={String(it.key)} accessibilityState={{ selected: on }} accessibilityLabel={it.label} onPress={() => { tick(); onChange(it.key); }} style={{ minHeight: 42, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 21, borderWidth: 1, borderColor: on ? th.gold : th.line, backgroundColor: on ? th.wash : 'transparent' }}><T v="label" tone={on ? 'gold' : 'soft'}>{it.label}</T></Tap>); })}</View>;
 }
 export function Stepper({ value, onChange, min, max, step = 1, label, format = String }: { value: number; onChange: (n: number) => void; min: number; max: number; step?: number; label: string; format?: (n: number) => string }) {
   const go = (d: number) => { const n = Math.min(max, Math.max(min, +(value + d).toFixed(2))); if (n !== value) { tick(); onChange(n); } };
@@ -148,4 +148,4 @@ export function star(s: number): string {
   for (let k = 0; k < 16; k++) { const a = (k * Math.PI) / 8; const d = k % 2 ? r : R; pts.push(`${(d * Math.cos(a)).toFixed(2)} ${(d * Math.sin(a)).toFixed(2)}`); }
   return `M${pts.join('L')}Z`;
 }
-export const styles = (th: Theme) => ({ field: { minHeight: 50, borderRadius: 8, borderWidth: 1, borderColor: th.line, backgroundColor: th.dark ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.45)', paddingHorizontal: 14, color: th.ink, fontFamily: F.ui, fontSize: 16 } as TextStyle });
+export const styles = (th: Theme) => ({ field: { minHeight: 52, borderRadius: 14, borderWidth: 1, borderColor: th.line, backgroundColor: th.dark ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.45)', paddingHorizontal: 14, color: th.ink, fontFamily: F.ui, fontSize: 16 } as TextStyle });

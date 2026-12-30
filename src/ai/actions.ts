@@ -6,7 +6,7 @@ import { useHifz } from '../state/hifz';
 import { SAVED, useLibrary } from '../state/library';
 import { useSettings, type Settings, type ThemeId } from '../state/settings';
 
-/** What Claude, or a plain spoken request, can do in the app. Everything here can be undone by the reader. */
+/** What a plain spoken request can do in the app. Everything here can be undone by the reader. */
 export interface Done { text: string; undo?: Partial<Settings> }
 type In = Record<string, unknown>;
 const THEMES: Record<string, ThemeId> = { midnight: 'midnight', dark: 'midnight', obsidian: 'obsidian', ivory: 'ivory', light: 'ivory', classic: 'classic', paper: 'classic' };

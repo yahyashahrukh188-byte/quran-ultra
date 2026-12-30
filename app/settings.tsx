@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useAccount } from '../src/account/session';
-import { AiSettings } from '../src/ai/AiSettings';
 import { findReciter as reciterById } from '../src/audio/catalogue';
 import { ThemePicker } from '../src/reader/ReadingSheet';
 import { useLibrary } from '../src/state/library';
@@ -21,7 +20,7 @@ const CREDITS: [string, string, string][] = [
   ['Recitation checking', 'Tilawa, on-device models and engine. MIT.', 'https://tilawa.dev'], ['Prayer times', 'Adhan by Batoul Apps. MIT.', 'https://github.com/batoulapps/adhan-js'], ['Typefaces', 'Marcellus, Newsreader and Hanken Grotesk. SIL Open Font License.', 'https://openfontlicense.org'],
 ];
 export default function Settings() {
-  const me = useAccount((x) => x.me); const s = useSettings(); const router = useRouter(); const [sheet, setSheet] = useState<'ai' | 'credits' | 'clear' | null>(null); const [note, setNote] = useState(''); const [naming, setNaming] = useState(false);
+  const me = useAccount((x) => x.me); const s = useSettings(); const router = useRouter(); const [sheet, setSheet] = useState<'credits' | 'clear' | null>(null); const [note, setNote] = useState(''); const [naming, setNaming] = useState(false);
   const remind = async (t: string) => { if (t === 'off') { s.set({ reminder: null }); void refreshAlerts(); return; } if (!(await allowAlerts())) { setNote('Notifications are off for Quran Ultra. Turn them on in your phone settings.'); return; } setNote(''); s.set({ reminder: t }); void refreshAlerts(); };
   return (
     <View style={{ flex: 1 }}><Page back title="Settings" refSpace={50}>
@@ -30,11 +29,10 @@ export default function Settings() {
       <Section title="Reading"><Row title="Reading view" sub={{ flow: 'Quran only', study: 'With translation', mushaf: 'Mushaf page' }[s.readerMode]} onPress={() => s.set({ readerMode: s.readerMode === 'flow' ? 'study' : s.readerMode === 'study' ? 'mushaf' : 'flow' })} /><Row title="Translations" sub={`${s.translations.length} shown`} onPress={() => router.push('/translations')} /><Row title="Pages each day" sub="A gentle aim, nothing more" right={<Stepper label="Pages each day" value={s.dailyPages} min={1} max={40} onChange={(dailyPages) => s.set({ dailyPages })} />} last />
         <T v="label" tone="soft" style={{ marginTop: 16, marginBottom: 10 }}>Daily reminder</T><Choice items={[{ key: 'off', label: 'Off' }, ...TIMES.map((t) => ({ key: t, label: t }))]} value={s.reminder ?? 'off'} onChange={(t) => void remind(t)} />{note ? <T tone="error" style={{ marginTop: 10 }}>{note}</T> : null}</Section>
       <Section title="Listening"><Row title="Reciter" sub={reciterById(s.reciter).name} onPress={() => router.push('/reciters')} /><Row title="Best quality" sub="Turn off to use less data, where a smaller file exists" right={<Toggle label="Best quality" on={s.highQuality} onChange={(highQuality) => s.set({ highQuality })} />} /><Row title="On this device" onPress={() => router.push('/downloads')} last /></Section>
-      <Section title="More"><Row title="Prayer times and Qibla" onPress={() => router.push('/worship')} /><Row title="Study companion" sub="Connect Claude" onPress={() => setSheet('ai')} /><Row title="Sources and thanks" onPress={() => setSheet('credits')} /><Row title="Clear reading history" onPress={() => setSheet('clear')} last /></Section>
-      <T v="meta" tone="faint" style={{ marginTop: 30 }}>Quran Ultra 1.0.0. No advertising and no tracking. What you read, write and recite stays on this device. If you join a group, it sees your name, how much of its passage you hold, and what you choose to share. Only what you ask Claude is sent, and only to Anthropic.</T>
+      <Section title="More"><Row title="Prayer times and Qibla" onPress={() => router.push('/worship')} /><Row title="Premium" sub="Extras, free while we are testing" onPress={() => router.push('/premium')} /><Row title="Special designs" sub="Looks for Ramadan, Eid and other days" right={<Toggle label="Special designs" on={s.seasonal} onChange={(seasonal) => s.set({ seasonal })} />} /><Row title="Sources and thanks" onPress={() => setSheet('credits')} /><Row title="Clear reading history" onPress={() => setSheet('clear')} last /></Section>
+      <T v="meta" tone="faint" style={{ marginTop: 30 }}>Quran Ultra 1.0.0. No advertising and no tracking. What you read, write and recite stays on this device. If you join a group, it sees your name, how much of its passage you hold, and what you choose to share. Questions you ask the companion go to our server and an open AI model, without your name.</T>
     </Page>
       <NameSheet open={naming} onClose={() => setNaming(false)} />
-      <Sheet open={sheet === 'ai'} onClose={() => setSheet(null)} title="Study companion"><AiSettings /></Sheet>
       <Sheet open={sheet === 'credits'} onClose={() => setSheet(null)} title="Sources and thanks" tall>{CREDITS.map(([t, d, u], i) => <Row key={t} title={t} sub={d} onPress={() => void Linking.openURL(u)} last={i === CREDITS.length - 1} />)}</Sheet>
       <Sheet open={sheet === 'clear'} onClose={() => setSheet(null)} title="Clear reading history?"><T tone="soft">Gilded pages, places you have been and your last page will be removed. Bookmarks, notes and memorisation stay.</T><Button kind="danger" title="Clear history" style={{ marginTop: 18 }} onPress={() => { useLibrary.getState().clearHistory(); setSheet(null); }} /></Sheet>
     </View>

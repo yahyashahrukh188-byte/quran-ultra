@@ -1,0 +1,22 @@
+import { describe, expect, it, vi } from 'vitest';
+vi.mock('react-native', () => ({ Platform: { OS: 'web' }, AppState: { addEventListener: () => {} } }));
+vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+vi.mock('../src/account/config', () => ({ ACCOUNT_URL: '', ACCOUNT_KEY: '', accountsOn: false }));
+vi.mock('../src/state/storage', () => ({ storage: undefined }));
+import { EID, PLAIN, RAMADAN, contrast, normalise } from '../src/design/look';
+import { dress } from '../src/design/live';
+import { THEMES } from '../src/design/theme';
+import { plan } from '../src/state/khatm';
+import { best, streak } from '../src/state/insights';
+describe('looks', () => {
+  it('keeps the built-in looks exactly', () => { for (const l of [PLAIN, RAMADAN, EID]) { const n: string[] = []; expect(normalise(JSON.parse(JSON.stringify(l)), n)).toEqual(l); expect(n).toEqual([]); } });
+  it('survives nonsense', () => { for (const x of [null, 5, 'x', [], { home: 'no' }, { home: [null, 4, { type: '__proto__' }, { type: 'constructor' }] }, { dark: { bg: 'red' }, round: 'big' }]) { const l = normalise(x); expect(l.home.some((h) => h.type === 'continue' && !h.hidden)).toBe(true); expect(l.round).toBeLessThanOrEqual(32); } });
+  it('refuses colours that would hide the words', () => { const n: string[] = []; const l = normalise({ ...PLAIN, dark: { bg: '#FFFFFF', text: '#111111' }, light: { accent: '#FFFF99' } }, n); expect(l.dark).toEqual({}); expect(l.light).toEqual({}); expect(n.length).toBeGreaterThan(1); });
+  it('never lets a design set the colour of the Quran, and always keeps it clear', () => { for (const l of [RAMADAN, EID, normalise({ ...PLAIN, dark: { bg: '#2A1030', quran: '#FF0000', accent: '#FF9AD5' } })]) for (const id of ['midnight', 'ivory'] as const) { const t = dress(THEMES[id], l); expect(contrast(t.quran, t.bg)).toBeGreaterThan(9); expect(t.quran).not.toBe('#FF0000'); expect(contrast(t.onGold, t.gold)).toBeGreaterThan(4); } });
+  it('does not let Quran text be typed into a design', () => { const n: string[] = []; const l = normalise({ ...PLAIN, home: [{ type: 'words', id: 'a', title: 'ٱلۡحَمۡدُ لِلَّهِ' }] }, n); expect(l.home[0].title).toBeUndefined(); expect(n.join()).toContain('Quran text'); });
+  it('allows only links inside the app, and only plain drawings', () => { const l = normalise({ home: [{ type: 'card', id: 'c', title: 'Hi', to: 'https://evil.example' }, { type: 'art', id: 'd', path: 'M0 0"/><script>' }, { type: 'art', id: 'e', path: 'M0 0L9 9Z' }] }); expect(l.home[0].to).toBeUndefined(); expect(l.home[1].path).toBeUndefined(); expect(l.home[2].path).toBe('M0 0L9 9Z'); });
+});
+describe('plans and progress', () => {
+  it('spreads the Quran over the days, and catches up', () => { const a = plan('2027-01-01', 30, {}, '2027-01-01'); expect(a.goal).toBe(21); const p = plan('2027-01-01', 30, { '2026-12-01': [1, 2], '2027-01-01': [1, 2, 3], '2027-01-03': [4] }, '2027-01-03'); expect(p).toMatchObject({ read: 4, todayDone: 1, dayNo: 3, left: 28, next: 5 }); expect(p.goal).toBe(Math.ceil(601 / 28)); expect(plan('2027-01-01', 7, {}, '2027-03-01').left).toBe(1); });
+  it('counts days in a row', () => { const s = new Set(['2026-12-28', '2026-12-29', '2026-12-31']); expect(streak((d) => s.has(d), '2026-12-30')).toBe(2); expect(streak((d) => s.has(d), '2027-01-05')).toBe(0); expect(best([...s])).toBe(2); });
+});

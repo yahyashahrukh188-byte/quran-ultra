@@ -8,6 +8,7 @@ import { addDays, divide, isDue, type Portion } from '../../src/hifz/schedule';
 import { useHifz } from '../../src/state/hifz';
 import { today } from '../../src/state/library';
 import { GildedEdge } from '../../src/ui/GildedEdge';
+import { Icon } from '../../src/ui/Icon';
 import { Button, Choice, IconButton, Page, Row, Section, T, Tap, TextLink, styles } from '../../src/ui/kit';
 import { Sheet } from '../../src/ui/Sheet';
 
@@ -20,6 +21,7 @@ export default function Hifz() {
   const whole = SURAHS.filter((s) => { let c = 0; for (const p of h.portions) if (p.stage === 'review') c += Math.max(0, Math.min(p.to, s.first + s.count - 1) - Math.max(p.from, s.first) + 1); return c >= s.count; });
   return (
     <View style={{ flex: 1 }}><Page title="Memorise" atmosphere={<Atmosphere height={440} light={[0.85, 0.1]} density={0.45} pattern={0.8} />} refSpace={180}>
+      <Tap onPress={() => router.push('/recite')} accessibilityLabel="Recite, and the app checks you" style={{ marginTop: 10, borderRadius: th.r, backgroundColor: th.raised, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}><Icon name="mic" size={24} color={th.gold} /><View style={{ flex: 1 }}><T v="strong" style={{ fontSize: 17 }}>Recite, and the app checks you</T><T v="meta" tone="soft">It follows along and marks mistakes</T></View><Icon name="forward" size={16} color={th.faint} /></Tap>
       {!h.portions.length && !h.plans.length ? <View style={{ paddingTop: 26 }}><T v="display">Carry it with you</T><T tone="soft" style={{ marginTop: 10 }}>Choose what you want to learn. It is divided into small portions, and each one comes back just before you would forget it.</T><Button title="Choose a passage" style={{ alignSelf: 'flex-start', marginTop: 22 }} onPress={() => setPlan(true)} />
         <Section title="How a portion is learned"><Row icon="listen" title="Listen and repeat" sub="Each ayah plays several times in your reciter’s voice" /><Row icon="eye" title="Hide and reveal" sub="Words disappear, and come back at a touch" /><Row icon="mic" title="Recite from memory" sub="Your phone follows along and marks what slipped" last /></Section></View>
         : <>
@@ -31,7 +33,7 @@ export default function Hifz() {
           {later.length ? <Section title="Coming back later">{later.slice(0, 20).map((p) => <PortionRow key={p.id} p={p} d={d} />)}</Section> : null}
           <View style={{ marginTop: 28, flexDirection: 'row', gap: 26 }}><TextLink title="Choose another passage" onPress={() => setPlan(true)} /></View></>}
       <Section title="Together"><Row icon="people" title="Memorisation groups" sub="Share your progress with family, friends or a teacher" onPress={() => router.push('/groups')} last /></Section>
-      <Section title="Recite freely"><Row icon="mic" title="Recite any passage" sub="Follow your place and see what slipped" onPress={() => router.push('/recite')} />{h.takes.slice(0, 4).map((t, i, a) => <Row key={t.id} title={spanName(t.from, t.to)} sub={`${new Date(t.at).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}, ${t.slips.length === 0 ? 'nothing marked' : t.slips.length === 1 ? '1 place marked' : `${t.slips.length} places marked`}`} onPress={() => router.push(`/recite?take=${t.id}`)} last={i === a.length - 1} />)}</Section>
+      {h.takes.length ? <Section title="Earlier recitations">{h.takes.slice(0, 4).map((t, i, a) => <Row key={t.id} title={spanName(t.from, t.to)} sub={`${new Date(t.at).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}, ${t.slips.length === 0 ? 'nothing marked' : t.slips.length === 1 ? '1 place marked' : `${t.slips.length} places marked`}`} onPress={() => router.push(`/recite?take=${t.id}`)} last={i === a.length - 1} />)}</Section> : null}
     </Page><PlanSheet open={plan} onClose={() => setPlan(false)} /></View>
   );
 }

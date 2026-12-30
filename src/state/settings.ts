@@ -12,14 +12,14 @@ export interface Settings {
   reciter: string; rate: number; highQuality: boolean; continuous: boolean; /** Silence left after each ayah so it can be repeated, as a multiple of its length. 0 is off. */ gap: number; dailyMinutes: number; name: string;
   method: string; methodChosen: boolean; hanafiAsr: boolean; adjust: Record<string, number>; hijriOffset: number; place: Place | null; prayerAlerts: Record<string, boolean>;
   dailyPages: number; reminder: string | null; trackWorship: boolean;
-  aiModel: string; tafsir: number; welcomed: boolean; swiped: boolean;
+  seasonal: boolean; sound: string; soundLevel: number; tafsir: number; welcomed: boolean; swiped: boolean;
 }
 interface Actions { set: (p: Partial<Settings>) => void }
 export const defaults: Settings = {
   theme: 'midnight', readerMode: 'flow', arabicSize: 32, translationSize: 16, translations: ['hilali'], showTranslation: true, wordByWord: false, tajweed: false,
   dust: 'full', splash: true, haptics: true, reciter: 'alafasy', rate: 1, highQuality: true, continuous: true, gap: 0, dailyMinutes: 15, name: '',
   method: 'MuslimWorldLeague', methodChosen: false, hanafiAsr: false, adjust: {}, hijriOffset: 0, place: null, prayerAlerts: {}, dailyPages: 4, reminder: null, trackWorship: false,
-  aiModel: 'claude-sonnet-5-6', tafsir: 169, welcomed: false, swiped: false,
+  seasonal: true, sound: 'off', soundLevel: 0.35, tafsir: 169, welcomed: false, swiped: false,
 };
 export const useSettings = create<Settings & Actions>()(persist((set) => ({ ...defaults, set: (p) => set(p) }), {
   name: 'settings', version: 2, storage,
