@@ -60,4 +60,4 @@ Reading and listening never need an account. Accounts exist for memorisation gro
 2. Build with `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` (the public "anon" or "publishable" key, never the service key).
 3. Connect an email sender in Supabase, because its built-in one is meant only for testing.
 
-Without those two values the app says that accounts are not switched on. `tests/groups.test.ts` runs the database file and tries to get past its rules.
+The app falls back to the project set in `src/account/config.ts`. The preview build leaves accounts off. `tests/groups.test.ts` runs the database file and tries to get past its rules.

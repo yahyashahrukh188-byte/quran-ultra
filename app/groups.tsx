@@ -18,7 +18,7 @@ export default function Groups() {
   return (
     <View style={{ flex: 1 }}><Page back title="Groups" refSpace={50} atmosphere={<Atmosphere height={380} light={[0.8, 0.1]} density={0.5} pattern={0.7} />}>
       <View style={{ paddingTop: 14, paddingBottom: 22 }}><T v="display">Memorise together</T><T tone="soft" style={{ marginTop: 8 }}>A private circle for family, friends or a class. Choose a passage, see how everyone is getting on, and encourage each other.</T></View>
-      <NotYet />
+      {accountsOn ? null : <NotYet />}
       {me ? <>{error ? <View style={{ gap: 10 }}><T tone="error">{error}</T><TextLink title="Try again" onPress={load} /></View> : !list ? <ActivityIndicator /> : list.length ? list.map((g, i) => <Row key={g.id} title={g.name} sub={spanName(g.from, g.to)} onPress={() => router.push(`/group/${g.id}`)} last={i === list.length - 1} />) : <T tone="soft">You are not in a group yet.</T>}
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 24 }}><Button title="Start a group" onPress={() => setSheet('new')} /><Button kind="quiet" title="Join with a code" onPress={() => setSheet('join')} /></View></>
         : ready && accountsOn ? <View style={{ flexDirection: 'row', gap: 12 }}><Button title="Create an account" onPress={() => router.push('/account?mode=up')} /><Button kind="quiet" title="Sign in" onPress={() => router.push('/account?mode=in')} /></View> : null}

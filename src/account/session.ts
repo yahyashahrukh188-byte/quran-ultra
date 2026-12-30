@@ -1,18 +1,18 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { useSettings } from '../state/settings';
-import { ACCOUNT_KEY, ACCOUNT_URL, NOT_YET, accountsOn } from './config';
+import { ACCOUNT_KEY, ACCOUNT_URL, NOT_YET, accountsOn, sharedAddress } from './config';
 import { vault } from './vault';
 
 interface Me { id: string; email: string; name: string }
 export const useAccount = create<{ me: Me | null; ready: boolean; /** Arrived from a link to choose a new password. */ recovering: boolean }>()(() => ({ me: null, ready: !accountsOn, recovering: false }));
 let client: SupabaseClient | null = null;
-export function db(): SupabaseClient { if (!accountsOn) throw new Error(NOT_YET); return (client ??= createClient(ACCOUNT_URL, ACCOUNT_KEY, { auth: { ...(vault ? { storage: vault } : {}), persistSession: true, autoRefreshToken: true, detectSessionInUrl: !vault } })); }
+export function db(): SupabaseClient { if (!accountsOn) throw new Error(NOT_YET); return (client ??= createClient(ACCOUNT_URL, ACCOUNT_KEY, { auth: { ...(vault ? { storage: vault } : {}), persistSession: !sharedAddress, autoRefreshToken: true, detectSessionInUrl: !vault } })); }
 /** Turns the server's wording into something a person can act on. */
 export function plain(e: unknown): string {
   const m = (e as { message?: string })?.message ?? ''; const code = (e as { code?: string })?.code ?? '';
   if (/invalid login/i.test(m)) return 'That email and password do not match.'; if (/not confirmed/i.test(m)) return 'Open the link in the email we sent you first, then sign in.'; if (/already registered/i.test(m)) return 'There is already an account with that email. Sign in instead.';
-  if (code === 'weak_password' || /password should/i.test(m)) return 'Choose a longer password, at least 8 characters.'; if (/rate limit|too many/i.test(m)) return 'Too many tries. Wait a few minutes and try again.'; if (/fetch|network/i.test(m)) return 'No connection. Check your internet and try again.'; if (/validate email|invalid.*email/i.test(m)) return 'Check the email address.';
+  if (code === 'email_address_not_authorized' || /not authorized/i.test(m)) return 'Sign-up is not open to everyone yet, so an email could not be sent to that address.'; if (code === 'weak_password' || /password should/i.test(m)) return 'Choose a longer password, at least 8 characters.'; if (/rate limit|too many/i.test(m)) return 'Too many tries. Wait a few minutes and try again.'; if (/fetch|network/i.test(m)) return 'No connection. Check your internet and try again.'; if (/validate email|invalid.*email/i.test(m)) return 'Check the email address.';
   return m || 'Something went wrong. Try again.';
 }
 async function load(user: { id: string; email?: string; user_metadata?: { name?: string } } | null) {

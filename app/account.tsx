@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, TextInput, View, type TextInputProps } from 'react-native';
-import { NOT_YET, accountsOn } from '../src/account/config';
+import { NOT_YET, SHARED_NOTE, accountsOn, sharedAddress } from '../src/account/config';
 import { deleteAccount, forgot, newPassword, rename, signIn, signOut, signUp, useAccount } from '../src/account/session';
 import { Atmosphere } from '../src/design/Atmosphere';
 import { useTheme } from '../src/design/theme';
@@ -11,7 +11,7 @@ import { Sheet } from '../src/ui/Sheet';
 import { Button, Page, Row, T, TextLink, styles } from '../src/ui/kit';
 
 function Field({ label, ...p }: TextInputProps & { label: string }) { const th = useTheme(); return <View style={{ gap: 7 }}><T v="label" tone="soft">{label}</T><TextInput accessibilityLabel={label} placeholderTextColor={th.faint} {...p} style={[styles(th).field, { minHeight: 54, borderRadius: 12, opacity: p.editable === false ? 0.5 : 1 }]} /></View>; }
-export function NotYet() { const th = useTheme(); return accountsOn ? null : <View style={{ borderRadius: 12, borderWidth: 1, borderColor: th.gold, backgroundColor: th.wash, padding: 16, marginBottom: 22 }}><T>{NOT_YET}</T></View>; }
+export function NotYet() { const th = useTheme(); const note = !accountsOn ? NOT_YET : sharedAddress ? SHARED_NOTE : ''; return !note ? null : <View style={{ borderRadius: 12, borderWidth: 1, borderColor: th.gold, backgroundColor: th.wash, padding: 16, marginBottom: 22 }}><T>{note}</T></View>; }
 export default function Account() {
   const { mode } = useLocalSearchParams<{ mode?: string }>(); const { me, ready, recovering } = useAccount();
   return <Page back title={me ? 'Account' : ''} refSpace={40} atmosphere={me ? undefined : <Atmosphere height={420} light={[0.5, 0.1]} density={0.7} pattern={0.6} />}>{!ready ? <ActivityIndicator style={{ marginTop: 80 }} /> : recovering ? <Fresh /> : me ? <Mine /> : <Enter up={mode !== 'in'} />}</Page>;
