@@ -17,6 +17,7 @@ import { useSettings } from '../src/state/settings';
 import { GildedEdge } from '../src/ui/GildedEdge';
 import { Glass, IconButton, T } from '../src/ui/kit';
 
+const INSET: [number, number] = [62, 78];
 const PAGES = Array.from({ length: PAGE_COUNT }, (_, i) => i + 1);
 export default function Read() {
   const q = useLocalSearchParams<{ ayah?: string; key?: string }>(); const router = useRouter();
@@ -26,7 +27,7 @@ export default function Read() {
   const [ayah, setAyah] = useState(target); const [page, setPage] = useState(pageOf(target)); const [chrome, setChrome] = useState(true); const [picked, setPicked] = useState<number | null>(q.ayah || q.key ? target : null); const [sheet, setSheet] = useState<number | null>(null); const [prefs, setPrefs] = useState(false);
   const pAyah = usePlayer((s) => s.ayah); const words = usePlayer((s) => s.words); const playing = usePlayer((s) => s.playing); const active = usePlayer((s) => s.surah !== null);
   const list = useRef<FlatList<number>>(null); const study = useRef<StudyHandle>(null); const dwell = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const spread = width > height && width >= 900; const pw = spread ? width / 2 : width;
+  const spread = width > height && width >= 900; const wideRef = useRef(spread); wideRef.current = spread; const pw = spread ? width / 2 : width;
 
   useEffect(() => { activateKeepAwakeAsync('reader').catch(() => {}); return () => { deactivateKeepAwake('reader').catch(() => {}); }; }, []);
   useEffect(() => { if (picked === null) return; const id = setTimeout(() => setPicked(null), 2600); return () => clearTimeout(id); }, [picked]);
@@ -38,7 +39,7 @@ export default function Read() {
   const goAyah = useCallback((i: number) => { setAyah(i); setPicked(i); const p = pageOf(i); setPage(p); if (useSettings.getState().readerMode === 'mushaf') goPage(p); else study.current?.go(i); }, [goPage]);
   // Follow the reciter.
   useEffect(() => { if (pAyah === null || !playing) return; if (mode === 'mushaf') { const p = pageOf(pAyah); if (p !== page) goPage(p, Math.abs(p - page) < 3); } else study.current?.follow(pAyah); setAyah(pAyah); }, [pAyah]);  // eslint-disable-line react-hooks/exhaustive-deps
-  const seen = useRef((e: { viewableItems: { item: number }[] }) => { const p = e.viewableItems[0]?.item; if (p) { setPage(p); setAyah(firstAyahOfPage(p)); } }).current;
+  const seen = useRef((e: { viewableItems: { item: number }[] }) => { const p = e.viewableItems[0]?.item; if (p) { setPage(p); setAyah((a) => (pageOf(a) === p || (wideRef.current && pageOf(a) === p + 1) ? a : firstAyahOfPage(p))); } }).current;
 
   const k = useSharedValue(1); useEffect(() => { k.value = withTiming(chrome ? 1 : 0, { duration: 220 }); }, [chrome, k]);
   const topStyle = useAnimatedStyle(() => ({ opacity: k.value, transform: [{ translateY: (k.value - 1) * 22 }] })); const botStyle = useAnimatedStyle(() => ({ opacity: k.value, transform: [{ translateY: (1 - k.value) * 22 }] }));
@@ -49,10 +50,10 @@ export default function Read() {
   return (
     <View style={{ flex: 1, backgroundColor: th.bg }}>
       {mode === 'mushaf' ? (
-        <FlatList ref={list} key={`${spread}-${width}`} data={PAGES} horizontal inverted pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={String} style={{ marginTop: ins.top }}
+        <FlatList ref={list} extraData={chrome} key={`${spread}-${width}`} data={PAGES} horizontal inverted pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={String} style={{ marginTop: ins.top }}
           initialScrollIndex={spread ? (page - 1) & ~1 : page - 1} getItemLayout={(_, i) => ({ length: pw, offset: pw * i, index: i })} windowSize={3} initialNumToRender={spread ? 2 : 1} maxToRenderPerBatch={2} removeClippedSubviews={Platform.OS === 'android'}
           onViewableItemsChanged={seen} viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
-          renderItem={({ item }) => <MushafPage page={item} width={pw} height={bodyH} activeAyah={pAyah !== null && active && pageOf(pAyah) <= item + 1 && pageOf(pAyah) >= item - 1 ? pAyah : null} activeWords={words} picked={picked} tajweed={tajweed} onTap={tap} onHold={hold} />} />
+          renderItem={({ item }) => <MushafPage page={item} width={pw} height={bodyH} inset={INSET} labels={!chrome} activeAyah={pAyah !== null && active && pageOf(pAyah) <= item + 1 && pageOf(pAyah) >= item - 1 ? pAyah : null} activeWords={words} picked={picked} tajweed={tajweed} onTap={tap} onHold={hold} />} />
       ) : <StudyList ref={study} start={ayah} top={TOP} bottom={ins.bottom + 110} onVisible={(i) => { setAyah(i); setPage(pageOf(i)); }} onOpen={hold} onToggle={() => setChrome((c) => !c)} picked={picked} goTo={goAyah} />}
 
       <Animated.View pointerEvents={chrome ? 'box-none' : 'none'} style={[{ position: 'absolute', top: ins.top + 2, left: 12, right: 12 }, topStyle]}>
@@ -65,10 +66,10 @@ export default function Read() {
       <Animated.View pointerEvents={chrome ? 'box-none' : 'none'} style={[{ position: 'absolute', bottom: Math.max(ins.bottom, 10), left: 12, right: 12 }, botStyle]}>
         <Glass radius={22} style={{ maxWidth: 680, width: '100%', alignSelf: 'center' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 16, height: 62, gap: 6 }}>
-            <IconButton name={playing ? 'pause' : 'play'} label={playing ? 'Pause recitation' : `Play from ayah ${refOf(ayah).ayah}`} color={th.gold} onPress={() => { if (following) toggle(); else void play(mode === 'mushaf' ? firstAyahOfPage(page) : ayah); }} />
-            <GildedEdge read={read} page={page} onPage={(p) => { if (mode === 'mushaf') { goPage(p); setAyah(firstAyahOfPage(p)); } else goAyah(firstAyahOfPage(p)); }} height={24} style={{ flex: 1 }} />
+            <IconButton name={playing ? 'pause' : 'play'} label={playing ? 'Pause recitation' : `Play from ayah ${refOf(ayah).ayah}`} color={th.gold} onPress={() => { if (following) toggle(); else void play(ayah); }} />
+            <GildedEdge read={read} page={page} onPage={(p) => { if (mode === 'mushaf') { goPage(p); setAyah(firstAyahOfPage(p)); } else goAyah(firstAyahOfPage(p)); }} height={active ? 18 : 24} style={{ flex: 1, marginBottom: active ? 18 : 0 }} />
           </View>
-          {active ? <T v="meta" tone="soft" center numberOfLines={1} style={{ paddingBottom: 9, marginTop: -6 }} onPress={() => router.push('/player')}>{pAyah !== null ? `${SURAHS[refOf(pAyah).surah - 1].name} ${refOf(pAyah).surah}:${refOf(pAyah).ayah}, ` : ''}{reciterById(usePlayer.getState().reciter).name}</T> : null}
+          {active ? <T v="meta" tone="soft" numberOfLines={1} style={{ position: 'absolute', left: 56, right: 16, bottom: 7 }} onPress={() => router.push('/player')}>{pAyah !== null ? `${SURAHS[refOf(pAyah).surah - 1].name} ${refOf(pAyah).surah}:${refOf(pAyah).ayah}, ` : ''}{reciterById(usePlayer.getState().reciter).name}</T> : null}
         </Glass>
       </Animated.View>
       <ReadingSheet open={prefs} onClose={() => setPrefs(false)} />

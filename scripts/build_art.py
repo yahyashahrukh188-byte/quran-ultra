@@ -10,7 +10,7 @@ FONT = R / "node_modules/@expo-google-fonts/marcellus/400Regular/Marcellus_400Re
 W, H = 1200, 720; im = Image.new("L", (W, H)); d = ImageDraw.Draw(im); f = ImageFont.truetype(str(FONT), 268)
 def spaced(txt, y, track):
     ws = [d.textlength(c, font=f) for c in txt]; x = (W - sum(ws) - track * (len(txt) - 1)) / 2
-    for c, w in zip(txt, ws): d.text((x, y), c, font=f, fill=255); x += w + track
+    for c, w in zip(txt, ws): d.text((x, y), c, font=f, fill=255, stroke_width=3, stroke_fill=255); x += w + track
 spaced("QURAN", 40, 26); spaced("ULTRA", 350, 40)
 a = np.asarray(im, float) / 255; dist = nd.distance_transform_edt(a > .5); h = np.clip(dist / 15, 0, 1) ** .7
 h = nd.gaussian_filter(h, 1.2); yy, xx = np.mgrid[0:H, 0:W]; rng = np.random.default_rng(7)

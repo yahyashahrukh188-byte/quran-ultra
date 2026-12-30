@@ -16,14 +16,14 @@ export function TajweedWord({ text, at, spans }: { text: string; at: number; spa
   if (i < end) parts.push({ t: text.slice(i - at) });
   return parts.length === 1 && !parts[0].c ? <>{text}</> : <>{parts.map((p, k) => (p.c ? <Text key={k} style={{ color: p.c }}>{p.t}</Text> : p.t))}</>;
 }
-interface Props { ayah: number; size: number; words?: [number, number] | null; tajweed?: boolean; onWord?: (w: number) => void; mark?: boolean; style?: StyleProp<TextStyle>; hidden?: (w: number) => boolean; lines?: number }
+interface Props { ayah: number; size: number; words?: [number, number] | null; tajweed?: boolean; onWord?: (w: number) => void; mark?: boolean; style?: StyleProp<TextStyle>; hidden?: (w: number) => boolean; lines?: number; /** Separate words to pick out, as opposed to the run being recited. */ marked?: number[] }
 /** One ayah in the King Fahd Complex Uthmani script. */
-export const QuranText = memo(function QuranText({ ayah, size, words, tajweed, onWord, mark = true, style, hidden, lines }: Props) {
+export const QuranText = memo(function QuranText({ ayah, size, words, tajweed, onWord, mark = true, style, hidden, lines, marked }: Props) {
   const th = useTheme(); const slices = useMemo(() => wordSlices(ayah), [ayah]); const spans = useMemo(() => (tajweed ? tajweedSpans(ayah) : []), [ayah, tajweed]);
-  const r = refOf(ayah); const plain = !words && !tajweed && !onWord && !hidden;
+  const r = refOf(ayah); const plain = !words && !tajweed && !onWord && !hidden && !marked;
   return (
     <Text numberOfLines={lines} accessibilityLanguage="ar" maxFontSizeMultiplier={1.4} accessibilityLabel={AYAHS[ayah]} style={[{ fontFamily: F.quran, fontSize: size, lineHeight: Math.round(size * 2.02), color: th.quran, writingDirection: 'rtl', textAlign: 'right', includeFontPadding: false }, style]}>
-      {plain ? AYAHS[ayah] : slices.map((s, i) => { const on = !!words && i >= words[0] && i < words[1]; const hide = hidden?.(i); return (
+      {plain ? AYAHS[ayah] : slices.map((s, i) => { const on = (!!words && i >= words[0] && i < words[1]) || !!marked?.includes(i); const hide = hidden?.(i); return (
         <Text key={i} onPress={onWord ? () => onWord(i) : undefined} suppressHighlighting style={hide ? { color: 'transparent', backgroundColor: th.wash } : on ? { color: th.goldBright, backgroundColor: th.wash } : undefined}>
           {tajweed && !on && !hide ? <TajweedWord text={s.text} at={s.at} spans={spans} /> : s.text}{i < slices.length - 1 ? ' ' : ''}
         </Text>); })}

@@ -3,7 +3,7 @@ import { translationSync } from './translations';
 
 export interface Hit { ayah: number; score: number; words?: string[] }
 
-const STOP = new Set('a an the of to in and or is are was were be been it its that this these those for on at by with from as he she they them his her their who whom which what when where how why do does did not no nor but if then so we you i me my your our us him will shall would should can could may might have has had there here than into upon unto about quran verse verses ayah ayahs say says said tell meaning mean explain does'.split(' '));
+const STOP = new Set('a an the of to in and or is are was were be been it its that this these those for on at by with from as he she they them his her their who whom which what when where how why do does did not no nor but if then so we you i me my your our us him will shall would should can could may might have has had there here than into upon unto about quran verse verses ayah ayahs say says said tell meaning mean explain does make making made being been after before get getting feel feeling find thing things someone something people person way ways when while during through very much many more most also just like want need want help show give me ayat verses quranic islam islamic'.split(' '));
 export const tokens = (t: string) => (t.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z]+/g) ?? []);
 
 /** Exact text search in Arabic (any spelling, marks optional) or in the given translations. */

@@ -1,24 +1,24 @@
 import { Canvas, Fill, Shader } from '@shopify/react-native-skia';
 import { useIsFocused } from 'expo-router';
-import { memo, useEffect } from 'react';
-import { PixelRatio, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { memo, useEffect, useMemo } from 'react';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useDerivedValue, useFrameCallback, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { useSettings } from '../state/settings';
 import { ambientEffect, burstEffect } from './shaders';
 import { useTheme } from './theme';
 
 interface Props { height?: number; light?: [number, number]; reach?: number; pattern?: number; density?: number; still?: boolean }
+const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
 /** The app's ground: soft light on a tessellation, with gold dust in the air. Stops moving when unseen or when motion is reduced. */
 export const Atmosphere = memo(function Atmosphere({ height, light = [0.72, 0.12], reach = 0.75, pattern = 1, density = 0.6, still }: Props) {
-  const th = useTheme(); const win = useWindowDimensions(); const reduced = useReducedMotion(); const focused = useIsFocused();
+  const th = useTheme(); const base = useMemo(() => rgb(th.bg), [th.bg]); const win = useWindowDimensions(); const reduced = useReducedMotion(); const focused = useIsFocused();
   const level = useSettings((s) => s.dust); const amount = level === 'off' ? 0 : level === 'quiet' ? density * 0.45 : density;
-  const h = height ?? win.height; const w = win.width; const px = PixelRatio.get();
+  const h = height ?? win.height; const w = win.width;
   const time = useSharedValue(40); const last = useSharedValue(0);
   const moving = focused && !reduced && !still && amount > 0;
   const loop = useFrameCallback((f) => { if (f.timestamp - last.value > 30) { time.value += Math.min(0.1, (f.timestamp - last.value) / 1000); last.value = f.timestamp; } }, false);
   useEffect(() => { loop.setActive(moving); return () => loop.setActive(false); }, [moving, loop]);
-  const uniforms = useDerivedValue(() => ({ res: [w, h], px: 1, t: time.value, density: amount, pattern, dark: th.dark ? 1 : 0, light, reach, base: th.base, warm: th.warm, cool: th.cool, dust: th.dust }));
-  void px;
+  const uniforms = useDerivedValue(() => ({ res: [w, h], px: 1, t: time.value, density: amount, pattern, dark: th.dark ? 1 : 0, light, reach, melt: height ? 1 : 0, base, warm: th.warm, cool: th.cool, dust: th.dust }));
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: h }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Canvas style={{ width: w, height: h }}><Fill><Shader source={ambientEffect()} uniforms={uniforms} /></Fill></Canvas>

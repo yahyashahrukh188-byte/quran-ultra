@@ -13,7 +13,7 @@ float2 curl(float2 p){ float e = 0.12; float a = vn(p+float2(0,e)) - vn(p-float2
  * sparse gold dust. Everything is drawn in a single pass on the GPU.
  */
 const AMBIENT = `
-uniform float2 res; uniform float px; uniform float t; uniform float density; uniform float pattern; uniform float dark; uniform float2 light; uniform float reach;
+uniform float2 res; uniform float px; uniform float t; uniform float density; uniform float pattern; uniform float dark; uniform float2 light; uniform float reach; uniform float melt;
 uniform float3 base; uniform float3 warm; uniform float3 cool; uniform float3 dust;
 ${common}
 float khatam(float2 p, float s){ float per = 2.8284271 * s; p = mod(p + per*0.5, per) - per*0.5; float a = max(abs(p.x), abs(p.y)) - s; float b = (abs(p.x)+abs(p.y))*0.70710678 - s; return abs(min(a, b)); }
@@ -42,7 +42,8 @@ half4 main(float2 xy){
       c = mix(c, dark > 0.5 ? dust*1.15 : dust, clamp(a, 0.0, 1.0)*(dark > 0.5 ? 0.85 : 0.6));
     }
   }
-  c += (h1(xy + fract(t)) - 0.5) / 255.0;
+  c = mix(c, base, melt * smoothstep(0.45, 0.98, u.y));
+  c += (h1(xy + fract(t)) - 0.5) / 255.0 * (1.0 - melt * smoothstep(0.9, 1.0, u.y));
   return half4(half3(c), 1.0);
 }`;
 
@@ -61,18 +62,19 @@ half4 main(float2 xy){
   float2 n = (p - b0) / bs; float along = clamp(0.6*n.x + 0.4*vn(p*0.02), 0.0, 1.0);
   float gather = smoothstep(0.0, 1.0, clamp(form*1.55 - along*0.55, 0.0, 1.0)); float loose = 1.0 - gather;
   float gone = smoothstep(0.0, 1.0, clamp(away*1.5 - along*0.5, 0.0, 1.0));
-  for (int k = 0; k < 4; k++) {
-    float fk = float(k); float cs = 1.55 + 0.32*fk;
-    float2 wind = curl(p*0.0085 + fk*3.7 + t*0.10) * 58.0 + curl(p*0.026 + fk*9.1 - t*0.16) * 17.0;
+  for (int k = 0; k < 5; k++) {
+    float fk = float(k); float cs = 1.50 + 0.27*fk;
+    float2 wind = curl(p*0.0085 + fk*3.7 + t*0.10) * 40.0 + curl(p*0.026 + fk*9.1 - t*0.16) * 9.0;
     float2 q = p - wind*loose*(0.7+0.35*fk) - float2(0.0, 26.0*loose*(fk-1.2));
-    float2 wind2 = curl(p*0.0075 + fk*6.3 + t*0.12) * 62.0 + curl(p*0.03 + fk*2.1) * 14.0;
+    float2 wind2 = curl(p*0.0075 + fk*6.3 + t*0.12) * 48.0 + curl(p*0.03 + fk*2.1) * 9.0;
     q -= (wind2 + float2(70.0, -46.0)*(0.5+0.4*fk)) * gone * (0.55+0.3*fk);
     float2 cell = floor(q/cs); float2 r = h2(cell + fk*113.0); float2 home = (cell + 0.2 + 0.6*r)*cs;
-    float2 m = (home - b0) / bs; if (m.x < 0.0 || m.y < 0.0 || m.x > 1.0 || m.y > 1.0) continue;
+    float seed = h1(cell*1.31 + fk*29.0);
+    float2 own = (h2(cell*1.9 + fk*57.0) - 0.5) * 2.0; own *= dot(own, own);
+    float2 m = (home + own * (loose*(34.0+30.0*seed) + gone*(46.0+54.0*seed)) - b0) / bs; if (m.x < 0.0 || m.y < 0.0 || m.x > 1.0 || m.y > 1.0) continue;
     half4 s = mask.eval(m * maskSize); if (s.r < 0.35) continue;
     half gx = mask.eval((m + float2(0.004, 0.0)) * maskSize).g - mask.eval((m - float2(0.004, 0.0)) * maskSize).g;
     half gy = mask.eval((m + float2(0.0, 0.0065)) * maskSize).g - mask.eval((m - float2(0.0, 0.0065)) * maskSize).g;
-    float seed = h1(cell*1.31 + fk*29.0);
     float here = smoothstep(seed*0.62, seed*0.62+0.30, form*1.05 - 0.10*float(s.b)) * (1.0 - smoothstep(seed*0.55, seed*0.55+0.42, gone*1.02));
     float sweep = exp(-pow((m.x + 0.35*m.y) - (t*0.42 - 0.62), 2.0) * 26.0);
     float lightv = 0.40 - 1.15*float(gy) - 0.55*float(gx) + 0.20*(seed-0.5) + 0.42*sweep;

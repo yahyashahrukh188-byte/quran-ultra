@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { spring, useTheme } from '../design/theme';
 import { IconButton, T } from './kit';
+import { Portal } from './Portal';
 
 /** A panel that rises on a spring and follows the finger back down. */
 export function Sheet({ open, onClose, title, children, tall, left }: { open: boolean; onClose: () => void; title?: string; children: ReactNode; tall?: boolean; left?: ReactNode }) {
@@ -22,7 +23,7 @@ export function Sheet({ open, onClose, title, children, tall, left }: { open: bo
   const shade = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, y.value / (height * 0.7)) }));
   if (!mounted) return null;
   return (
-    <View style={[StyleSheet.absoluteFill, { zIndex: 40 }]} pointerEvents={open ? 'auto' : 'none'} accessibilityViewIsModal>
+    <Portal><View style={[StyleSheet.absoluteFill, { zIndex: 40 }]} pointerEvents={open ? 'auto' : 'none'} accessibilityViewIsModal>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)' }, shade]}><Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" accessibilityRole="button" /></Animated.View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }} pointerEvents="box-none">
         <Animated.View style={[{ maxHeight: height * (tall ? 0.92 : 0.84), height: tall ? height * 0.92 : undefined, width: Math.min(width, 640), alignSelf: 'center', backgroundColor: th.raised, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderCurve: 'continuous', borderTopWidth: 1, borderColor: th.glassEdge }, panel]}>
@@ -31,6 +32,6 @@ export function Sheet({ open, onClose, title, children, tall, left }: { open: bo
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: ins.bottom + 26 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>
-    </View>
+    </View></Portal>
   );
 }

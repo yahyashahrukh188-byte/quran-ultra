@@ -20,13 +20,23 @@ export const StudyList = forwardRef<StudyHandle, Props>(function StudyList({ sta
   const wbw = useSettings((x) => x.wordByWord); const ids = useSettings((x) => x.translations); const [glosses, setGlosses] = useState<{ n: number; w: (Gloss[] | null)[] } | null>(null); const [error, setError] = useState(''); const [, bump] = useState(0);
   useEffect(() => { Promise.all(ids.map(loadTranslation)).then(() => bump((n) => n + 1)); }, [ids]);
   useEffect(() => { if (!wbw) return; let on = true; setError(''); chapterWords(surah).then((w) => on && setGlosses({ n: surah, w })).catch((e: Error) => on && setError(e.message)); return () => { on = false; }; }, [wbw, surah]);
-  const move = useCallback((i: number, animated: boolean) => { const t = surahOf(i); if (t.n !== surah) { setFrom(i); setSurah(t.n); } else list.current?.scrollToIndex({ index: i - s.first, animated, viewOffset: -top }); }, [surah, s, top]);
+  // Rows differ in height, so a jump first lands on estimates. Watch for a moment and correct it as real heights arrive, unless a finger takes over.
+  const landing = useRef(0);
+  const land = useCallback(async (index: number) => {
+    const mine = ++landing.current;
+    for (let n = 0; n < 16; n++) {
+      const l = list.current; if (!l || mine !== landing.current) return; const y = l.getLayout(index)?.y;
+      if (y === undefined || Math.abs(l.getAbsoluteLastScrollOffset() - (y + l.getFirstItemOffset() - top)) > 3) await l.scrollToIndex({ index, animated: false, viewOffset: -top });
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }, [top]);
+  const move = useCallback((i: number, animated: boolean) => { const t = surahOf(i); if (t.n !== surah) { setFrom(i); setSurah(t.n); } else if (animated) void list.current?.scrollToIndex({ index: i - s.first, animated, viewOffset: -top }); else void land(i - s.first); }, [surah, s, top, land]);
   useImperativeHandle(ref, () => ({ go: (i) => move(i, false), follow: (i) => move(i, true) }), [move]);
   const vis = useRef(onVisible); vis.current = onVisible;
   const seen = useRef(({ viewableItems }: { viewableItems: ViewToken<number>[] }) => { const f = viewableItems.find((v) => v.isViewable)?.item; if (f !== undefined && f !== null) vis.current(f); }).current;
   return (
-    <FlashList ref={list} key={surah} data={data} extraData={[picked, glosses, ids.join(), wbw]} keyExtractor={String} initialScrollIndex={from > s.first ? from - s.first : undefined} onViewableItemsChanged={seen} viewabilityConfig={{ itemVisiblePercentThreshold: 40 }}
-      showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + 12, paddingBottom: bottom, paddingHorizontal: pad }}
+    <FlashList ref={list} key={surah} data={data} extraData={[picked, glosses, ids.join(), wbw]} keyExtractor={String} onLoad={() => { if (from > s.first) void land(from - s.first); }} onViewableItemsChanged={seen} viewabilityConfig={{ itemVisiblePercentThreshold: 40 }}
+      maintainVisibleContentPosition={{ disabled: true }} onScrollBeginDrag={() => { landing.current++; }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + 12, paddingBottom: bottom, paddingHorizontal: pad }}
       ListHeaderComponent={<View><SurahOpening surah={surah} />{wbw && error ? <T v="meta" tone="error" center style={{ marginBottom: 16 }}>{error}</T> : null}</View>}
       ListFooterComponent={<View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 30 }}>{surah > 1 ? <TextLink title={`Back to ${SURAHS[surah - 2].name}`} onPress={() => goTo(SURAHS[surah - 2].first)} /> : <View />}{surah < 114 ? <TextLink title={`On to ${SURAHS[surah].name}`} onPress={() => goTo(SURAHS[surah].first)} /> : null}</View>}
       renderItem={({ item }) => <AyahBlock ayah={item} picked={picked === item} gloss={wbw && glosses?.n === surah ? glosses.w[item - s.first] : null} onOpen={onOpen} onToggle={onToggle} />} />

@@ -26,4 +26,6 @@ export function rootOf(ayah: number, word: number): string | null {
   return byWord.get(ayah * 200 + word) ?? null;
 }
 export const spaced = (root: string) => root.split('').join(' ');
+/** For use inside a Latin sentence: isolated, so the text around it keeps its order. */
+export const inline = (root: string) => `\u2068${spaced(root)}\u2069`;
 export const unique = (hits: RootHit[]) => { const out: number[] = []; for (const h of hits) if (out[out.length - 1] !== h.ayah && out[floorIndex(out.length ? out : [-1], h.ayah)] !== h.ayah) out.push(h.ayah); return out.sort((a, b) => a - b); };

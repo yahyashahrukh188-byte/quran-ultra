@@ -25,8 +25,10 @@ export function nextPrayer(now: Date, s: S): { id: PrayerId; name: string; at: D
 }
 export const qibla = (lat: number, lng: number) => Qibla(new Coordinates(lat, lng));
 export const clock = (d: Date) => (Number.isNaN(d.getTime()) ? 'Not available' : d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }));
-export const until = (d: Date, now = new Date()) => { const m = Math.max(0, Math.round((d.getTime() - now.getTime()) / 60000)); const h = Math.floor(m / 60); return h ? `in ${h} h ${m % 60} min` : `in ${m} min`; };
+export const until = (d: Date, now = new Date()) => { const m = Math.max(0, Math.round((d.getTime() - now.getTime()) / 60000)); const h = Math.floor(m / 60); return h ? `In ${h} h ${m % 60} min` : m ? `In ${m} min` : 'Now'; };
 const MONTHS = ['Muḥarram', 'Ṣafar', 'Rabīʿ al-Awwal', 'Rabīʿ al-Thānī', 'Jumādā al-Ūlā', 'Jumādā al-Ākhirah', 'Rajab', 'Shaʿbān', 'Ramaḍān', 'Shawwāl', 'Dhū al-Qaʿdah', 'Dhū al-Ḥijjah'];
 export interface Hijri { year: number; month: number; day: number; monthName: string; length: number }
 /** Umm al-Qura calendar, with the day offset people use to match a local sighting. */
 export function hijri(date: Date, offset = 0): Hijri { const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset, 12); const h = uq(d); return { year: h.hy, month: h.hm, day: h.hd, monthName: MONTHS[h.hm - 1], length: h.daysInMonth }; }
+/** The authority people in a country usually follow. A starting point; it can be changed at any time. */
+export const methodFor = (iso: string | null | undefined): string | null => ({ SA: 'UmmAlQura', YE: 'UmmAlQura', EG: 'Egyptian', SD: 'Egyptian', LY: 'Egyptian', SY: 'Egyptian', LB: 'Egyptian', PK: 'Karachi', IN: 'Karachi', BD: 'Karachi', AF: 'Karachi', US: 'NorthAmerica', CA: 'NorthAmerica', GB: 'MoonsightingCommittee', AE: 'Dubai', KW: 'Kuwait', QA: 'Qatar', SG: 'Singapore', MY: 'Singapore', ID: 'Singapore', BN: 'Singapore', TR: 'Turkey', IR: 'Tehran' } as Record<string, string>)[iso ?? ''] ?? null;

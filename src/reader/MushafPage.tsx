@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { Fragment, memo, useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BASMALAH, SURAHS, ayahMark, firstAyahOfPage, juzOf, pageLines, surahOf, type MushafLine } from '../data/quran';
 import { tajweedSpans } from '../data/tajweed';
@@ -15,34 +15,39 @@ const Line = memo(function Line({ line, width, size, height, activeAyah, activeW
   const base = { fontFamily: F.quran, color: th.quran, lineHeight: height, includeFontPadding: false } as const;
   if (line.kind === 'basmalah') return <View style={{ height, justifyContent: 'center' }}><Text allowFontScaling={false} style={[base, { fontSize: size, textAlign: 'center', writingDirection: 'rtl' }]}>{BASMALAH}</Text></View>;
   const fs = Math.min(size, width / (line.em + 0.1));
+  // Gaps between words are real elements, so the light behind an ayah runs unbroken from its first word to its last.
+  const lit = (ayah: number) => ayah === activeAyah || ayah === picked; const n = line.words.length;
   return (
-    <View style={{ height, width, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: line.centered ? 'center' : 'space-between', gap: line.centered ? fs * 0.24 : 0 }}>
-      {line.words.map((w) => {
-        const now = w.ayah === activeAyah; const word = now && !!activeWords && w.word >= activeWords[0] && w.word < activeWords[1]; const sel = w.ayah === picked;
-        const bg = word ? th.mark : now || sel ? th.wash : undefined; const at = tajweed && !word ? wordSlices(w.ayah)[w.word]?.at ?? 0 : 0;
+    <View style={{ height, width, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center' }}>
+      {line.words.map((w, i) => {
+        const word = w.ayah === activeAyah && !!activeWords && w.word >= activeWords[0] && w.word < activeWords[1]; const on = lit(w.ayah); const prev = line.words[i - 1]; const at = tajweed && !word ? wordSlices(w.ayah)[w.word]?.at ?? 0 : 0; const r = 7;
         return (
-          <Pressable key={`${w.ayah}-${w.word}`} onPress={() => onTap(w.ayah)} onLongPress={() => onHold(w.ayah)} delayLongPress={280} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: fs * 0.16, borderRadius: 4, backgroundColor: bg }} accessible={w.word === 0} accessibilityLabel={w.word === 0 ? `${SURAHS[surahOf(w.ayah).n - 1].name}, ayah ${w.ayah - surahOf(w.ayah).first + 1}` : undefined} accessibilityHint="Hold for options">
-            <Text allowFontScaling={false} style={[base, { fontSize: fs, color: word ? th.goldBright : th.quran }]}>{tajweed && !word ? <TajweedWord text={w.text} at={at} spans={tajweedSpans(w.ayah)} /> : w.text}</Text>
-            {w.end ? <Text allowFontScaling={false} style={[base, { fontSize: fs, color: th.gold }]}>{ayahMark(w.end)}</Text> : null}
-          </Pressable>);
+          <Fragment key={`${w.ayah}-${w.word}`}>
+            {i ? <View style={[line.centered ? { width: fs * 0.24 } : { flex: 1 }, { height: height * 0.86 }, on && prev.ayah === w.ayah && { backgroundColor: th.wash }]} /> : null}
+            <Pressable onPress={() => onTap(w.ayah)} onLongPress={() => onHold(w.ayah)} delayLongPress={280} hitSlop={{ left: 3, right: 3 }} accessible={w.word === 0} accessibilityLabel={w.word === 0 ? `${SURAHS[surahOf(w.ayah).n - 1].name}, ayah ${w.ayah - surahOf(w.ayah).first + 1}` : undefined} accessibilityHint="Hold for options"
+              style={[{ height: height * 0.86, flexDirection: 'row-reverse', alignItems: 'center', gap: fs * 0.16 }, on && { backgroundColor: th.wash }, on && (w.word === 0 || i === 0) && { borderTopRightRadius: r, borderBottomRightRadius: r }, on && (!!w.end || i === n - 1) && { borderTopLeftRadius: r, borderBottomLeftRadius: r }]}>
+              <Text allowFontScaling={false} style={[base, { fontSize: fs, color: word ? th.goldBright : th.quran }]}>{tajweed && !word ? <TajweedWord text={w.text} at={at} spans={tajweedSpans(w.ayah)} /> : w.text}</Text>
+              {w.end ? <Text allowFontScaling={false} style={[base, { fontSize: fs, color: th.gold }]}>{ayahMark(w.end)}</Text> : null}
+            </Pressable>
+          </Fragment>);
       })}
     </View>
   );
 });
 
-interface Props { page: number; width: number; height: number; activeAyah: number | null; activeWords: [number, number] | null; picked: number | null; tajweed: boolean; onTap: (ayah: number) => void; onHold: (ayah: number) => void }
+interface Props { page: number; width: number; height: number; /** Room kept clear for the controls above and below. */ inset: [number, number]; labels: boolean; activeAyah: number | null; activeWords: [number, number] | null; picked: number | null; tajweed: boolean; onTap: (ayah: number) => void; onHold: (ayah: number) => void }
 /** A page of the Madinah mushaf: the same fifteen lines, broken at the same words. */
-export const MushafPage = memo(function MushafPage({ page, width, height, activeAyah, activeWords, picked, tajweed, onTap, onHold }: Props) {
+export const MushafPage = memo(function MushafPage({ page, width, height, inset, labels, activeAyah, activeWords, picked, tajweed, onTap, onHold }: Props) {
   const lines = useMemo(() => pageLines(page), [page]); const first = firstAyahOfPage(page);
-  const label = 26; const inner = Math.min(width - 32, (height - label * 2) * 0.66, 760); const lh = Math.min((height - label * 2 - 6) / 15, inner / 7.2); const size = Math.min(inner / FIT, lh / 1.72);
+  const room = height - inset[0] - inset[1]; const inner = Math.min(width - 32, room * 0.68, 780); const lh = Math.min(room / 15, inner / 7); const size = Math.min(inner / FIT, lh / 1.72); const label = { position: 'absolute' as const, width: inner, opacity: labels ? 1 : 0 };
   const has = (l: MushafLine, a: number | null) => a !== null && l.kind === 'text' && l.words[0].ayah <= a && l.words[l.words.length - 1].ayah >= a;
   return (
-    <View style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: inner, height: label, flexDirection: 'row', justifyContent: 'space-between' }}><T v="meta" tone="faint" maxFontSizeMultiplier={1.2}>{surahOf(first).name}</T><T v="meta" tone="faint" maxFontSizeMultiplier={1.2}>Juz {juzOf(first)}</T></View>
+    <View style={{ width, height, alignItems: 'center', justifyContent: 'center', paddingTop: inset[0], paddingBottom: inset[1] }}>
+      <View style={[label, { top: inset[0] - 40, flexDirection: 'row', justifyContent: 'space-between' }]}><T v="meta" tone="faint" maxFontSizeMultiplier={1.2}>{surahOf(first).name}</T><T v="meta" tone="faint" maxFontSizeMultiplier={1.2}>Juz {juzOf(first)}</T></View>
       <View style={{ width: inner, height: lh * 15, justifyContent: 'center' }}>
         {lines.map((l, i) => { const a = has(l, activeAyah) ? activeAyah : null; return <Line key={i} line={l} width={inner} size={size} height={lh} activeAyah={a} activeWords={a === null ? null : activeWords} picked={has(l, picked) ? picked : null} tajweed={tajweed} onTap={onTap} onHold={onHold} />; })}
       </View>
-      <View style={{ height: label, justifyContent: 'flex-end' }}><T v="meta" tone="faint" center maxFontSizeMultiplier={1.2} style={{ fontVariant: ['lining-nums'] }}>{page}</T></View>
+      <View style={[label, { bottom: inset[1] - 44 }]}><T v="meta" tone="faint" center maxFontSizeMultiplier={1.2} style={{ fontVariant: ['lining-nums'] }}>{page}</T></View>
     </View>
   );
 });

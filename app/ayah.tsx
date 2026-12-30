@@ -5,7 +5,7 @@ import { play } from '../src/audio/player';
 import { RECITERS } from '../src/audio/reciters';
 import { AYAHS, indexOfKey, keyOf, refOf, surahOf } from '../src/data/quran';
 import { TAFSIRS, chapterWords, tafsir, type Gloss, type Passage } from '../src/data/quranCom';
-import { rootEntry, rootOf, spaced } from '../src/data/roots';
+import { rootEntry, inline, rootOf } from '../src/data/roots';
 import { relatedAyahs } from '../src/data/search';
 import { RULES, tajweedSpans } from '../src/data/tajweed';
 import { CATALOG, footnote, loadTranslation, translationSync } from '../src/data/translations';
@@ -46,7 +46,7 @@ function Words({ i }: { i: number }) {
   const router = useRouter(); const s = surahOf(i); const th = useTheme(); const [g, e, retry] = useLoad<(Gloss[] | null)[]>(() => chapterWords(s.n), `w${s.n}`); const gl = g?.[i - s.first];
   return <View>{e ? <View style={{ marginBottom: 14 }}><Wait error={e} retry={retry} /></View> : null}{wordSlices(i).map((w, n) => { const root = rootOf(i, n); const x = gl?.[n]; return (
     <Tap key={n} disabled={!root} onPress={() => root && router.push(`/root/${encodeURIComponent(root)}`)} accessibilityLabel={`${x?.t ?? w.text}${root ? '. See its root' : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 76, borderBottomWidth: 1, borderBottomColor: th.line }}>
-      <View style={{ flex: 1, gap: 2 }}>{x ? <T v="strong">{x.t}</T> : null}{x ? <T v="meta" tone="soft">{x.tr}</T> : null}{root ? <T v="meta" tone="gold">Root {spaced(root)}, {rootEntry(root)!.count} in the Quran</T> : null}</View><T v="arabic" style={{ fontSize: 28, lineHeight: 58 }}>{w.text}</T></Tap>); })}
+      <View style={{ flex: 1, gap: 2 }}>{x ? <T v="strong">{x.t}</T> : null}{x ? <T v="meta" tone="soft">{x.tr}</T> : null}{root ? <T v="meta" tone="gold">Root {inline(root)}, {rootEntry(root)!.count} in the Quran</T> : null}</View><T v="arabic" style={{ fontSize: 28, lineHeight: 58 }}>{w.text}</T></Tap>); })}
     <T v="meta" tone="faint" style={{ marginTop: 16 }}>Word meanings from Quran.com. Roots from the Quranic Arabic Corpus.</T></View>;
 }
 function Compare({ i }: { i: number }) {

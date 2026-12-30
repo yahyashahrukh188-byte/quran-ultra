@@ -4,11 +4,12 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useCallback, useEffect, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Splash } from '../src/design/Splash';
 import { THEMES, ThemeContext } from '../src/design/theme';
+import { PortalHost } from '../src/ui/Portal';
 import { FlightLayer } from '../src/ui/Flight';
 import { useSettings } from '../src/state/settings';
 import { refreshAlerts } from '../src/worship/alerts';
@@ -45,11 +46,11 @@ export default function Root() {
             <Stack.Screen name="player" options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical' }} />
             {['settings', 'worship', 'ayah', 'topic/[id]', 'root/[root]', 'saved', 'translations', 'downloads', 'recite', 'roots', 'reciter/[id]', 'hifz-session/[id]', 'search'].map((n) => <Stack.Screen key={n} name={n} options={slide} />)}
           </Stack>
+          <PortalHost />
           <FlightLayer />
           {intro ? <Splash onReady={reveal} onDone={finish} /> : null}
         </ThemeContext.Provider>
       </SafeAreaProvider>
-      <View />
     </GestureHandlerRootView>
   );
 }
