@@ -12,6 +12,7 @@ import { Atmosphere } from '../../src/design/Atmosphere';
 import { columns, edge, useTheme } from '../../src/design/theme';
 import { useSettings } from '../../src/state/settings';
 import { Icon } from '../../src/ui/Icon';
+import { Cover } from '../../src/ui/Cover';
 import { Button, IconButton, Page, Row, Section, T, Tap, TextLink, drop, pane, styles, tick } from '../../src/ui/kit';
 import { Sheet } from '../../src/ui/Sheet';
 import { SurahMenu } from '../../src/ui/SurahMenu';
@@ -56,8 +57,8 @@ export default function Listen() {
 }
 const SurahLine = memo(function SurahLine({ s, on, kept, onPlay, onMore }: { s: Surah; on: boolean; kept: boolean; onPlay: (n: number) => void; onMore: (n: number) => void }) {
   const th = useTheme();
-  return <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 78, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: th.line }}><Tap scale={0.985} onPress={() => onPlay(s.n)} onLongPress={() => onMore(s.n)} accessibilityLabel={`Play ${s.name}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 78 }}>
-    <View style={{ width: 38 }}>{on ? <Icon name="listen" size={19} color={th.gold} /> : <T tone="faint" style={{ fontVariant: ['lining-nums', 'tabular-nums'] }}>{s.n}</T>}</View><View style={{ flex: 1 }}><T v="strong" tone={on ? 'gold' : 'ink'}>{s.name}</T><T v="meta" tone="soft" numberOfLines={1}>{s.meaning}{kept ? ', saved' : ''}</T></View><T v="arabic" style={{ fontSize: 23, lineHeight: 50 }}>{s.ar}</T></Tap>
+  return <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 72 }}><Tap scale={0.985} onPress={() => onPlay(s.n)} onLongPress={() => onMore(s.n)} accessibilityLabel={`Play ${s.name}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 78 }}>
+    <Cover n={s.n} size={50} small>{on ? <Icon name="listen" size={22} color="#FFFFFF" /> : undefined}</Cover><View style={{ flex: 1, marginLeft: 14 }}><T v="strong" tone={on ? 'gold' : 'ink'}>{s.name}</T><T v="meta" tone="soft" numberOfLines={1}>{s.meaning}{kept ? ', saved' : ''}</T></View><T v="arabic" style={{ fontSize: 23, lineHeight: 50 }}>{s.ar}</T></Tap>
     <IconButton name="more" size={19} color={th.faint} label={`More for ${s.name}`} onPress={() => onMore(s.n)} style={{ marginRight: -12 }} /></View>;
 });
 /** Looking someone up again and again is a sign of liking them, even when nothing is pressed. */

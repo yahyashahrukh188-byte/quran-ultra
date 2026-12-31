@@ -14,9 +14,9 @@ import { bends } from '../design/bend';
 
 type Variant = 'display' | 'title' | 'heading' | 'body' | 'strong' | 'label' | 'meta' | 'read' | 'arabic' | 'figure';
 const V: Record<Variant, TextStyle> = {
-  display: { fontFamily: F.display, fontSize: 36, lineHeight: 43, letterSpacing: 0.1 },
-  title: { fontFamily: F.display, fontSize: 25, lineHeight: 32 },
-  heading: { fontFamily: F.display, fontSize: 19, lineHeight: 26, letterSpacing: 0.1 },
+  display: { fontFamily: F.display, fontSize: 34, lineHeight: 41, letterSpacing: -0.8 },
+  title: { fontFamily: F.display, fontSize: 25, lineHeight: 31, letterSpacing: -0.5 },
+  heading: { fontFamily: F.display, fontSize: 19, lineHeight: 25, letterSpacing: -0.3 },
   body: { fontFamily: F.ui, fontSize: 16, lineHeight: 25 },
   strong: { fontFamily: F.uiMedium, fontSize: 16, lineHeight: 23 },
   label: { fontFamily: F.uiMedium, fontSize: 14, lineHeight: 19 },
