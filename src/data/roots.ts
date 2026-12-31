@@ -1,10 +1,13 @@
 import { floorIndex } from './quran';
+import { fetchPack, have, take } from './pack';
 export interface RootHit { ayah: number; word: number }
 export interface RootEntry { root: string; count: number; forms: { lemma: string; hits: RootHit[] }[] }
 
 let raw: Record<string, Record<string, number[]>> | null = null;
 let byWord: Map<number, string> | null = null;
-const data = () => (raw ??= require('../../assets/data/roots.json') as Record<string, Record<string, number[]>>);
+/** Resolves once the word roots are ready to read. */
+export const rootsReady = () => fetchPack('roots');
+const data = () => (raw ?? (have('roots') ? (raw = take<Record<string, Record<string, number[]>>>('roots')) : {}));
 
 export const allRoots = () => Object.keys(data());
 export function rootEntry(root: string): RootEntry | null {
@@ -18,7 +21,7 @@ export function rootEntry(root: string): RootEntry | null {
 }
 /** Root of a word, when the corpus gives one. */
 export function rootOf(ayah: number, word: number): string | null {
-  if (!byWord) {
+  if (!have('roots')) return null; if (!byWord) {
     byWord = new Map();
     for (const [root, lemmas] of Object.entries(data())) for (const flat of Object.values(lemmas))
       for (let i = 0; i < flat.length; i += 2) if (flat[i + 1] >= 0) byWord.set(flat[i] * 200 + flat[i + 1], root);

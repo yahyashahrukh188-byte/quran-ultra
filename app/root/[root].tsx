@@ -2,13 +2,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { keyOf, refOf, surahOf } from '../../src/data/quran';
+import { usePack } from '../../src/data/usePack';
 import { rootEntry, spaced, unique } from '../../src/data/roots';
 import { translationSync } from '../../src/data/translations';
 import { useTheme } from '../../src/design/theme';
 import { QuranText } from '../../src/reader/QuranText';
 import { Button, Empty, Page, T, Tap } from '../../src/ui/kit';
 export default function Root() {
-  const { root } = useLocalSearchParams<{ root: string }>(); const e = rootEntry(root); const th = useTheme(); const router = useRouter(); const [form, setForm] = useState<string | null>(null); const [n, setN] = useState(20);
+  const { root } = useLocalSearchParams<{ root: string }>(); usePack('roots'); const e = rootEntry(root); const th = useTheme(); const router = useRouter(); const [form, setForm] = useState<string | null>(null); const [n, setN] = useState(20);
   if (!e) return <Page back><Empty title="Root not found" line="This word has no root in the corpus." /></Page>;
   const forms = form ? e.forms.filter((f) => f.lemma === form) : e.forms; const all = unique(forms.flatMap((f) => f.hits)); const at = new Map<number, number[]>(); for (const f of forms) for (const h of f.hits) at.set(h.ayah, [...(at.get(h.ayah) ?? []), h.word]);
   return <Page back title="Root" refSpace={40}><T v="arabic" tone="gold" style={{ fontSize: 52, lineHeight: 100, textAlign: 'center' }}>{spaced(e.root)}</T><T tone="soft" center>{e.count} times, in {unique(e.forms.flatMap((f) => f.hits)).length} ayahs</T>

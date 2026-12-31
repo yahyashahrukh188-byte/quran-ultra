@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { play, stop as stopAudio } from '../src/audio/player';
 import { ayahMark, refOf, surahOf, wordCount, wordsOf } from '../src/data/quran';
 import { Atmosphere } from '../src/design/Atmosphere';
-import { F, GUTTER, MEASURE, spring, useTheme } from '../src/design/theme';
+import { F, spring, useTheme, edge } from '../src/design/theme';
 import { reciteEngine } from '../src/recite/engine';
 import { slipText, type ReciteEvent } from '../src/recite/types';
 import { useHifz } from '../src/state/hifz';
@@ -18,7 +18,7 @@ import { spanName } from './(tabs)/hifz';
 
 type Slip = { id: string; ayah: number; word: number; error: string; confidence: number | null };
 export default function Recite() {
-  const q = useLocalSearchParams<{ from?: string; to?: string; portion?: string; take?: string }>(); const router = useRouter(); const th = useTheme(); const ins = useSafeAreaInsets(); const { width } = useWindowDimensions(); const pad = Math.max(GUTTER, (width - MEASURE) / 2); const size = useSettings((s) => s.arabicSize);
+  const q = useLocalSearchParams<{ from?: string; to?: string; portion?: string; take?: string }>(); const router = useRouter(); const th = useTheme(); const ins = useSafeAreaInsets(); const { width } = useWindowDimensions(); const pad = edge(width, 980); const size = useSettings((s) => s.arabicSize);
   const old = useHifz((s) => s.takes.find((t) => t.id === q.take)); const begin = old?.from ?? (q.from !== undefined ? Number(q.from) : useLibrary.getState().lastRead?.ayah ?? 0); const [from, setFrom] = useState(begin); const [to, setTo] = useState(old?.to ?? (q.to !== undefined ? Number(q.to) : Math.min(surahOf(begin).first + surahOf(begin).count - 1, begin + 6)));
   const [state, setState] = useState<'idle' | 'loading' | 'on' | 'done'>(old ? 'done' : 'idle'); const [pct, setPct] = useState(0); const [here, setHere] = useState<{ ayah: number; word: number } | null>(null); const [far, setFar] = useState(-1); const [lost, setLost] = useState(false); const [error, setError] = useState(''); const [blind, setBlind] = useState(true); const [pron, setPron] = useState(false); const [picked, setPicked] = useState<Slip | null>(null); const [choosing, setChoosing] = useState(false); const [more, setMore] = useState(false);
   const [slips, setSlips] = useState<Slip[]>(() => old?.slips.map((s, i) => ({ id: `${i}`, ayah: s.ayah, word: s.word, error: s.kind, confidence: null })) ?? []); const slipsRef = useRef(slips); slipsRef.current = slips; const farRef = useRef(-1); const run = useRef<{ stop: () => Promise<void> } | null>(null); const level = useSharedValue(0);

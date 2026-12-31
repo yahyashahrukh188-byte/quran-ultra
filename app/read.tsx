@@ -71,7 +71,7 @@ export default function Read() {
       ) : <Pager key="surahs" index={s.n - 1} count={114} width={width} onIndex={toSurah} onDrag={loose} render={(k, live) => <SurahPage n={k + 1} live={live} start={starts.current[k + 1] ?? SURAHS[k].first} flow={flow} top={TOP}>{(onReady) => <StudyList key={`${flow}-${jump}`} ref={k + 1 === s.n ? study : undefined} flow={flow} onReady={onReady} start={starts.current[k + 1] ?? SURAHS[k].first} top={TOP} bottom={ins.bottom + 110} onVisible={seenAyah} onOpen={hold} onToggle={flip} picked={picked} goTo={goAyah} onDrag={loose} />}</SurahPage>} />}
 
       <Animated.View pointerEvents={chrome ? 'box-none' : 'none'} style={[{ position: 'absolute', top: ins.top + 2, left: 12, right: 12 }, topStyle]}>
-        <Glass radius={20} style={{ height: 52, maxWidth: 680, width: '100%', alignSelf: 'center' }}><View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}>
+        <Glass radius={20} style={{ height: 52, maxWidth: 1080, width: '100%', alignSelf: 'center' }}><View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}>
           <IconButton name="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
           <Tap onPress={() => setPicker(true)} accessibilityLabel={`${s.name}, page ${page}. Choose another surah`} style={{ flex: 1, height: 48, justifyContent: 'center' }}><T v="label" center numberOfLines={1}>{s.name}</T><T v="meta" tone="soft" center numberOfLines={1} style={{ lineHeight: 16 }}>Page {page}, juz {juzOf(ayah)}</T></Tap>
           <IconButton name="search" label="Search" size={20} onPress={() => router.push('/search')} /><IconButton name="text" label="Reading settings" onPress={() => setPrefs(true)} />
@@ -79,7 +79,7 @@ export default function Read() {
       </Animated.View>
       {active && !turn && !follow && playing ? <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOutDown.duration(140)} pointerEvents="box-none" style={{ position: 'absolute', bottom: Math.max(ins.bottom, 10) + 84, left: 0, right: 0, alignItems: 'center' }}>{<Glass radius={22}><Tap onPress={rejoin} accessibilityLabel="Follow the reciter" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, height: 44 }}><Icon name="listen" size={17} color={th.gold} /><T v="label">Follow the reciter</T></Tap></Glass>}</Animated.View> : null}
       <Animated.View pointerEvents={chrome || turn ? 'box-none' : 'none'} style={[{ position: 'absolute', bottom: Math.max(ins.bottom, 10), left: 12, right: 12 }, turn ? { opacity: 1 } : botStyle]}>
-        <Glass radius={22} style={{ maxWidth: 680, width: '100%', alignSelf: 'center' }}>
+        <Glass radius={22} style={{ maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
           {turn ? <View style={{ height: 62 }}><YourTurn bare /></View> : <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: active ? 4 : 16, height: 62, gap: 4 }}>
             <IconButton name={playing && !turn ? 'pause' : 'play'} label={playing ? 'Pause recitation' : `Play from ayah ${refOf(ayah).ayah}`} color={th.gold} onPress={() => { if (active) { if (!playing) rejoin(); toggle(); } else { setFollow(true); void play(ayah); } }} />
             <View style={{ flex: 1, justifyContent: 'center' }}><GildedEdge read={read} page={page} onPage={(p) => { setFollow(false); if (mode === 'mushaf') { goPage(p); setAyah(firstAyahOfPage(p)); } else goAyah(firstAyahOfPage(p)); }} height={active ? 18 : 24} />

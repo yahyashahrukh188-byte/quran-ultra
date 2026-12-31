@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { play, stop, usePlayer } from '../../src/audio/player';
 import { pageOf, wordCount } from '../../src/data/quran';
 import { translationSync } from '../../src/data/translations';
-import { GUTTER, MEASURE, useTheme } from '../../src/design/theme';
+import { useTheme, edge } from '../../src/design/theme';
 import type { Grade } from '../../src/hifz/schedule';
 import { QuranText } from '../../src/reader/QuranText';
 import { useHifz } from '../../src/state/hifz';
@@ -16,7 +16,7 @@ import { spanName } from '../(tabs)/hifz';
 
 type Mode = 'listen' | 'hide' | 'test';
 export default function Session() {
-  const { id } = useLocalSearchParams<{ id: string }>(); const p = useHifz((s) => s.portions.find((x) => x.id === id)); const router = useRouter(); const th = useTheme(); const ins = useSafeAreaInsets(); const { width } = useWindowDimensions(); const pad = Math.max(GUTTER, (width - MEASURE) / 2); const size = useSettings((s) => s.arabicSize);
+  const { id } = useLocalSearchParams<{ id: string }>(); const p = useHifz((s) => s.portions.find((x) => x.id === id)); const router = useRouter(); const th = useTheme(); const ins = useSafeAreaInsets(); const { width } = useWindowDimensions(); const pad = edge(width, 900); const size = useSettings((s) => s.arabicSize);
   const [mode, setMode] = useState<Mode>(p?.reviews.length ? 'test' : 'listen'); const [level, setLevel] = useState(1); const [open, setOpen] = useState<Record<string, true>>({}); const [step, setStep] = useState(0); const [each, setEach] = useState(3); const [weak, setWeak] = useState<number[]>([]); const [grading, setGrading] = useState(false); const [meaning, setMeaning] = useState(false);
   const pAyah = usePlayer((s) => s.ayah); const words = usePlayer((s) => s.words); const playing = usePlayer((s) => s.playing); const error = usePlayer((s) => s.error); const list = useMemo(() => (p ? Array.from({ length: p.to - p.from + 1 }, (_, i) => p.from + i) : []), [p]);
   useEffect(() => { setOpen({}); }, [level, mode]); useEffect(() => () => { if (usePlayer.getState().range) stop(); }, []);

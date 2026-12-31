@@ -1,13 +1,13 @@
 import { BlurView } from 'expo-blur';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
-import { type ReactNode, useEffect } from 'react';
+import { Children, type ReactNode, useEffect } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle, useWindowDimensions } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useSettings } from '../state/settings';
-import { F, GUTTER, MEASURE, sp, spring, useTheme, type Theme } from '../design/theme';
+import { F, sp, spring, useTheme, type Theme, edge, WIDE } from '../design/theme';
 import { Icon, type IconName } from './Icon';
 import { Atmosphere } from '../design/Atmosphere';
 import { bends } from '../design/bend';
@@ -137,7 +137,7 @@ export const TAB_SPACE = 104;
 const ARRIVE = (Platform.OS === 'web' && typeof matchMedia !== 'undefined' && !matchMedia('(prefers-reduced-motion: reduce)').matches ? { animationName: { from: { opacity: 0, transform: [{ translateY: 18 }, { scale: 0.985 }] }, to: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] } }, animationDuration: '420ms', animationTimingFunction: 'ease-out' } : null) as object | null;
 export function Page({ children, title, back, right, atmosphere, scroll = true, refSpace = TAB_SPACE, header }: { children: ReactNode; title?: string; back?: boolean; right?: ReactNode; atmosphere?: ReactNode; scroll?: boolean; refSpace?: number; header?: ReactNode }) {
   const th = useTheme(); const ins = useSafeAreaInsets(); const router = useRouter(); const { width } = useWindowDimensions();
-  const pad = Math.max(GUTTER, (width - MEASURE) / 2);
+  const pad = edge(width);
   const top = (title || back || right) ? (
     <View style={{ paddingTop: ins.top + 6, paddingHorizontal: pad, flexDirection: 'row', alignItems: 'center', minHeight: ins.top + 56 }}>
       {back ? <IconButton name="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ marginLeft: -6, marginRight: 12, ...pane(th, 22) }} /> : null}
@@ -149,6 +149,12 @@ export function Page({ children, title, back, right, atmosphere, scroll = true, 
       <Animated.View style={[{ flex: 1 }, back ? ARRIVE : null]}>{scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad, paddingTop: top ? 6 : ins.top + 10, paddingBottom: ins.bottom + refSpace }}>{children}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>}</Animated.View>
     </View>
   );
+}
+/** Sections side by side on a tablet, one under another on a phone. Each goes into the shorter column, by its `weight`. */
+export function Columns({ children, gap = 26, weights = [] }: { children: ReactNode; gap?: number; weights?: number[] }) {
+  const { width } = useWindowDimensions(); const list = Children.toArray(children).filter(Boolean); if (width < WIDE) return <>{list}</>;
+  const cols: ReactNode[][] = [[], []]; const full = [0, 0]; list.forEach((x, i) => { const c = full[0] <= full[1] ? 0 : 1; cols[c].push(x); full[c] += weights[i] ?? 1; });
+  return <View style={{ flexDirection: 'row', gap, alignItems: 'flex-start' }}>{cols.map((c, i) => <View key={i} style={{ flex: 1 }}>{c}</View>)}</View>;
 }
 export function Empty({ title, line, action }: { title: string; line: string; action?: ReactNode }) {
   return <View style={{ alignItems: 'center', paddingVertical: sp(12), paddingHorizontal: sp(5), gap: 8 }}><Khatam size={58} /><T v="heading" center style={{ marginTop: 10 }}>{title}</T><T tone="soft" center>{line}</T>{action ? <View style={{ marginTop: 12 }}>{action}</View> : null}</View>;

@@ -5,8 +5,9 @@ import { play } from '../src/audio/player';
 import { RECITERS } from '../src/audio/reciters';
 import { AYAHS, indexOfKey, keyOf, refOf, surahOf } from '../src/data/quran';
 import { TAFSIRS, chapterWords, tafsir, type Gloss, type Passage } from '../src/data/quranCom';
+import { usePack } from '../src/data/usePack';
 import { rootEntry, inline, rootOf } from '../src/data/roots';
-import { relatedAyahs } from '../src/data/search';
+import { relatedAyahs, searchReady } from '../src/data/search';
 import { RULES, tajweedSpans } from '../src/data/tajweed';
 import { CATALOG, footnote, loadTranslation, translationSync } from '../src/data/translations';
 import { useTheme } from '../src/design/theme';
@@ -44,7 +45,7 @@ function Tafsir({ i }: { i: number }) {
 }
 function Words({ i }: { i: number }) {
   const router = useRouter(); const s = surahOf(i); const th = useTheme(); const [g, e, retry] = useLoad<(Gloss[] | null)[]>(() => chapterWords(s.n), `w${s.n}`); const gl = g?.[i - s.first];
-  return <View>{e ? <View style={{ marginBottom: 14 }}><Wait error={e} retry={retry} /></View> : null}{wordSlices(i).map((w, n) => { const root = rootOf(i, n); const x = gl?.[n]; return (
+  usePack('roots'); return <View>{e ? <View style={{ marginBottom: 14 }}><Wait error={e} retry={retry} /></View> : null}{wordSlices(i).map((w, n) => { const root = rootOf(i, n); const x = gl?.[n]; return (
     <Tap key={n} disabled={!root} onPress={() => root && router.push(`/root/${encodeURIComponent(root)}`)} accessibilityLabel={`${x?.t ?? w.text}${root ? '. See its root' : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 76, borderBottomWidth: 1, borderBottomColor: th.line }}>
       <View style={{ flex: 1, gap: 2 }}>{x ? <T v="strong">{x.t}</T> : null}{x ? <T v="meta" tone="soft">{x.tr}</T> : null}{root ? <T v="meta" tone="gold">Root {inline(root)}, {rootEntry(root)!.count} in the Quran</T> : null}</View><T v="arabic" style={{ fontSize: 28, lineHeight: 58 }}>{w.text}</T></Tap>); })}
     <T v="meta" tone="faint" style={{ marginTop: 16 }}>Word meanings from Quran.com. Roots from the Quranic Arabic Corpus.</T></View>;
@@ -54,14 +55,14 @@ function Compare({ i }: { i: number }) {
   return <View style={{ gap: 24 }}>{CATALOG.filter((c) => translationSync(c.id)).map((c) => <View key={c.id}><T v="read" selectable style={c.rtl ? { writingDirection: 'rtl', textAlign: 'right', fontFamily: undefined } : undefined}>{plainTranslit(c.id, translationSync(c.id)![i])}</T>{footnote(c.id, i) ? <T v="meta" tone="soft" style={{ marginTop: 8 }}>{footnote(c.id, i)}</T> : null}<T v="meta" tone="gold" style={{ marginTop: 7 }}>{c.title}</T><T v="meta" tone="faint">{c.author}</T></View>)}<Button kind="quiet" title="More translations" onPress={() => router.push('/translations')} /></View>;
 }
 function Tajweed({ i }: { i: number }) {
-  const th = useTheme(); const sp = tajweedSpans(i); const text = AYAHS[i]; const words = wordSlices(i); if (!sp.length) return <T tone="soft">None of the nine marked rules applies in this ayah.</T>;
+  usePack('tajweed'); const th = useTheme(); const sp = tajweedSpans(i); const text = AYAHS[i]; const words = wordSlices(i); if (!sp.length) return <T tone="soft">None of the nine marked rules applies in this ayah.</T>;
   return <View>{RULES.map((r, id) => { const hit = sp.filter((x) => x[2] === id); if (!hit.length) return null; const w = [...new Set(hit.map(([a]) => words.findIndex((x) => a >= x.at && a <= x.at + x.text.length)))].filter((n) => n >= 0); return (
     <View key={r.id} style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: th.line, gap: 3 }}><View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><View style={{ width: 11, height: 11, borderRadius: 2, backgroundColor: th.dark ? r.dark : r.light }} /><T v="strong">{r.name}</T></View><T v="meta" tone="soft">{r.note}</T><T v="arabic" style={{ fontSize: 24, lineHeight: 50 }}>{w.map((n) => words[n].text).join('   ')}</T></View>); })}
     <T v="meta" tone="faint" style={{ marginTop: 14 }}>Marked from a published tajweed corpus for the reading of Ḥafṣ. Learn these with a teacher; colours only show where to listen.{text ? '' : ''}</T></View>;
 }
 function Reciters({ i }: { i: number }) { return <View><T tone="soft" style={{ marginBottom: 8 }}>Hear the same ayah in different voices.</T>{RECITERS.map((r, n) => <Row key={r.id} icon="play" title={r.name} sub={r.style} right={<View />} onPress={() => void play(i, { reciter: r.id, from: i, to: i })} last={n === RECITERS.length - 1} />)}</View>; }
 function Related({ i }: { i: number }) {
-  const router = useRouter(); const th = useTheme(); const [h, setH] = useState<number[] | null>(null); useEffect(() => { const id = setTimeout(() => setH(relatedAyahs(i).map((x) => x.ayah)), 60); return () => clearTimeout(id); }, [i]);
+  const router = useRouter(); const th = useTheme(); const [h, setH] = useState<number[] | null>(null); useEffect(() => { let gone = false; const id = setTimeout(async () => { await searchReady().catch(() => {}); if (!gone) setH(relatedAyahs(i).map((x) => x.ayah)); }, 60); return () => { gone = true; clearTimeout(id); }; }, [i]);
   if (!h) return <ActivityIndicator color={th.gold} />; return <View><T v="meta" tone="faint" style={{ marginBottom: 6 }}>Ayahs whose translations read closest in meaning. Matched on your device, not by a scholar.</T>{h.map((a) => <AyahCard key={a} ayah={a} onPress={() => router.push(`/ayah?i=${a}`)} />)}</View>;
 }
 export function AyahCard({ ayah, onPress }: { ayah: number; onPress: () => void }) { const th = useTheme(); const r = refOf(ayah); return <Tap scale={0.99} onPress={onPress} accessibilityLabel={`${surahOf(ayah).name} ${r.ayah}`} style={{ paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: th.line }}><T v="meta" tone="gold">{surahOf(ayah).name} {r.surah}:{r.ayah}</T><QuranText ayah={ayah} size={24} mark={false} style={{ marginTop: 4 }} /><T v="read" tone="soft" style={{ marginTop: 8, fontSize: 16, lineHeight: 24.5 }}>{translationSync('hilali')![ayah]}</T></Tap>; }

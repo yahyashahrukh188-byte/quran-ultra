@@ -3,19 +3,19 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { matchSurahs, parseReference, refOf, surahOf } from '../src/data/quran';
-import { searchMeaning, searchText, tokens, type Hit } from '../src/data/search';
+import { searchMeaning, searchReady, searchText, tokens, type Hit } from '../src/data/search';
 import { translationSync } from '../src/data/translations';
-import { F, GUTTER, MEASURE, useTheme } from '../src/design/theme';
+import { F, useTheme, edge } from '../src/design/theme';
 import { QuranText } from '../src/reader/QuranText';
 import { useLibrary } from '../src/state/library';
 import { useSettings } from '../src/state/settings';
 import { Page, Row, T, Tabs, Tap, TextLink, styles } from '../src/ui/kit';
 
 export default function Search() {
-  const p = useLocalSearchParams<{ q?: string }>(); const th = useTheme(); const router = useRouter(); const [q, setQ] = useState(p.q ?? ''); const slow = useDeferredValue(q); const [mode, setMode] = useState<'words' | 'meaning'>('words'); const { width } = useWindowDimensions(); const pad = Math.max(GUTTER, (width - MEASURE) / 2);
+  const p = useLocalSearchParams<{ q?: string }>(); const th = useTheme(); const router = useRouter(); const [q, setQ] = useState(p.q ?? ''); const slow = useDeferredValue(q); const [mode, setMode] = useState<'words' | 'meaning'>('words'); const { width } = useWindowDimensions(); const pad = edge(width, 1000);
   const past = useLibrary((s) => s.searches); const mine = useSettings((s) => s.translations); const ids = useMemo(() => [...new Set([...mine.filter((x) => x !== 'translit'), 'hilali', 'sahih'])], [mine]);
   const [hits, setHits] = useState<Hit[]>([]); const [busy, setBusy] = useState(false);
-  useEffect(() => { const t = slow.trim(); if (t.length < 2) { setHits([]); return; } setBusy(true); const id = setTimeout(() => { setHits(mode === 'words' ? searchText(t, ids) : searchMeaning(t, 40)); setBusy(false); }, mode === 'words' ? 60 : 180); return () => clearTimeout(id); }, [slow, mode, ids]);
+  useEffect(() => { const t = slow.trim(); if (t.length < 2) { setHits([]); return; } setBusy(true); let gone = false; const id = setTimeout(async () => { await searchReady().catch(() => {}); if (gone) return; setHits(mode === 'words' ? searchText(t, ids) : searchMeaning(t, 40)); setBusy(false); }, mode === 'words' ? 60 : 180); return () => { gone = true; clearTimeout(id); }; }, [slow, mode, ids]);
   const ref = parseReference(slow); const surahs = /^\d/.test(slow.trim()) ? [] : matchSurahs(slow).slice(0, 3); const shown = ids.find((x) => translationSync(x))!; const words = tokens(slow); const active = slow.trim().length >= 2;
   const keep = () => useLibrary.getState().addSearch(q);
   return (

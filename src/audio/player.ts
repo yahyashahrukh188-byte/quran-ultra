@@ -1,4 +1,4 @@
-import { createAudioPlaylist, setAudioModeAsync, type AudioPlaylist } from 'expo-audio';
+import { makeEngine, type Engine } from './engine';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { storage } from '../state/storage';
@@ -6,11 +6,10 @@ import { useSettings } from '../state/settings';
 import { SURAHS, refOf, surahOf } from '../data/quran';
 import { findReciter, surahFile } from './catalogue';
 import { sourcesFor } from './sources';
-import { localSurah, localUri } from './downloads';
+import { localSurah, localUri, openKept } from './downloads';
 import { clipAt, flows, gapFor, layFiles, withRepeats, wordRangeAt, type Clip } from './queue';
 import { useLibrary } from '../state/library';
 import { wholeSurah } from '../data/quranCom';
-import { Platform } from 'react-native';
 
 export interface Playlist { id: string; name: string; items: { reciter: string; surah: number }[] }
 export interface QueueItem { reciter: string; surah: number }
@@ -38,7 +37,7 @@ export const useListening = create<Heard & {
   removeFrom: (id, n) => set((s) => ({ playlists: s.playlists.map((p) => (p.id === id ? { ...p, items: p.items.filter((_, i) => i !== n) } : p)) })),
 }), { name: 'listening', version: 1, storage }));
 
-let list: AudioPlaylist | null = null; let at: number[] = []; let files = 0;
+let list: Engine | null = null; let at: number[] = []; let files = 0;
 let ticket = 0; let extending = false; let turnTimer: ReturnType<typeof setTimeout> | null = null; let unsaved = 0; let lastTick = 0; let quiet = 0;
 /** A place inside a recording we asked for. A player that is still loading can ignore the request, so it is asked again until it lands. */
 let aim: { ms: number; asked: number; until: number } | null = null;
@@ -46,21 +45,27 @@ let aim: { ms: number; asked: number; until: number } | null = null;
 let patience: ReturnType<typeof setTimeout> | null = null;
 function expectSound() {
   if (patience) clearTimeout(patience); const mine = ticket;
-  patience = setTimeout(() => { patience = null; const s = get(); if (mine !== ticket || !list || list.isLoaded || s.turn) return; aim = null; const r = findReciter(s.reciter); if (r.whole && !broken.has(r.id) && s.surah) { broken.add(r.id); void play(s.ayah ?? SURAHS[s.surah - 1].first, { reciter: r.id, loop: s.loopSurah, ...(s.range ?? {}) }); return; } list.pause(); put({ loading: false, playing: false, error: `${findReciter(s.reciter).name}’s recording is not answering. Check your connection, or choose another reciter.` }); }, findReciter(get().reciter).whole && !broken.has(get().reciter) ? 10000 : 15000);
+  patience = setTimeout(() => { patience = null; const s = get(); if (mine !== ticket || !list || list.isLoaded || s.turn || !s.loading || s.time > 0) return; noSound(); }, 25000);
+}
+/** The recording will not load. Uses the reciter's separate ayahs when there are any, and otherwise says so plainly. */
+function noSound() {
+  const s = get(); const r = findReciter(s.reciter); aim = null; if (r.whole && !broken.has(r.id) && s.surah) { broken.add(r.id); void play(s.ayah ?? SURAHS[s.surah - 1].first, { reciter: r.id, loop: s.loopSurah, ...(s.range ?? {}) }); return; }
+  list?.pause(); put({ loading: false, playing: false, error: 'This stopped loading. Tap play to carry on.' });
 }
 const get = usePlayer.getState; const put = usePlayer.setState; const gap = () => useSettings.getState().gap;
 
 /** Reciters whose unbroken recordings did not load this time. Their separate ayahs are used instead. */
 const broken = new Set<string>();
+const online = () => (globalThis.navigator as { onLine?: boolean } | undefined)?.onLine !== false;
 async function clipsFor(reciter: string, surah: number, from: number, to: number): Promise<Clip[]> {
-  const s = SURAHS[surah - 1]; const r = findReciter(reciter);
+  const s = SURAHS[surah - 1]; const r = findReciter(reciter); await openKept(reciter, surah);
   if (r.mq) {
     const f = await surahFile(r.mq, surah, useSettings.getState().highQuality); const uri = localSurah(reciter, surah) ?? f.url;
     return f.ayahs.filter((a) => (a.ayah === null ? from === s.first : a.ayah >= from && a.ayah <= to)).map((a) => ({ ayah: a.ayah, surah, reciter, uri, segments: a.segments, from: a.from, to: a.to }));
   }
-  if (r.whole && !localUri(reciter, surah, 1) && !broken.has(reciter)) try {
-    const f = await wholeSurah(r.whole, surah); const out: Clip[] = f.ayahs.filter((a) => (a.ayah === null ? from === s.first : a.ayah >= from && a.ayah <= to)).map((a) => ({ ayah: a.ayah, surah, reciter, uri: f.url, segments: a.segments, from: a.from, to: a.to }));
-    if (from === s.first && s.basmalah && out[0].ayah !== null) { try { const b = await wholeSurah(r.whole, 1); const a = b.ayahs.find((x) => x.ayah === 0)!; out.unshift({ ayah: null, surah, reciter, uri: b.url, segments: [], from: a.from, to: a.to }); } catch { /* begin with the first ayah */ } }
+  const mine = r.whole ? localSurah(reciter, surah) : null; if (r.whole && (mine || !broken.has(reciter))) try {
+    const f = await wholeSurah(r.whole, surah); const out: Clip[] = f.ayahs.filter((a) => (a.ayah === null ? from === s.first : a.ayah >= from && a.ayah <= to)).map((a) => ({ ayah: a.ayah, surah, reciter, uri: mine ?? f.url, segments: a.segments, from: a.from, to: a.to }));
+    if (from === s.first && s.basmalah && out[0].ayah !== null) { await openKept(reciter, 1); const lead = localSurah(reciter, 1); if (!mine || lead || online()) try { const b = await wholeSurah(r.whole, 1); const a = b.ayahs.find((x) => x.ayah === 0)!; out.unshift({ ayah: null, surah, reciter, uri: lead ?? b.url, segments: [], from: a.from, to: a.to }); } catch { /* begin with the first ayah */ } }
     return out;
   } catch { /* fall back to a file for each ayah */ }
   const src = await sourcesFor(reciter, surah); const uri = (n: number) => localUri(reciter, surah, n + 1) ?? src[n].url; const out: Clip[] = [];
@@ -75,7 +80,7 @@ const lengthOf = (c: Clip, fallback: number) => (c.from !== undefined ? c.to! - 
 function follow(index: number) {
   const c = get().clips[index]; if (!c) return; const before = get(); const newSurah = c.surah !== before.surah;
   put({ index, ayah: c.ayah, surah: c.surah, reciter: c.reciter, words: null, time: 0, duration: c.from !== undefined ? (c.to! - c.from) / 1000 : before.duration });
-  list?.updateLockScreenMetadata?.(metadata()); saveHeard();
+  list?.describe(metadata()); saveHeard();
   if (c.ayah !== null) { const ayah = c.ayah; useListening.setState((s) => ({ recent: [{ reciter: c.reciter, surah: c.surah, ayah, at: Date.now() }, ...s.recent.filter((r) => r.surah !== c.surah)].slice(0, 20) })); }
   if (newSurah && before.sleepAtEnd) { pause(); put({ sleepAtEnd: false }); }
   if (index >= get().clips.length - 3) void extend();
@@ -106,18 +111,9 @@ async function extend() {
     put((p) => ({ clips: [...p.clips, ...more], upNext: p.upNext[0] === next ? p.upNext.slice(1) : p.upNext }));
   } catch { /* offline: playback simply ends with this surah */ } finally { extending = false; }
 }
-/**
- * Where each ayah is a file of its own, a browser leaves a moment of silence while it starts the next one. The next file is
- * started just before the last one ends, so its own opening silence is spent first. Nothing is ever cut from either.
- */
-let hurried: unknown = null;
-function hurry(left: number) {
-  if (Platform.OS !== 'web' || !list || !(left > 0) || left > 0.3) return; const p = list as unknown as { _nextMedia?: HTMLAudioElement | null; _isPlaying?: boolean; playbackRate: number }; const n = p._nextMedia; if (!n || n === hurried || !p._isPlaying) return; hurried = n;
-  setTimeout(() => { if (p._nextMedia === n && p._isPlaying) { n.playbackRate = p.playbackRate; n.play().catch(() => {}); } }, Math.max(0, (left - 0.07) * 1000 / (p.playbackRate || 1)));
-}
-function attach(p: AudioPlaylist) {
-  p.addListener('playlistStatusUpdate', (st) => {
-    if (p !== list) return; const s = get(); if (s.turn) return; const now = Date.now();
+function attach(p: Engine) {
+  p.onStatus((st) => {
+    if (p !== list) return; const s = get(); if (st.failed) { noSound(); return; } if (s.turn) return; const now = Date.now();
     if (st.playing) { if (lastTick && now - lastTick < 1500) unsaved += (now - lastTick) / 1000; lastTick = now; if (unsaved > 20) saveHeard(); } else lastTick = 0;
     if (now < quiet && st.currentIndex !== at[s.index]) return;
     if (aim) {
@@ -138,19 +134,18 @@ function attach(p: AudioPlaylist) {
     }
     if (st.didJustFinish && here.from !== undefined && s.clips[s.index + 1] && at[s.index + 1] === at[s.index] && !flows(here, s.clips[s.index + 1])) { goTo(s.index + 1, true); return; }
     if (st.didJustFinish && here.from !== undefined && !s.clips[s.index + 1] && (s.loopSurah || s.range?.whole === 0)) { goTo(0, true); return; }
-    if (here.from === undefined && gap() === 0) hurry(st.duration - st.currentTime);
+    if (here.from === undefined && gap() === 0) p.hurry?.(st.duration - st.currentTime);
     if (place !== s.index) follow(place);
     const c = get().clips[place]; const w = wordRangeAt(c.segments, ms); const cur = get().words; const base = c.from ?? 0;
-    put({ playing: st.playing, loading: !st.isLoaded || (st.isBuffering && !st.playing), time: Math.max(0, (ms - base) / 1000), duration: c.from !== undefined ? (c.to! - c.from) / 1000 : st.duration || 0, words: w && cur && w[0] === cur[0] && w[1] === cur[1] ? cur : w });
+    put({ ...(st.playing && s.error ? { error: null } : {}), playing: st.playing, loading: st.playing && (!st.isLoaded || st.isBuffering), time: Math.max(0, (ms - base) / 1000), duration: c.from !== undefined ? (c.to! - c.from) / 1000 : st.duration || 0, words: w && cur && w[0] === cur[0] && w[1] === cur[1] ? cur : w });
     if (s.sleepAt && now >= s.sleepAt) { pause(); put({ sleepAt: null }); }
   });
 }
 async function start(clips: Clip[], index: number, loop: boolean) {
-  await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' });
+  const mine = ticket;
   const laid = layFiles(clips); at = laid.at; files = laid.files.length; list?.destroy();
-  list = createAudioPlaylist({ sources: laid.files.map((uri) => ({ uri })), loop: loop && clips[0].from === undefined && gap() === 0 ? 'all' : 'none', updateInterval: 80 });
-  put({ clips }); attach(list); goTo(index, false); list.playbackRate = useSettings.getState().rate; list.play(); expectSound();
-  list.setActiveForLockScreen(true, metadata(), { showNextTrack: true, showPreviousTrack: true });
+  const made = await makeEngine(laid.files, loop && clips[0].from === undefined && gap() === 0 ? 'all' : 'none', { next: () => next(), previous: () => previous(), play: () => resume(), pause: () => pause() }); if (mine !== ticket) { made.destroy(); return; } list = made;
+  put({ clips }); attach(list); goTo(index, false); list.describe(metadata()); list.playbackRate = useSettings.getState().rate; list.play(); expectSound();
 }
 export interface PlayOptions { reciter?: string; from?: number; to?: number; each?: number; whole?: number; loop?: boolean }
 /** Streams a surah, starting at an ayah, or a passage with repeats. */
@@ -165,7 +160,7 @@ export async function play(startAyah: number, o: PlayOptions = {}) {
     await start(clips, Math.max(0, index), !!o.loop || o.whole === 0);
   } catch (e) { if (mine === ticket) put({ loading: false, playing: false, error: e instanceof Error ? e.message : 'This recitation could not be played.' }); }
 }
-export const resume = () => { if (get().turn) { skipTurn(); return; } if (list && !get().error) list.play(); else { const { ayah } = get(); if (ayah !== null) void play(ayah, { reciter: get().reciter }); } };
+export const resume = () => { const s = get(); if (s.turn) { skipTurn(); return; } if (list && !s.error) list.play(); else if (s.surah) void play(s.ayah ?? SURAHS[s.surah - 1].first, { reciter: s.reciter, loop: s.loopSurah, ...(s.range ?? {}) }); };
 export const pause = () => { const t = get().turn; if (t) { endTurn(); quiet = 0; const i = get().index + 1; if (i < get().clips.length) goTo(i, false); } list?.pause(); put({ playing: false }); saveHeard(); };
 export const toggle = () => (get().playing && !get().turn ? pause() : get().turn ? pause() : resume());
 export const next = () => { const s = get(); const n = s.clips.findIndex((t, i) => i > s.index && t.ayah !== s.ayah); if (n >= 0) goTo(n, true); };
@@ -185,4 +180,4 @@ export const sleepIn = (minutes: number | null | 'surah') => put({ sleepAt: type
 export const enqueue = (item: QueueItem) => put((s) => ({ upNext: [...s.upNext, item] }));
 export const unqueue = (n: number) => put((s) => ({ upNext: s.upNext.filter((_, i) => i !== n) }));
 export const playList = (items: QueueItem[]) => { if (!items.length) return; const f = SURAHS[items[0].surah - 1].first; void play(f, { reciter: items[0].reciter }).then(() => put({ upNext: items.slice(1) })); };
-export const stop = () => { ticket++; endTurn(); saveHeard(); list?.clearLockScreenControls?.(); list?.destroy(); list = null; put({ ...idle }); };
+export const stop = () => { ticket++; endTurn(); saveHeard(); list?.quiet(); list?.destroy(); list = null; put({ ...idle }); };

@@ -10,7 +10,7 @@ import { useSettings } from '../src/state/settings';
 import { Button, Choice, Page, Row, Section, T } from '../src/ui/kit';
 import { Icon } from '../src/ui/Icon';
 import { Sheet } from '../src/ui/Sheet';
-const FREE = ['The whole Quran, every translation and tafsir', 'Every reciter, speed and repeat after the reciter', 'Memorising, and the app checking your recitation', 'Groups, tasbih, prayer times and Ramadan times', 'Sleep timer and downloads in the phone app'];
+const FREE = ['The whole Quran, every translation and tafsir', 'Every reciter, speed and repeat after the reciter', 'Memorising, and the app checking your recitation', 'Groups, prayer times and Ramadan times', 'Sleep timer, and saving recitations for offline'];
 export default function Premium() {
   const th = useTheme(); const router = useRouter(); const s = useSettings(); const me = useAccount((x) => x.me); const [at, setAt] = useState<string | null>(null); const [note, setNote] = useState(''); const [busy, setBusy] = useState(false); const [sure, setSure] = useState(false); useEffect(() => { if (me) void lastBackup().then(setAt).catch(() => {}); }, [me]);
   const run = (f: () => Promise<void>, ok: string) => { setBusy(true); setNote(''); f().then(() => { setNote(ok); return lastBackup().then(setAt); }).catch((e: Error) => setNote(e.message)).finally(() => setBusy(false)); };

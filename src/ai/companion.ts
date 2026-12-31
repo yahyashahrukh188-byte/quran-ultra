@@ -1,10 +1,8 @@
-import { fetch as streamFetch } from 'expo/fetch';
 import { ACCOUNT_KEY, ACCOUNT_URL } from '../account/config';
 import { token } from '../account/session';
-import { ACTION_TOOLS } from './actions';
 import { SURAHS, indexOf, indexOfKey, keyOf, matchSurahs, parseReference, surahOf } from '../data/quran';
-import { PREVIEW, TAFSIRS, tafsir } from '../data/quranCom';
-import { searchMeaning, searchText } from '../data/search';
+import { TAFSIRS, tafsir } from '../data/quranCom';
+import { searchMeaning, searchReady, searchText } from '../data/search';
 import { loadTranslation, translationById } from '../data/translations';
 
 /** Study answers come from open models, reached through the app's own server. Which model answers can change there at any time. */
@@ -13,8 +11,6 @@ export interface Call { name: string; input: Record<string, unknown> }
 export interface Turn { role: 'user' | 'assistant'; content: string }
 export class AiError extends Error { constructor(message: string, readonly kind: 'off' | 'limit' | 'network' | 'other') { super(message); } }
 const URL_ASK = `${ACCOUNT_URL}/functions/v1/ask`; const head = async () => { const t = await token(); return { 'content-type': 'application/json', apikey: ACCOUNT_KEY, ...(t ? { authorization: `Bearer ${t}` } : {}) }; };
-let status: Promise<boolean> | null = null;
-export const companionOn = (): Promise<boolean> => (status ??= PREVIEW ? Promise.resolve(false) : fetch(URL_ASK, { headers: { apikey: ACCOUNT_KEY } }).then((r) => r.json() as Promise<{ on: boolean }>).then((x) => x.on).catch(() => { status = null; return false; }));
 
 const NAMED: [RegExp, string][] = [[/ay(at|ah)\s*(al|ul)?[\s-]*kurs/i, '2:255'], [/throne verse/i, '2:255'], [/verse of light|ay(at|ah)\s*(an|al)?[\s-]*nur\b/i, '24:35'], [/آية الكرسي|اية الكرسي/, '2:255'], [/آية النور/, '24:35']];
 /** Where well-known stories and feelings are spoken of. A simple search misses these, so the right passages are laid out first. */
@@ -37,7 +33,7 @@ export function pointed(q: string): number[] {
 }
 /** Looks up everything an answer may use, before any model is asked. It can speak only from what is found here. */
 export async function gather(question: string, before: string | undefined, note: (s: Source) => void, more?: { searches?: string[]; ayahs?: string[]; tafsir?: string[] }): Promise<{ context: string; ayahs: number[] }> {
-  const short = question.split(/\s+/).length < 6 && before; const about = short ? `${before} ${question}` : question; const named = pointed(question).length ? pointed(question) : short ? pointed(before!) : [];
+  await searchReady().catch(() => {}); const short = question.split(/\s+/).length < 6 && before; const about = short ? `${before} ${question}` : question; const named = pointed(question).length ? pointed(question) : short ? pointed(before!) : [];
   const asked = (more?.ayahs ?? []).flatMap((x) => pointed(String(x))).slice(0, 14); const sought = (more?.searches ?? []).slice(0, 5).flatMap((x) => [...searchMeaning(String(x), 5), ...searchText(String(x), ['hilali', 'sahih'], 3)].map((h) => h.ayah)); const story = known(question).length ? known(question) : short ? known(before!) : []; const near = searchMeaning(about, named.length || story.length ? 4 : 9).map((h) => h.ayah); const exact = searchText(question, ['hilali', 'sahih'], 3).map((h) => h.ayah); const ayahs = [...new Set([...asked, ...sought, ...named, ...story, ...near, ...exact])].slice(0, more ? 32 : story.length ? 30 : 14);
   const t = await loadTranslation('hilali'); const m = translationById('hilali'); if (m) note({ kind: 'translation', title: m.title, detail: m.author }); if (!named.length) note({ kind: 'search', title: 'Meaning search', detail: `${ayahs.length} ayahs` });
   let context = `AYAHS (translation: ${m?.title ?? 'English'})\n${ayahs.map((i) => `${keyOf(i)} (${surahOf(i).name}): ${t?.[i] ?? ''}`).join('\n')}`;
@@ -52,18 +48,10 @@ export class StreamText { private buf = ''; private raw: { name: string; args: s
   done = false; error = ''; constructor(private onText: (t: string) => void) {}
   push(chunk: string) { this.buf += chunk; let i; while ((i = this.buf.indexOf('\n')) >= 0) { const l = this.buf.slice(0, i).trim(); this.buf = this.buf.slice(i + 1); if (!l.startsWith('data:')) continue; const d = l.slice(5).trim(); if (d === '[DONE]') { this.done = true; continue; } try { const x = JSON.parse(d) as { choices?: { delta?: { content?: string | null; tool_calls?: { index?: number; function?: { name?: string; arguments?: string } }[] }; finish_reason?: string | null }[]; error?: { message?: string } }; if (x.error) this.error = x.error.message ?? 'busy'; const c = x.choices?.[0]; if (c?.delta?.content) this.onText(c.delta.content); for (const k of c?.delta?.tool_calls ?? []) { const at = k.index ?? 0; const one = (this.raw[at] ??= { name: '', args: '' }); if (k.function?.name && !one.name) one.name = k.function.name; one.args += k.function?.arguments ?? ''; } if (c?.finish_reason) this.done = true; } catch { /* a comment or a keep-alive */ } } }
 }
-const LOOK_UP = { name: 'look_up', description: 'Search the Quran and tafsir again when the REFERENCES do not hold what is needed. Use it instead of saying you could not find something.', input_schema: { type: 'object', properties: { searches: { type: 'array', items: { type: 'string' }, description: 'Up to 5 short searches in plain English, each on a different idea or synonym, such as "Moses parting the sea"' }, ayahs: { type: 'array', items: { type: 'string' }, description: 'Ayahs or ranges you know are relevant, such as 28:7 or 28:3-13' }, tafsir: { type: 'array', items: { type: 'string' }, description: 'Up to 3 ayahs whose tafsir is needed' } } } };
 /** Separates the answer from the follow-up questions written on its last line, and hides any thinking aloud. */
 export function tidy(raw: string): { text: string; next: string[] } {
   let t = raw.replace(/<think>[\s\S]*?(<\/think>|$)/g, ''); const i = t.search(/(^|\n)\s*>>/); let next: string[] = [];
   if (i >= 0) { next = t.slice(i).replace(/^\s*>>/, '').replace(/\n\s*>>/g, '|').split('|').map((x) => x.replace(/^[\s"“*-]+|["”*\s]+$/g, '')).filter((x) => x.length > 3 && x.length < 90).slice(0, 3); t = t.slice(0, i); } return { text: t.trim(), next };
-}
-export async function ask(question: string, history: Turn[], context: string, onText: (t: string) => void, signal?: AbortSignal, more: { app?: string; again?: boolean } = {}): Promise<{ model: string; calls: Call[] }> {
-  const tools = [...ACTION_TOOLS, ...(more.again ? [] : [LOOK_UP])].map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } }));
-  let r; try { r = await streamFetch(URL_ASK, { method: 'POST', signal, headers: await head(), body: JSON.stringify({ question, history: history.slice(-8), context, app: more.app, tools }) }); } catch (e) { if (signal?.aborted) throw e; throw new AiError('No connection. Search, reading and memorising still work without it.', 'network'); }
-  if (!r.ok || !r.body) { const e = ((await r.json().catch(() => ({}))) as { error?: string }).error; if (e === 'off') throw new AiError('Written answers are not switched on yet.', 'off'); if (e === 'limit') throw new AiError('That is all the questions for today. More tomorrow, in shāʾ Allāh.', 'limit'); throw new AiError(e === 'busy' ? 'The companion is busy just now. Try again in a minute.' : e || 'Something went wrong. Ask again.', 'other'); }
-  const reader = r.body.getReader(); const dec = new TextDecoder(); let got = ''; const p = new StreamText((t) => { got += t; onText(t); }); for (;;) { const { done, value } = await reader.read(); if (done) break; p.push(dec.decode(value, { stream: true })); } p.push('\n');
-  if (p.error || (!got.trim() && !p.calls.length)) throw new AiError('The answer was cut off. Ask again.', 'other'); return { model: r.headers.get('x-model') ?? 'unknown', calls: p.calls };
 }
 export async function sendFeedback(f: { good: boolean; question: string; context: string; answer: string; model: string }) { const r = await fetch(URL_ASK, { method: 'POST', headers: await head(), body: JSON.stringify({ feedback: f }) }); if (!r.ok) throw new Error('Could not be sent.'); }
 export const surahCount = SURAHS.length;

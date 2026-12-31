@@ -1,3 +1,4 @@
+import { fetchPack, have, take } from './pack';
 export type TajweedRule = { id: string; name: string; note: string; dark: string; light: string };
 export const RULES: TajweedRule[] = [
   { id: 'ghunnah', name: 'Ghunnah', note: 'A nasal sound held for two counts on a doubled nūn or mīm.', dark: '#8FC29A', light: '#2F7443' },
@@ -13,7 +14,7 @@ export const RULES: TajweedRule[] = [
 let spans: number[][] | null = null;
 /** [start, end, rule] character ranges in the displayed text of the ayah. */
 export function tajweedSpans(ayah: number): [number, number, number][] {
-  spans ??= (require('../../assets/data/tajweed.json') as { spans: number[][] }).spans;
+  if (!spans && !have('tajweed')) { void fetchPack('tajweed'); return []; } spans ??= take<{ spans: number[][] }>('tajweed').spans;
   const f = spans[ayah]; const out: [number, number, number][] = [];
   for (let i = 0; i < f.length; i += 3) out.push([f[i], f[i + 1], f[i + 2]]);
   return out;

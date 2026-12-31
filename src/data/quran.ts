@@ -1,5 +1,6 @@
-import q from '../../assets/data/quran.json';
-import l from '../../assets/data/layout.json';
+import { take } from './pack';
+const q = take<{ ayahs: string[]; plain: string[]; surahs: (string | number)[][] }>('quran');
+const l = take<Record<'wordStarts' | 'pageStarts' | 'lineStarts' | 'lineEm' | 'juz' | 'hizb' | 'rub' | 'sajdah', number[]>>('layout');
 
 export interface Surah { n: number; ar: string; name: string; meaning: string; makki: boolean; count: number; first: number; basmalah: boolean }
 export interface Ref { surah: number; ayah: number }

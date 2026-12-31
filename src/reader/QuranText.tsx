@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react';
 import { Platform, Text, type StyleProp, type TextStyle } from 'react-native';
 import { AYAHS, ayahMark, refOf } from '../data/quran';
+import { usePack } from '../data/usePack';
 import { RULES, tajweedSpans } from '../data/tajweed';
 import { F, useTheme } from '../design/theme';
 
@@ -21,7 +22,7 @@ const SOFT = (Platform.OS === 'web' ? { transitionProperty: 'color, background-c
 interface Props { ayah: number; size: number; words?: [number, number] | null; tajweed?: boolean; onWord?: (w: number) => void; mark?: boolean; style?: StyleProp<TextStyle>; hidden?: (w: number) => boolean; lines?: number; /** Separate words to pick out, as opposed to the run being recited. */ marked?: number[] }
 /** One ayah in the King Fahd Complex Uthmani script. */
 export const QuranText = memo(function QuranText({ ayah, size, words, tajweed, onWord, mark = true, style, hidden, lines, marked }: Props) {
-  const th = useTheme(); const slices = useMemo(() => wordSlices(ayah), [ayah]); const spans = useMemo(() => (tajweed ? tajweedSpans(ayah) : []), [ayah, tajweed]);
+  const th = useTheme(); const slices = useMemo(() => wordSlices(ayah), [ayah]); const marks = usePack('tajweed', !!tajweed); const spans = useMemo(() => (tajweed && marks ? tajweedSpans(ayah) : []), [ayah, tajweed, marks]);
   const r = refOf(ayah); const plain = !words && !tajweed && !onWord && !hidden && !marked;
   return (
     <Text numberOfLines={lines} accessibilityLanguage="ar" maxFontSizeMultiplier={1.4} accessibilityLabel={AYAHS[ayah]} style={[{ fontFamily: F.quran, fontSize: size, lineHeight: Math.round(size * 2.2), color: th.quran, writingDirection: 'rtl', textAlign: 'right', includeFontPadding: false }, style]}>

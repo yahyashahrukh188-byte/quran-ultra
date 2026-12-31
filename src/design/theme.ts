@@ -24,3 +24,8 @@ export const sp = (n: number) => n * 4;
 export const spring = { sheet: { damping: 32, stiffness: 320, mass: 0.9 }, soft: { damping: 26, stiffness: 210, mass: 1 }, tap: { damping: 22, stiffness: 420, mass: 0.6 } } as const;
 export const GUTTER = 22;
 export const MEASURE = 680;
+/** Wide enough for a tablet's layout. */
+export const WIDE = 760;
+/** Space at the sides. A phone keeps its margin; a tablet uses its whole width, up to `most`. */
+export const edge = (width: number, most = 1280) => (width >= WIDE ? Math.max(34, (width - most) / 2) : GUTTER);
+export const columns = (width: number) => (width >= 1120 ? 3 : width >= WIDE ? 2 : 1);

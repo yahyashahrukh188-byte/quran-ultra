@@ -5,7 +5,7 @@ import { usePlayer } from '../audio/player';
 import { BASMALAH, SURAHS, refOf, surahOf, wordsOf } from '../data/quran';
 import { chapterWords, type Gloss } from '../data/quranCom';
 import { footnote, loadTranslation, translationById, translationSync } from '../data/translations';
-import { F, GUTTER, MEASURE, useTheme } from '../design/theme';
+import { F, useTheme, edge, WIDE } from '../design/theme';
 import { useLibrary } from '../state/library';
 import { useSettings } from '../state/settings';
 import { Icon } from '../ui/Icon';
@@ -17,7 +17,7 @@ const SMOOTH = Platform.OS === 'web' ? { transitionProperty: 'background-color',
 export interface StudyHandle { go: (i: number) => void; follow: (i: number, through: number) => void }
 interface Props { start: number; top: number; bottom: number; onVisible: (i: number) => void; onOpen: (i: number) => void; onToggle: () => void; picked: number | null; goTo: (i: number) => void; onDrag: () => void; flow: boolean; onReady?: () => void }
 export const StudyList = forwardRef<StudyHandle, Props>(function StudyList({ start, top, bottom, onVisible, onOpen, onToggle, picked, goTo, onDrag, flow, onReady }, ref) {
-  const surah = surahOf(start).n; const from = useRef(start).current; const s = SURAHS[surah - 1]; const { width } = useWindowDimensions(); const pad = Math.max(GUTTER, (width - MEASURE) / 2);
+  const surah = surahOf(start).n; const from = useRef(start).current; const s = SURAHS[surah - 1]; const { width } = useWindowDimensions(); const pad = edge(width, 1080);
   const list = useRef<FlashListRef<number>>(null); const data = useMemo(() => Array.from({ length: s.count }, (_, i) => s.first + i), [s]);
   const wbw = useSettings((x) => x.wordByWord); const ids = useSettings((x) => x.translations); const [glosses, setGlosses] = useState<{ n: number; w: (Gloss[] | null)[] } | null>(null); const [error, setError] = useState(''); const [, bump] = useState(0);
   useEffect(() => { Promise.all(ids.map(loadTranslation)).then(() => bump((n) => n + 1)); }, [ids]);
@@ -60,7 +60,7 @@ function SurahEnd({ surah, goTo }: { surah: number; goTo: (i: number) => void })
 }
 /** The first lines of a surah, shown while it slides in, before its full list is ready. */
 export function SurahPreview({ surah, top, flow }: { surah: number; top: number; flow: boolean }) {
-  const { width } = useWindowDimensions(); const pad = Math.max(GUTTER, (width - MEASURE) / 2); const s = SURAHS[surah - 1]; const none = () => {};
+  const { width } = useWindowDimensions(); const pad = edge(width, 1080); const s = SURAHS[surah - 1]; const none = () => {};
   return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden', paddingTop: top + 12, paddingHorizontal: pad }}><SurahOpening surah={surah} />{Array.from({ length: Math.min(flow ? 5 : 3, s.count) }, (_, i) => <AyahBlock key={i} ayah={s.first + i} picked={false} gloss={null} flow={flow} onOpen={none} onToggle={none} />)}</View>;
 }
 export function SurahOpening({ surah }: { surah: number }) {
@@ -74,7 +74,7 @@ export function SurahOpening({ surah }: { surah: number }) {
   );
 }
 const AyahBlock = memo(function AyahBlock({ ayah, picked, gloss, onOpen, onToggle, flow }: { flow: boolean; ayah: number; picked: boolean; gloss: Gloss[] | null; onOpen: (i: number) => void; onToggle: () => void }) {
-  const th = useTheme(); const size = useSettings((s) => s.arabicSize); const tr = useSettings((s) => s.translationSize); const ids = useSettings((s) => s.translations); const show = useSettings((s) => s.showTranslation); const tajweed = useSettings((s) => s.tajweed);
+  const th = useTheme(); const big = useWindowDimensions().width >= WIDE ? 1.28 : 1; const size = Math.round(useSettings((s) => s.arabicSize) * big); const tr = Math.round(useSettings((s) => s.translationSize) * (big > 1 ? 1.15 : 1)); const ids = useSettings((s) => s.translations); const show = useSettings((s) => s.showTranslation); const tajweed = useSettings((s) => s.tajweed);
   const here = usePlayer((s) => s.ayah === ayah && s.surah !== null); const words = usePlayer((s) => (s.ayah === ayah ? s.words : null)); const kept = useLibrary((s) => s.bookmarks.some((b) => b.ayah === ayah)); const note = useLibrary((s) => s.notes[ayah]); const r = refOf(ayah);
   if (flow) return (
     <Tap scale={1} onPress={onToggle} onLongPress={() => onOpen(ayah)} delayLongPress={280} accessibilityLabel={`Ayah ${r.ayah}`} accessibilityHint="Hold for options" style={{ paddingVertical: Math.round(size * 0.28), marginHorizontal: -10, paddingHorizontal: 10, borderRadius: 18, backgroundColor: here ? th.greenWash : picked ? th.wash : 'transparent', ...(SMOOTH as object) }}>

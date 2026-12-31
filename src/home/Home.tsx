@@ -11,7 +11,7 @@ import { translationSync } from '../data/translations';
 import { Atmosphere } from '../design/Atmosphere';
 import type { Block, Look, Move } from '../design/look';
 import { inStudio } from '../design/live';
-import { F, GUTTER, useTheme } from '../design/theme';
+import { F, GUTTER, useTheme, columns, edge } from '../design/theme';
 import { BookmarkButton } from '../reader/AyahSheet';
 import { QuranText } from '../reader/QuranText';
 import { useHifz } from '../state/hifz';
@@ -34,20 +34,26 @@ function Card({ children, onPress, label, style, accent }: { children: ReactNode
   return onPress ? <Tap scale={0.985} onPress={onPress} accessibilityLabel={label} style={st}>{children}</Tap> : <View style={st}>{children}</View>;
 }
 export function Home({ look }: { look: Look }) {
-  const th = useTheme(); const router = useRouter(); const ins = useSafeAreaInsets(); const { width, height } = useWindowDimensions(); const pad = Math.max(GUTTER - 4, (width - 720) / 2); const playing = usePlayer((s) => s.surah !== null); const still = useReducedMotion(); const [aims, setAims] = useState(false); const s = useSettings();
+  const th = useTheme(); const router = useRouter(); const ins = useSafeAreaInsets(); const { width, height } = useWindowDimensions(); const n = columns(width); const pad = n > 1 ? edge(width, 1320) : GUTTER - 4; const playing = usePlayer((s) => s.surah !== null); const still = useReducedMotion(); const [aims, setAims] = useState(false); const s = useSettings();
   const enter = (i: number) => (still || inStudio || look.arrive === 'none' ? undefined : look.arrive === 'rise' ? FadeInDown.delay(i * 55).duration(420) : FadeIn.delay(i * 40).duration(320)); const shown = look.home.filter((b) => !b.hidden);
   const rows: Block[][] = []; for (const b of shown) { const l = rows[rows.length - 1]; if (b.half && l?.length === 1 && l[0].half) l.push(b); else rows.push([b]); }
   return (
     <View style={{ flex: 1, backgroundColor: th.bg }}>
-      <Atmosphere scene="night" light={[0.8, 0.05]} reach={0.6} density={look.dust === 'off' ? 0 : look.dust === 'quiet' ? 0.3 : 0.85} pattern={0} />
+      <Atmosphere scene="night" veil={n > 1 ? 0.28 : 0} light={[0.8, 0.05]} reach={0.6} density={look.dust === 'off' ? 0 : look.dust === 'quiet' ? 0.3 : 0.85} pattern={0} />
       <Animated.ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad, paddingTop: ins.top + 8, paddingBottom: ins.bottom + TAB_SPACE + (playing ? 60 : 0) }}>
         <Decor kind={look.decor} top={ins.top} />
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}><View style={{ flex: 1 }}><T v="heading" style={{ fontSize: 17 }}>Quran Ultra</T></View><IconButton name="search" label="Search" onPress={() => router.push('/search')} /><IconButton name="settings" label="Settings" onPress={() => router.push('/settings')} style={{ marginRight: -10 }} /></View>
-        <View style={{ gap: 14, paddingTop: 10 }}>{rows.map((r, i) => <Animated.View key={r[0].id} entering={enter(i)} style={r.length > 1 ? { flexDirection: 'row', gap: 14 } : undefined}>{r.map((b) => <View key={b.id} style={r.length > 1 || b.half ? { flex: 1 } : undefined}><Part b={b} look={look} openAims={() => setAims(true)} /></View>)}{r.length === 1 && r[0].half ? <View style={{ flex: 1 }} /> : null}</Animated.View>)}</View>
+        {n > 1 ? <Spread rows={rows} n={n} draw={(r, i) => <Animated.View key={r[0].id} entering={enter(i)} style={r.length > 1 ? { flexDirection: 'row', gap: 14 } : undefined}>{r.map((b) => <View key={b.id} style={r.length > 1 ? { flex: 1 } : undefined}><Part b={b} look={look} openAims={() => setAims(true)} /></View>)}</Animated.View>} /> : <View style={{ gap: 14, paddingTop: 10 }}>{rows.map((r, i) => <Animated.View key={r[0].id} entering={enter(i)} style={r.length > 1 ? { flexDirection: 'row', gap: 14 } : undefined}>{r.map((b) => <View key={b.id} style={r.length > 1 || b.half ? { flex: 1 } : undefined}><Part b={b} look={look} openAims={() => setAims(true)} /></View>)}{r.length === 1 && r[0].half ? <View style={{ flex: 1 }} /> : null}</Animated.View>)}</View>}
       </Animated.ScrollView>
       <Sheet open={aims} onClose={() => setAims(false)} title="Your aims for each day"><Row title="Read" sub="Pages" right={<Stepper label="Pages" value={s.dailyPages} min={1} max={40} onChange={(dailyPages) => s.set({ dailyPages })} />} /><Row title="Listen" sub="Minutes" right={<Stepper label="Minutes" value={s.dailyMinutes} min={5} max={240} step={5} onChange={(dailyMinutes) => s.set({ dailyMinutes })} />} last /><T v="meta" tone="faint" style={{ marginTop: 10 }}>The circles begin again at midnight. Nothing is lost if you miss a day.</T></Sheet>
     </View>
   );
+}
+/** Roughly how tall each part is, so a tablet's columns end near each other. */
+const TALL: Partial<Record<Block['type'], number>> = { greeting: 1.3, continue: 2.1, actions: 2.8, prayer: 0.9, rings: 1.7, khatm: 0.9, ramadan: 1.4, ayah: 3, bookmarks: 1.1, often: 2.2, together: 1.4, topics: 4, juz: 2 };
+function Spread({ rows, n, draw }: { rows: Block[][]; n: number; draw: (r: Block[], i: number) => ReactNode }) {
+  const cols: ReactNode[][] = Array.from({ length: n }, () => []); const full = new Array<number>(n).fill(0); rows.forEach((r, i) => { let c = 0; for (let k = 1; k < n; k++) if (full[k] < full[c] - 0.01) c = k; if (i < 2) c = 0; cols[c].push(draw(r, i)); full[c] += Math.max(...r.map((b) => TALL[b.type] ?? 1.5)); });
+  return <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start', paddingTop: 10 }}>{cols.map((c, i) => <View key={i} style={{ flex: 1, gap: 16 }}>{c}</View>)}</View>;
 }
 const useClock = () => { const [now, set] = useState(() => new Date()); useEffect(() => { const id = setInterval(() => set(new Date()), 30000); return () => clearInterval(id); }, []); return now; };
 function Part({ b, look, openAims }: { b: Block; look: Look; openAims: () => void }) {
@@ -64,7 +70,7 @@ function Continue() {
 }
 function Tile({ icon, title, sub, to, green }: { green?: boolean; icon: IconName; title: string; sub: string; to: string }) { const th = useTheme(); const router = useRouter(); return <Card onPress={() => router.push(to)} label={`${title}. ${sub}`} style={{ flex: 1, padding: 16, gap: 14 }}><View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', ...pane(th, 22), backgroundColor: green ? th.greenWash : th.wash }}><Icon name={icon} size={22} color={green ? th.green : th.gold} /></View><View><T v="strong" style={{ fontSize: 17 }}>{title}</T><T v="meta" tone="soft" numberOfLines={1}>{sub}</T></View></Card>; }
 function Actions() { const d = today(); const due = useHifz((s) => s.portions.filter((p) => isDue(p, d)).length); return <View style={{ gap: 14 }}><View style={{ flexDirection: 'row', gap: 14 }}><Tile icon="listen" title="Listen" sub="Any reciter" to="/listen" /><Tile icon="mic" title="Recite" sub="The app checks you" to="/recite" green /></View><View style={{ flexDirection: 'row', gap: 14 }}><Tile icon="hifz" title="Memorise" sub={due ? `${due} for today` : 'Learn by heart'} to="/hifz" green /><Tile icon="study" title="Ask" sub="Understand an ayah" to="/study" /></View></View>; }
-function Pair() { return <View style={{ flexDirection: 'row', gap: 14 }}><Tile icon="people" title="Groups" sub="Memorise together" to="/groups" green /><Tile icon="beads" title="Tasbih" sub="Count your dhikr" to="/tasbih" /></View>; }
+function Pair() { return <View style={{ flexDirection: 'row', gap: 14 }}><Tile icon="people" title="Groups" sub="Memorise together" to="/groups" green /><Tile icon="download" title="Offline" sub="Recitations you keep" to="/downloads" /></View>; }
 function Prayer() { const th = useTheme(); const router = useRouter(); const now = useClock(); const s = useSettings(); const n = useMemo(() => nextPrayer(now, s), [now, s]); return <Card onPress={() => router.push('/worship')} label={n ? `Next prayer ${n.name} at ${clock(n.at)}` : 'Set up prayer times'} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Icon name="moon" size={24} color={th.gold} /><View style={{ flex: 1 }}><T v="strong" style={{ fontSize: 17 }}>{n ? `${n.name}, ${clock(n.at)}` : 'Prayer times'}</T><T v="meta" tone="soft">{n ? until(n.at, now) : 'Choose your city'}</T></View><Icon name="forward" size={16} color={th.faint} /></Card>; }
 function Today({ onPress }: { onPress: () => void }) { const th = useTheme(); const goals = useToday(); return <Card onPress={onPress} label={`Today. ${goals.map((g) => `${g.name}, ${g.text}`).join('. ')}. Change your aims`} style={{ flexDirection: 'row', alignItems: 'center', gap: 22 }}><Rings goals={goals} size={112} /><View style={{ flex: 1, gap: 10 }}>{goals.map((g, i) => <View key={g.id} style={{ flexDirection: 'row', gap: 11, alignItems: 'center' }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ringColors(th.dark)[i] }} /><View><T v="label">{g.name}</T><T v="meta" tone="soft">{g.text}</T></View></View>)}</View></Card>; }
 export function Bar({ value }: { value: number }) { const th = useTheme(); return <View style={{ height: 6, borderRadius: 3, backgroundColor: th.line, overflow: 'hidden' }}><View style={{ height: 6, borderRadius: 3, width: `${Math.min(100, Math.max(0, value * 100))}%`, backgroundColor: th.green }} /></View>; }

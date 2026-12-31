@@ -13,7 +13,7 @@ type P = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 const ICONS: Record<string, IconName> = { index: 'today', quran: 'book', listen: 'listen', hifz: 'hifz', study: 'study' };
 export function TabBar({ state, descriptors, emitter, navigateToTab }: P) {
   const th = useTheme(); const ins = useSafeAreaInsets(); const { width } = useWindowDimensions();
-  const w = Math.min(width - 28, 460); const cell = w / state.routes.length;
+  const w = Math.min(width - 28, width >= 760 ? 640 : 460); const cell = w / state.routes.length;
   const x = useSharedValue(state.index * cell); const tail = useSharedValue(state.index * cell); const puff = useSharedValue(0);
   useEffect(() => { x.value = withSpring(state.index * cell, { damping: 19, stiffness: 260, mass: 0.8 }); tail.value = withSpring(state.index * cell, { damping: 21, stiffness: 130, mass: 0.9 }); puff.value = 0; puff.value = withTiming(1, { duration: 900 }); }, [state.index, cell, x, tail, puff]);
   const bar = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));

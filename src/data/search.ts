@@ -1,5 +1,6 @@
 import { AYAH_COUNT, PLAIN, foldArabic } from './quran';
-import { translationSync } from './translations';
+import { fetchPack, have, take } from './pack';
+import { loadTranslation, translationSync } from './translations';
 
 export interface Hit { ayah: number; score: number; words?: string[] }
 
@@ -48,7 +49,7 @@ function decode(b64: string, dims: number): Float32Array {
 }
 function load(): Model {
   if (model) return model;
-  const s = require('../../assets/data/semantic.json') as { dims: number; vocab: string; idf: number[]; words: string; ayahs: string };
+  const s = take<{ dims: number; vocab: string; idf: number[]; words: string; ayahs: string }>('semantic');
   const vocab = s.vocab.split(' '); const ix = new Map(vocab.map((w, i) => [w, i]));
   const post = new Map<number, number[]>(); const len = new Float32Array(AYAH_COUNT);
   const sources = ['hilali', 'sahih'].map((id) => translationSync(id)!);
@@ -59,7 +60,9 @@ function load(): Model {
   }
   return (model = { dims: s.dims, ix, vocab, idf: s.idf, words: decode(s.words, s.dims), ayahs: decode(s.ayahs, s.dims), post, len });
 }
-export const warmMeaningSearch = () => { load(); };
+/** Search needs two translations and the meaning table; on the web they may still be on their way. */
+export const searchReady = async () => { await Promise.all([fetchPack('semantic'), loadTranslation('hilali'), loadTranslation('sahih')]); };
+const able = () => !!model || (have('semantic') && !!translationSync('hilali') && !!translationSync('sahih'));
 
 const dot = (a: Float32Array, ai: number, b: Float32Array, bi: number, n: number) => { let s = 0; for (let d = 0; d < n; d++) s += a[ai + d] * b[bi + d]; return s; };
 
@@ -68,7 +71,7 @@ const dot = (a: Float32Array, ai: number, b: Float32Array, bi: number, n: number
  * well each query word (or a near synonym of it) is covered by the translations.
  */
 export function searchMeaning(query: string, limit = 30): Hit[] {
-  const m = load(); const D = m.dims;
+  if (!able()) return []; const m = load(); const D = m.dims;
   const terms = [...new Set(tokens(query))].filter((t) => !STOP.has(t)).map((t) => m.ix.get(t) ?? m.ix.get(t.replace(/(ies)$/, 'y').replace(/(ing|ness|ed|es|s)$/, ''))).filter((v): v is number => v !== undefined);
   if (!terms.length) return [];
   const q = new Float32Array(D);
@@ -90,7 +93,7 @@ export function searchMeaning(query: string, limit = 30): Hit[] {
 
 /** Ayahs whose meaning sits closest to a given one. */
 export function relatedAyahs(ayah: number, limit = 8): Hit[] {
-  const m = load(); const D = m.dims; const hits: Hit[] = [];
+  if (!able()) return []; const m = load(); const D = m.dims; const hits: Hit[] = [];
   for (let i = 0; i < AYAH_COUNT; i++) if (Math.abs(i - ayah) > 1) hits.push({ ayah: i, score: dot(m.ayahs, i * D, m.ayahs, ayah * D, D) });
   return hits.sort((a, b) => b.score - a.score).slice(0, limit);
 }

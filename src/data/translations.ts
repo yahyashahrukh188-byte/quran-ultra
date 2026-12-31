@@ -1,3 +1,4 @@
+import { fetchPack, have, take, type PackName } from './pack';
 import { getJSON, setJSON, remove } from './files';
 import { PREVIEW, PREVIEW_NOTE } from './quranCom';
 import { SURAHS, AYAH_COUNT } from './quran';
@@ -5,13 +6,7 @@ import { SURAHS, AYAH_COUNT } from './quran';
 export interface Translation { id: string; title: string; author: string; language: string; source: string; bundled: boolean; rtl?: boolean; version?: string; encKey?: string }
 type Notes = Record<number, string>;
 
-const bundled: Record<string, () => string[]> = {
-  hilali: () => require('../../assets/data/tr-hilali.json'),
-  sahih: () => require('../../assets/data/tr-sahih.json'),
-  pickthall: () => require('../../assets/data/tr-pickthall.json'),
-  yusufali: () => require('../../assets/data/tr-yusufali.json'),
-  translit: () => require('../../assets/data/tr-translit.json'),
-};
+const PACKED = ['hilali', 'sahih', 'pickthall', 'yusufali', 'translit']; const packed = (id: string) => (PACKED.includes(id) ? (`tr-${id}` as PackName) : null);
 const TANZIL = 'Tanzil.net';
 const ENC = 'QuranEnc.com';
 export const CATALOG: Translation[] = [
@@ -35,13 +30,13 @@ const memory = new Map<string, { text: string[]; notes: Notes }>();
 /** Text for all 6,236 ayahs, or null when this translation has not been downloaded. */
 export async function loadTranslation(id: string): Promise<string[] | null> {
   const hit = memory.get(id); if (hit) return hit.text;
-  if (bundled[id]) { const text = bundled[id](); memory.set(id, { text, notes: {} }); return text; }
+  const p = packed(id); if (p) { await fetchPack(p); const text = take<string[]>(p); memory.set(id, { text, notes: {} }); return text; }
   const saved = await getJSON<{ text: string[]; notes: Notes }>(`translation-${id}`);
   if (!saved || saved.text.length !== AYAH_COUNT) return null;
   memory.set(id, saved); return saved.text;
 }
 export const translationSync = (id: string): string[] | null => {
-  if (!memory.has(id) && bundled[id]) memory.set(id, { text: bundled[id](), notes: {} });
+  const p = packed(id); if (!memory.has(id) && p) { if (have(p)) memory.set(id, { text: take<string[]>(p), notes: {} }); else void fetchPack(p).catch(() => {}); }
   return memory.get(id)?.text ?? null;
 };
 export const footnote = (id: string, ayah: number): string | undefined => memory.get(id)?.notes[ayah];
