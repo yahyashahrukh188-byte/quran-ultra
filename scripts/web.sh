@@ -12,12 +12,12 @@ python3 - "$BASE" <<'P'
 import json, sys
 from pathlib import Path
 b, d = sys.argv[1], Path("dist-pages"); p = d / "index.html"
-head = f'''<link rel="apple-touch-icon" href="{b}/icon.png"><link rel="manifest" href="{b}/manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#050506"><meta name="description" content="Read the Madinah mushaf, listen with word-by-word highlighting, study tafsir and word roots, memorise, and see prayer times."><style>body{{background:#050506}}</style></head>'''
+head = f'''<link rel="apple-touch-icon" href="{b}/icon.png"><link rel="manifest" href="{b}/manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0D1B31"><meta name="description" content="Read the Madinah mushaf, listen with word-by-word highlighting, study tafsir and word roots, memorise, and see prayer times."><style>body{{background:#0D1B31}}</style></head>'''
 p.write_text(p.read_text().replace("</head>", head, 1))
 t = p.read_text().replace('width=device-width, initial-scale=1, shrink-to-fit=no', 'width=device-width, initial-scale=1, viewport-fit=cover').replace('<meta name="theme-color"', '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Suhuf"><meta name="theme-color"')
 pre = ''.join(f'<link rel="preload" as="fetch" crossorigin href="{b}/data/{n}.json">' for n in ('quran', 'layout', 'tr-hilali'))
 p.write_text(t.replace('</head>', pre + '</head>', 1))
-(d / "manifest.json").write_text(json.dumps({"name": "Suhuf صُحُف", "short_name": "Suhuf", "start_url": f"{b}/index.html", "scope": f"{b}/", "display": "standalone", "background_color": "#050506", "theme_color": "#050506", "icons": [{"src": f"{b}/icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any"}]}))
+(d / "manifest.json").write_text(json.dumps({"name": "Suhuf صُحُف", "short_name": "Suhuf", "start_url": f"{b}/index.html", "scope": f"{b}/", "display": "standalone", "background_color": "#0D1B31", "theme_color": "#0D1B31", "icons": [{"src": f"{b}/icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any"}]}))
 P
 python3 scripts/opening.py dist-pages/index.html
 cp dist-pages/index.html dist-pages/404.html # deep links and refreshes land in the app

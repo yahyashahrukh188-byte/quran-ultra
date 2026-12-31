@@ -67,7 +67,7 @@ export default function Read() {
   const [held, setHeld] = useState<number | null>(null); const pSurah = usePlayer((x) => x.surah); const here = active && pSurah === s.n; const over = active && follow && playing && pSurah === s.n + 1; const seek = useCallback((n: number) => { const i = SURAHS[surahRef.current - 1].first + n - 1; const p = usePlayer.getState(); if (p.surah === surahRef.current) { setFollow(true); jumpTo(i); } goAyah(i, false); if (useSettings.getState().readerMode === 'mushaf') setPage(pageOf(i)); }, [goAyah]);
   const behind = useSettings((x) => x.sceneInReader);
   return (
-    <View style={{ flex: 1, backgroundColor: th.bg }}>{behind ? <Atmosphere scene="night" veil={mode === 'mushaf' ? 0.8 : 0.62} density={0} /> : null}
+    <View style={{ flex: 1, backgroundColor: th.bg }}>{behind ? <Atmosphere deep scene="night" veil={mode === 'mushaf' ? 0.8 : 0.62} density={0} /> : null}
       {mode === 'mushaf' ? (
         <View style={{ flex: 1, marginTop: ins.top }}><Pager key="pages" near={1} index={spread ? (page - 1) >> 1 : page - 1} count={spread ? PAGE_COUNT / 2 : PAGE_COUNT} width={width} onIndex={toView} onDrag={loose} render={(k) => <View style={{ flexDirection: 'row-reverse' }}>{(spread ? [k * 2 + 1, k * 2 + 2] : [k + 1]).map((item) =>
           <MushafPage key={item} page={item} width={pw} height={bodyH} inset={INSET} labels={!chrome} activeAyah={pAyah !== null && active && pageOf(pAyah) <= item + 1 && pageOf(pAyah) >= item - 1 ? pAyah : null} activeWords={words} picked={picked} tajweed={tajweed} onTap={tap} onHold={hold} />)}</View>} /></View>

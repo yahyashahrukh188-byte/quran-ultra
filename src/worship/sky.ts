@@ -13,8 +13,8 @@ export const sunAt = (m: number, t: Times) => { 'worklet'; return (m - t.sunrise
 export const moonAt = (m: number, t: Times) => { 'worklet'; return ((m < (t.sunrise + t.maghrib) / 2 ? m + 1440 : m) - t.maghrib) / (t.sunrise + 1440 - t.maghrib); };
 /** How dark it is, from 0 to 1. */
 export const darkAt = (m: number, t: Times) => { 'worklet'; const x = m < t.dhuhr ? (t.sunrise - 5 - m) / Math.max(1, t.sunrise - t.fajr) : (m - t.maghrib - 4) / Math.max(1, t.isha - t.maghrib); return Math.max(0, Math.min(1, x)); };
-/** The two shapes the pictures were made in, with the camera that made them: how wide the sun's path is, how high it climbs, and the angle of view. */
-export const SHOTS = { tall: { w: 1000, h: 1080, side: 22, high: 34, fov: 58 }, wide: { w: 1200, h: 640, side: 26, high: 19, fov: 40 } } as const;
-export type Shot = keyof typeof SHOTS; export const HORIZON = 0.64;
+/** The shapes the pictures were made in: two for cards and two that fill the screen. With the camera that made them: how wide the sun's path is, how high it climbs, and the angle of view. */
+export const SHOTS = { tall: { w: 1000, h: 1080, side: 22, high: 34, fov: 58, hz: 0.64 }, wide: { w: 1200, h: 640, side: 26, high: 19, fov: 40, hz: 0.64 }, port: { w: 900, h: 1800, side: 15, high: 34, fov: 74, hz: 0.7 }, land: { w: 1600, h: 1100, side: 26, high: 24, fov: 50, hz: 0.66 } } as const;
+export type Shot = keyof typeof SHOTS;
 /** Where something `k` of the way along its path appears in the picture, from 0 to 1 across and down. The same camera, so the light falls from where the sun is. */
-export function placeAt(k: number, side: number, high: number, fov: number, ratio: number): { x: number; y: number } { 'worklet'; const D = Math.PI / 180; const az = (-side + 2 * side * k) * D; const el = high * Math.sin(Math.PI * Math.max(-0.5, Math.min(1.5, k))) * D; const f = 1 / Math.tan((fov * D) / 2); return { x: 0.5 + (Math.tan(az) * f) / (2 * ratio), y: HORIZON - ((Math.tan(el) / Math.cos(az)) * f) / 2 }; }
+export function placeAt(k: number, side: number, high: number, fov: number, ratio: number, hz: number): { x: number; y: number } { 'worklet'; const D = Math.PI / 180; const az = (-side + 2 * side * k) * D; const el = high * Math.sin(Math.PI * Math.max(-0.5, Math.min(1.5, k))) * D; const f = 1 / Math.tan((fov * D) / 2); return { x: 0.5 + (Math.tan(az) * f) / (2 * ratio), y: hz - ((Math.tan(el) / Math.cos(az)) * f) / 2 }; }

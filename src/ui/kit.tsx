@@ -63,7 +63,7 @@ const liquid = Platform.OS === 'ios' && isLiquidGlassAvailable();
 /** The edge of a surface. Calm by default: a soft shadow under things that float. A design can ask for clear glass, with light caught on its rim. */
 export const rim = (th: Theme, float?: boolean) => {
   const under = float ? [th.dark ? '0px 10px 30px -12px rgba(0,0,0,0.7)' : '0px 10px 28px -14px rgba(50,60,40,0.26)'] : th.dark ? [] : ['0px 4px 14px -10px rgba(50,60,40,0.20)'];
-  const lit = th.clear < 2 ? [] : th.dark ? ['inset 0px 1px 0.5px rgba(255,255,255,0.30)', 'inset 1px 0px 0.5px rgba(255,255,255,0.09)', 'inset 0px 14px 22px -14px rgba(255,255,255,0.13)'] : ['inset 0px 1px 0.5px rgba(255,255,255,1)', 'inset 0px -1px 0.5px rgba(40,60,48,0.12)', 'inset 0px 16px 22px -12px rgba(255,255,255,0.9)'];
+  const lit = !th.clear ? [] : th.clear === 1 ? (th.dark ? ['inset 0px 1px 0px rgba(255,255,255,0.30)', 'inset 0px 22px 34px -26px rgba(255,255,255,0.42)', 'inset 0px -1px 0px rgba(255,255,255,0.07)'] : ['inset 0px 1px 0px rgba(255,255,255,1)', 'inset 0px 20px 30px -22px rgba(255,255,255,0.95)']) : th.dark ? ['inset 0px 1px 0.5px rgba(255,255,255,0.30)', 'inset 1px 0px 0.5px rgba(255,255,255,0.09)', 'inset 0px 14px 22px -14px rgba(255,255,255,0.13)'] : ['inset 0px 1px 0.5px rgba(255,255,255,1)', 'inset 0px -1px 0.5px rgba(40,60,48,0.12)', 'inset 0px 16px 22px -12px rgba(255,255,255,0.9)'];
   return [...lit, ...under].join(', ') || undefined;
 };
 const BEND = Platform.OS === 'web' && bends();
@@ -73,13 +73,16 @@ export function Glass({ children, style, radius = 22, tint }: { children: ReactN
   if (liquid && th.clear === 2) return <GlassView glassEffectStyle="regular" isInteractive tintColor={tint} colorScheme={th.dark ? 'dark' : 'light'} style={[shape, style]}>{children}</GlassView>;
   const edge: ViewStyle = { boxShadow: rim(th, true), borderWidth: StyleSheet.hairlineWidth, borderColor: th.glassEdge };
   if (th.clear && Platform.OS === 'ios') return <View style={[shape, edge, style]}><BlurView intensity={th.clear === 2 ? 48 : 70} tint={th.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'} style={StyleSheet.absoluteFill} />{children}</View>;
-  if (th.clear && Platform.OS === 'web') { const full = th.clear === 2; const f = full ? `${BEND ? 'url(#bend) ' : ''}blur(${BEND ? 7 : 16}px) saturate(1.7) brightness(${th.dark ? 1.12 : 1.03})` : 'blur(18px)'; return <View style={[shape, edge, { backgroundColor: tint ?? (full ? (th.dark ? 'rgba(20,26,25,0.58)' : 'rgba(255,255,255,0.58)') : th.glass.replace(/[\d.]+\)$/, '0.94)')), backdropFilter: f, WebkitBackdropFilter: f } as ViewStyle, style]}>{children}</View>; }
+  if (th.clear && Platform.OS === 'web') { const full = th.clear === 2; const f = full ? `${BEND ? 'url(#bend) ' : ''}blur(${BEND ? 7 : 16}px) saturate(1.7) brightness(${th.dark ? 1.12 : 1.03})` : 'blur(24px) saturate(1.6)'; return <View style={[shape, edge, { backgroundColor: tint ?? (full ? (th.dark ? 'rgba(20,26,25,0.58)' : 'rgba(255,255,255,0.58)') : th.glass), backdropFilter: f, WebkitBackdropFilter: f } as ViewStyle, style]}>{children}</View>; }
   return <View style={[shape, edge, { backgroundColor: th.glass }, style]}>{children}</View>;
 }
-/** A card on the page: solid enough to read on at a glance, whatever lies behind it. */
-export const pane = (th: Theme, r = th.r): ViewStyle => ({ borderRadius: r, borderCurve: 'continuous', backgroundColor: th.clear === 2 ? (th.dark ? 'rgba(255,255,255,0.055)' : 'rgba(255,255,255,0.62)') : th.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: th.glassEdge, boxShadow: rim(th) });
+/** A card on the page: frosted glass that takes its colour from the sky behind it. */
+/** Native phones cannot blur behind an ordinary card, so there it is a little deeper instead. */
+const body = (th: Theme) => (Platform.OS === 'web' || th.clear !== 1 ? th.surface : th.surface.replace(/[\d.]+\)$/, '0.68)'));
+export const pane = (th: Theme, r = th.r): ViewStyle => ({ borderRadius: r, borderCurve: 'continuous', backgroundColor: th.clear === 2 ? (th.dark ? 'rgba(255,255,255,0.055)' : 'rgba(255,255,255,0.62)') : body(th), borderWidth: StyleSheet.hairlineWidth, borderColor: th.glassEdge, boxShadow: rim(th), ...(th.clear === 1 && Platform.OS === 'web' ? (FROST as object) : {}) });
+const FROST = { backdropFilter: 'blur(22px) saturate(1.55)', WebkitBackdropFilter: 'blur(22px) saturate(1.55)' };
 /** The main button on a screen: one flat colour, with only a hint of light along the top. */
-export const drop = (th: Theme, r: number): ViewStyle => ({ borderRadius: r, borderCurve: 'continuous', backgroundColor: th.gold, boxShadow: th.clear === 2 ? `inset 0px 1px 0.5px rgba(255,255,255,0.7), inset 0px 12px 16px -10px rgba(255,255,255,0.45), inset 0px -12px 18px -10px rgba(60,36,0,0.35), 0px 8px 22px -10px rgba(0,0,0,0.4)` : `inset 0px 1px 0px rgba(255,255,255,${th.dark ? 0.28 : 0.2})` });
+export const drop = (th: Theme, r: number): ViewStyle => ({ borderRadius: r, borderCurve: 'continuous', backgroundColor: th.gold, boxShadow: th.clear === 2 ? `inset 0px 1px 0.5px rgba(255,255,255,0.7), inset 0px 12px 16px -10px rgba(255,255,255,0.45), inset 0px -12px 18px -10px rgba(60,36,0,0.35), 0px 8px 22px -10px rgba(0,0,0,0.4)` : `inset 0px 1px 0px rgba(255,255,255,${th.dark ? 0.75 : 0.3}), inset 0px 14px 18px -12px rgba(255,255,255,${th.dark ? 0.6 : 0.25}), 0px 10px 26px -14px rgba(0,0,0,0.55)` });
 
 export function Rule({ style }: { style?: StyleProp<ViewStyle> }) { const th = useTheme(); return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: th.line, alignSelf: 'stretch' }, style]} />; }
 
