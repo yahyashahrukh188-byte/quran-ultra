@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Quran Ultra</title>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  <link rel="icon" href="/yahyashahrukh188-byte/quran-ultra/v12/favicon.ico"/><link rel="apple-touch-icon" href="/yahyashahrukh188-byte/quran-ultra/v12/icon.png"><link rel="manifest" href="/yahyashahrukh188-byte/quran-ultra/v12/manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Quran Ultra"><meta name="theme-color" content="#F4F7F6"><meta name="description" content="Read the Madinah mushaf, listen with word-by-word highlighting, study tafsir and word roots, memorise, and see prayer times."><style>html,body{background:#F4F7F6}</style><link rel="preload" as="fetch" crossorigin href="/yahyashahrukh188-byte/quran-ultra/v12/data/quran.json"><link rel="preload" as="fetch" crossorigin href="/yahyashahrukh188-byte/quran-ultra/v12/data/layout.json"><link rel="preload" as="fetch" crossorigin href="/yahyashahrukh188-byte/quran-ultra/v12/data/tr-hilali.json"></head>
+
+  <body><div id="opening" role="img" aria-label="Quran Ultra"><svg viewBox="-50 -50 100 100" width="92" height="92" aria-hidden="true"><defs><linearGradient id="og" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3CCB9E"/><stop offset="1" stop-color="#0B7557"/></linearGradient></defs><g fill="url(#og)"><rect x="-29" y="-29" width="58" height="58" rx="9" opacity=".55"/><rect x="-29" y="-29" width="58" height="58" rx="9" opacity=".55" transform="rotate(45)"/></g><circle r="11" fill="#fff"/></svg><p>Quran Ultra</p></div>
+<style>#opening{position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--obg,#F4F7F6);color:var(--ofg,#0F1513);transition:opacity .38s ease,transform .5s cubic-bezier(.22,.9,.24,1)}#opening p{margin:0;font:600 21px/1.2 -apple-system,system-ui,sans-serif;letter-spacing:-.02em}#opening svg{animation:oa .9s cubic-bezier(.22,.9,.24,1) both}#opening p{animation:ob .8s .12s cubic-bezier(.22,.9,.24,1) both}@keyframes oa{from{opacity:0;transform:scale(.82) rotate(-22deg);filter:blur(8px)}}@keyframes ob{from{opacity:0;transform:translateY(8px)}}@media(prefers-reduced-motion:reduce){#opening *{animation:none!important}}</style>
+<script>
+(()=>{const box=document.getElementById('opening');let s={};try{s=JSON.parse(localStorage.getItem('settings')||'{}');s={...(s.state||{}),v:s.version}}catch(e){}
+const B={midnight:['#0B100F','#F3F6F5'],obsidian:['#1B1F1E','#EFF2F1'],classic:['#F3EBDA','#241D10']}[s.v>=3?s.theme:s.theme==='midnight'?'':s.theme];if(B){document.documentElement.style.background=B[0];box.style.setProperty('--obg',B[0]);box.style.setProperty('--ofg',B[1])}
+const t0=performance.now();const least=s.splash===false||/[?&]studio=1/.test(location.search)?0:900;let gone=false;
+self.__ready=()=>{if(gone)return;gone=true;setTimeout(()=>{box.style.opacity=0;box.style.transform='scale(1.04)';box.style.pointerEvents='none';setTimeout(()=>box.remove(),500)},Math.max(0,least-(performance.now()-t0)))};})();
+</script>
+
+    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="root"></div>
+  <script src="/yahyashahrukh188-byte/quran-ultra/v12/_expo/static/js/web/index-a65bd998bdb8d893859123f92506d779.js" defer></script>
+</body>
+</html>
