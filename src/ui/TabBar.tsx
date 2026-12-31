@@ -22,7 +22,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: P) {
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(ins.bottom, 12), alignItems: 'center', gap: 8 }}>
       <MiniPlayer width={w} />
-      <Glass radius={32} style={{ width: w, height: 64 }}>
+      <Glass radius={32} tint={th.dark && th.clear === 1 ? th.glass.replace(/[\d.]+\)$/, '0.93)') : undefined} style={{ width: w, height: 64 }}>
         <Animated.View style={[{ position: 'absolute', top: 5, height: 54, borderRadius: 27, backgroundColor: th.greenWash, boxShadow: rim(th) }, drip]} />
         <View style={{ flexDirection: 'row', flex: 1 }} accessibilityRole="tablist">
           {state.routes.map((r, i) => { const on = i === state.index; const title = descriptors[r.key].options.title ?? r.name; return (

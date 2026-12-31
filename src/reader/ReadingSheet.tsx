@@ -20,7 +20,7 @@ export function ReadingSheet({ open, onClose }: { open: boolean; onClose: () => 
   return (
     <Sheet open={open} onClose={onClose} title="Reading">
       <Choice items={[{ key: 'flow', label: 'Quran only' }, { key: 'study', label: 'With translation' }, { key: 'mushaf', label: 'Mushaf page' }]} value={s.readerMode} onChange={(readerMode) => s.set({ readerMode })} />
-      <View style={{ height: 20 }} /><ThemePicker /><View style={{ height: 10 }} />
+      <View style={{ height: 14 }} /><Row title="Paper pages" sub={s.paper ? 'Sunlight by day, lamplight in the evening' : 'Read on real-looking paper'} right={<Toggle label="Paper pages" on={s.paper} onChange={(paper) => s.set({ paper })} />} />{s.paper ? null : <><View style={{ height: 14 }} /><ThemePicker /><View style={{ height: 10 }} /></>}
       <Row title="Tajweed colours" sub="Shows where each rule applies" right={<Toggle label="Tajweed colours" on={s.tajweed} onChange={(tajweed) => s.set({ tajweed })} />} last={s.readerMode === 'mushaf'} />
       {s.readerMode === 'flow' ? <Row title="Arabic size" right={<Stepper label="Arabic size" value={s.arabicSize} min={22} max={56} step={2} onChange={(arabicSize) => s.set({ arabicSize })} />} last /> : s.readerMode === 'study' ? <>
         <Row title="Arabic size" right={<Stepper label="Arabic size" value={s.arabicSize} min={22} max={56} step={2} onChange={(arabicSize) => s.set({ arabicSize })} />} />

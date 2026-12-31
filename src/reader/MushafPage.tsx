@@ -14,7 +14,7 @@ const Line = memo(function Line({ line, width, size, height, activeAyah, activeW
   if (line.kind === 'header') return <SurahBand surah={line.surah} width={width} height={height} />;
   const base = { fontFamily: F.quran, color: th.quran, lineHeight: height, includeFontPadding: false } as const;
   if (line.kind === 'basmalah') return <View style={{ height, justifyContent: 'center' }}><Text allowFontScaling={false} style={[base, { fontSize: size, textAlign: 'center', writingDirection: 'rtl' }]}>{BASMALAH}</Text></View>;
-  const fs = Math.min(size, width / (line.em + 0.1));
+  const fs = Math.min(size, width / (line.em + (size > width / 16 ? 1.6 : 0.1)));
   // Gaps between words are real elements, so the light behind an ayah runs unbroken from its first word to its last.
   const lit = (ayah: number) => ayah === activeAyah || ayah === picked; const n = line.words.length;
   return (
@@ -39,12 +39,12 @@ interface Props { page: number; width: number; height: number; /** Room kept cle
 /** A page of the Madinah mushaf: the same fifteen lines, broken at the same words. */
 export const MushafPage = memo(function MushafPage({ page, width, height, inset, labels, activeAyah, activeWords, picked, tajweed, onTap, onHold }: Props) {
   const lines = useMemo(() => pageLines(page), [page]); const first = firstAyahOfPage(page);
-  const room = height - inset[0] - inset[1]; const inner = Math.min(width - 48, room * 0.68, 780); const lh = Math.min(room / 15, inner / 7); const size = Math.min(inner / FIT, lh / 1.72); const label = { position: 'absolute' as const, width: inner, opacity: labels ? 1 : 0 };
+  const room = height - inset[0] - inset[1]; const inner = Math.min(width - 48, room * 0.68, 780); const few = lines.length < 10; /* The two opening pages are set large, as they are in print. */ const lh = few ? Math.min(room / (lines.length + 1.2), inner / 5) : Math.min(room / 15, inner / 7); const size = Math.min((inner / FIT) * (few ? 1.55 : 1), lh / 1.72); const label = { position: 'absolute' as const, width: inner, opacity: labels ? 1 : 0 };
   const has = (l: MushafLine, a: number | null) => a !== null && l.kind === 'text' && l.words[0].ayah <= a && l.words[l.words.length - 1].ayah >= a;
   return (
     <View style={{ width, height, alignItems: 'center', justifyContent: 'center', paddingTop: inset[0], paddingBottom: inset[1] }}>
       <View style={[label, { top: inset[0] - 40, flexDirection: 'row', justifyContent: 'space-between' }]}><T v="meta" tone="faint" maxFontSizeMultiplier={1.2}>{surahOf(first).name}</T><T v="meta" tone="faint" maxFontSizeMultiplier={1.2}>Juz {juzOf(first)}</T></View>
-      <View style={{ width: inner, height: lh * 15, justifyContent: 'center' }}>
+      <View style={{ width: inner, height: few ? room : lh * 15, justifyContent: 'center' }}>
         {lines.map((l, i) => { const a = has(l, activeAyah) ? activeAyah : null; return <Line key={i} line={l} width={inner} size={size} height={lh} activeAyah={a} activeWords={a === null ? null : activeWords} picked={has(l, picked) ? picked : null} tajweed={tajweed} onTap={onTap} onHold={onHold} />; })}
       </View>
       <View style={[label, { bottom: inset[1] - 44 }]}><T v="meta" tone="faint" center maxFontSizeMultiplier={1.2} style={{ fontVariant: ['lining-nums'] }}>{page}</T></View>
