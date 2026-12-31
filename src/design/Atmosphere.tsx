@@ -8,6 +8,7 @@ import { canDraw } from './canDraw';
 import { Safely } from './Safely';
 import { ambientEffect, burstEffect } from './shaders';
 import { sceneEffect, sceneNumber, type Scene } from './scenes';
+import { chosenScene } from './sceneList';
 import { useTheme } from './theme';
 
 interface Props { height?: number; light?: [number, number]; reach?: number; pattern?: number; density?: number; still?: boolean; /** What `A mix` shows here. */ scene?: Exclude<Scene, 'auto'>; /** 0 to 1: how far the picture fades into the page colour. */ veil?: number }
@@ -16,7 +17,7 @@ const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => pars
 export const Atmosphere = memo(function Atmosphere({ height, light = [0.72, 0.12], reach = 0.75, pattern = 1, density = 0.6, still, scene = 'light', veil = 0 }: Props) {
   const th = useTheme(); const base = useMemo(() => rgb(th.bg), [th.bg]); const win = useWindowDimensions(); const reduced = useReducedMotion(); const focused = useIsFocused();
   const level = useSettings((s) => s.dust); const amount = level === 'off' ? 0 : level === 'quiet' ? density * 0.45 : density;
-  const n = sceneNumber(useSettings((s) => s.scene), scene); const h = n ? win.height : height ?? win.height; const w = win.width;
+  const pick = chosenScene(useSettings((s) => s.scene), th.scene); const n = sceneNumber(pick, scene); const h = n ? win.height : height ?? win.height; const w = win.width;
   const time = useSharedValue(40); const last = useSharedValue(0);
   const moving = focused && !reduced && !still && (amount > 0 || (n > 0 && level !== 'off'));
   const loop = useFrameCallback((f) => { if (f.timestamp - last.value > 30) { time.value += Math.min(0.1, (f.timestamp - last.value) / 1000); last.value = f.timestamp; } }, false);
@@ -26,6 +27,7 @@ export const Atmosphere = memo(function Atmosphere({ height, light = [0.72, 0.12
   // Browsers allow only a few drawings at once, so a page that is out of sight gives its own back.
   const glow = (c: [number, number, number], x: number, y: number, r: number) => `radial-gradient(${r}% ${r * 0.62}% at ${x * 100}% ${y * 100}%, rgb(${c.map((v) => Math.round(v * 255)).join(',')}), transparent)`;
   if (Platform.OS === 'web' && (!canDraw() || !focused)) return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: h, backgroundImage: `${glow(th.warm, light[0], light[1], 90)}, ${glow(th.greenGlow, 1 - light[0], 0.72, 95)}` } as object]} />;
+  if (pick === 'plain') return null;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: h }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Safely><Canvas style={{ width: w, height: h }}><Fill>{n ? <Shader source={sceneEffect()} uniforms={picture} /> : <Shader source={ambientEffect()} uniforms={uniforms} />}</Fill></Canvas></Safely>

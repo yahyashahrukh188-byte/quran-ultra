@@ -3,13 +3,15 @@ import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSettings } from '../state/settings';
 import { PICTURES } from './pictures';
-import { sceneNumber, type Scene } from './sceneList';
+import { inStudio } from './live';
+import { chosenScene, sceneNumber, type Scene } from './sceneList';
 import { useTheme } from './theme';
 
 interface Props { height?: number; light?: [number, number]; reach?: number; pattern?: number; density?: number; still?: boolean; scene?: Exclude<Scene, 'auto'>; veil?: number }
 /** In a browser every background is a finished picture. Nothing is drawn while you scroll, so the page stays smooth and the phone stays cool. */
 export const Atmosphere = memo(function Atmosphere({ light = [0.72, 0.12], scene = 'light', veil = 0 }: Props) {
-  const th = useTheme(); const n = sceneNumber(useSettings((s) => s.scene), scene); const { width, height } = useWindowDimensions(); const p = PICTURES[n];
+  const th = useTheme(); const pick = chosenScene(useSettings((s) => s.scene), th.scene, inStudio); const n = sceneNumber(pick, scene); const { width, height } = useWindowDimensions(); const p = PICTURES[n];
+  if (pick === 'plain') return null;
   if (p) return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} aria-hidden><Image source={p[(th.dark ? 0 : 1) + (width > height ? 2 : width >= 700 ? 4 : 0)]} resizeMode="cover" fadeDuration={0} style={{ width: '100%', height: '100%', opacity: 1 - veil }} /></View>;
   const glow = (c: [number, number, number], x: number, y: number, r: number) => `radial-gradient(${r}% ${r * 0.62}% at ${x * 100}% ${y * 100}%, rgb(${c.map((v) => Math.round(v * 255)).join(',')}), transparent)`;
   return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: `${glow(th.warm, light[0], light[1], 90)}, ${glow(th.greenGlow, 1 - light[0], 0.72, 95)}` } as object]} />;

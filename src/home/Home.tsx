@@ -9,9 +9,9 @@ import { JUZ, SURAHS, firstAyahOfPage, indexOfKey, pageOf, refOf, surahOf } from
 import { DAILY, TOPICS } from '../data/topics';
 import { translationSync } from '../data/translations';
 import { Atmosphere } from '../design/Atmosphere';
-import type { Block, Look, Move } from '../design/look';
-import { inStudio } from '../design/live';
-import { F, GUTTER, useTheme, columns, edge } from '../design/theme';
+import { contrast, toward, type Block, type Look, type Move } from '../design/look';
+import { inStudio, paint } from '../design/live';
+import { F, GUTTER, ThemeContext, useTheme, columns, edge } from '../design/theme';
 import { BookmarkButton } from '../reader/AyahSheet';
 import { QuranText } from '../reader/QuranText';
 import { useHifz } from '../state/hifz';
@@ -43,7 +43,7 @@ export function Home({ look }: { look: Look }) {
       <Animated.ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad, paddingTop: ins.top + 8, paddingBottom: ins.bottom + TAB_SPACE + (playing ? 60 : 0) }}>
         <Decor kind={look.decor} top={ins.top} />
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}><View style={{ flex: 1 }}><T v="heading" style={{ fontSize: 17 }}>Quran Ultra</T></View><IconButton name="search" label="Search" onPress={() => router.push('/search')} /><IconButton name="settings" label="Settings" onPress={() => router.push('/settings')} style={{ marginRight: -10 }} /></View>
-        {n > 1 ? <Spread rows={rows} n={n} draw={(r, i) => <Animated.View key={r[0].id} entering={enter(i)} style={r.length > 1 ? { flexDirection: 'row', gap: 14 } : undefined}>{r.map((b) => <View key={b.id} style={r.length > 1 ? { flex: 1 } : undefined}><Part b={b} look={look} openAims={() => setAims(true)} /></View>)}</Animated.View>} /> : <View style={{ gap: 14, paddingTop: 10 }}>{rows.map((r, i) => <Animated.View key={r[0].id} entering={enter(i)} style={r.length > 1 ? { flexDirection: 'row', gap: 14 } : undefined}>{r.map((b) => <View key={b.id} style={r.length > 1 || b.half ? { flex: 1 } : undefined}><Part b={b} look={look} openAims={() => setAims(true)} /></View>)}{r.length === 1 && r[0].half ? <View style={{ flex: 1 }} /> : null}</Animated.View>)}</View>}
+        {n > 1 ? <Spread rows={rows} n={n} draw={(r, i) => <Animated.View key={r[0].id} entering={enter(i)} style={r.length > 1 ? { flexDirection: 'row', gap: 14 } : undefined}>{r.map((b) => <View key={b.id} {...mark(b)} style={r.length > 1 ? { flex: 1 } : undefined}><Part b={b} look={look} openAims={() => setAims(true)} /></View>)}</Animated.View>} /> : <View style={{ gap: 14, paddingTop: 10 }}>{rows.map((r, i) => <Animated.View key={r[0].id} entering={enter(i)} style={r.length > 1 ? { flexDirection: 'row', gap: 14 } : undefined}>{r.map((b) => <View key={b.id} {...mark(b)} style={r.length > 1 || b.half ? { flex: 1 } : undefined}><Part b={b} look={look} openAims={() => setAims(true)} /></View>)}{r.length === 1 && r[0].half ? <View style={{ flex: 1 }} /> : null}</Animated.View>)}</View>}
       </Animated.ScrollView>
       <Sheet open={aims} onClose={() => setAims(false)} title="Your aims for each day"><Row title="Read" sub="Pages" right={<Stepper label="Pages" value={s.dailyPages} min={1} max={40} onChange={(dailyPages) => s.set({ dailyPages })} />} /><Row title="Listen" sub="Minutes" right={<Stepper label="Minutes" value={s.dailyMinutes} min={5} max={240} step={5} onChange={(dailyMinutes) => s.set({ dailyMinutes })} />} last /><T v="meta" tone="faint" style={{ marginTop: 10 }}>The circles begin again at midnight. Nothing is lost if you miss a day.</T></Sheet>
     </View>
@@ -56,7 +56,13 @@ function Spread({ rows, n, draw }: { rows: Block[][]; n: number; draw: (r: Block
   return <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start', paddingTop: 10 }}>{cols.map((c, i) => <View key={i} style={{ flex: 1, gap: 16 }}>{c}</View>)}</View>;
 }
 const useClock = () => { const [now, set] = useState(() => new Date()); useEffect(() => { const id = setInterval(() => set(new Date()), 30000); return () => clearInterval(id); }, []); return now; };
-function Part({ b, look, openAims }: { b: Block; look: Look; openAims: () => void }) {
+/** In the studio each part carries its name, so it can be picked up and moved in the preview. */
+const mark = (b: Block) => (inStudio ? { nativeID: `part-${b.id}` } : {});
+function Part(p: { b: Block; look: Look; openAims: () => void }) { const th = useTheme(); const tint = p.b.tint; const how = LETTERS.has(p.b.type) ? 'letters' : LISTS.has(p.b.type) ? 'list' : 'card'; const own = useMemo(() => { if (!tint) return null; if (how === 'letters') { const c = toward(tint, th.dark, (h) => contrast(h, th.bg) >= 4.5); return { ...th, gold: c, goldBright: c }; } const t = paint(th, tint); return how === 'list' ? { ...t, surface: t.wash } : t; }, [th, tint, how]);
+  if (!own) return <Inside {...p} />; return <ThemeContext.Provider value={own}>{how === 'list' ? <View style={{ backgroundColor: tint, borderRadius: th.r, borderCurve: 'continuous', padding: 16 }}><Inside {...p} /></View> : <Inside {...p} />}</ThemeContext.Provider>; }
+/** Parts that are only words or a drawing: their colour goes to the lettering. And parts with several cards under a heading: theirs goes behind them all. */
+const LETTERS = new Set<Block['type']>(['greeting', 'words', 'art']); const LISTS = new Set<Block['type']>(['often', 'bookmarks', 'topics', 'juz']);
+function Inside({ b, look, openAims }: { b: Block; look: Look; openAims: () => void }) {
   switch (b.type) {
     case 'greeting': return <Hello line={look.greeting} />; case 'continue': return <Continue />; case 'actions': return <Actions />; case 'prayer': return <Prayer />; case 'rings': return <Today onPress={openAims} />; case 'khatm': return <Khatm />; case 'ramadan': return <Ramadan />; case 'ayah': return <Daily />; case 'bookmarks': return <Marks />; case 'often': return <Often />; case 'together': return <Pair />; case 'topics': return <Topics />; case 'juz': return <Juz />; default: return <Custom b={b} />;
   }
@@ -89,7 +95,7 @@ function Topics() { const router = useRouter(); return <Section slab title="Topi
 function Juz() { const router = useRouter(); return <Card><T v="strong" style={{ fontSize: 17, marginBottom: 6 }}>Jump to a juz</T><View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{JUZ.map((i, n) => <Tap key={n} onPress={() => router.push(`/read?ayah=${i}`)} accessibilityLabel={`Juz ${n + 1}`} style={{ width: '16.666%', height: 46, alignItems: 'center', justifyContent: 'center' }}><T v="strong" tone="soft">{n + 1}</T></Tap>)}</View></Card>; }
 /** Parts made in the studio. */
 function Custom({ b }: { b: Block }) {
-  const th = useTheme(); const router = useRouter(); const move = (b.move ?? 'none') as Move; const accent = b.fill === 'accent'; const c = accent ? { color: th.onGold } : undefined; const mid = b.align === 'center';
+  const th = useTheme(); const router = useRouter(); const move = (b.move ?? 'none') as Move; const accent = b.fill === 'accent' && !b.tint; const c = accent ? { color: th.onGold } : undefined; const mid = b.align === 'center';
   if (b.type === 'space') return <View style={{ height: b.size }} />;
   if (b.type === 'art') return b.path ? <View style={{ alignItems: 'center' }}><Moving move={move}><Svg width={b.size} height={b.size} viewBox="0 0 100 100"><Path d={b.path} fill={b.fill === 'none' ? 'none' : th.gold} stroke={th.gold} strokeWidth={b.fill === 'none' ? 1.6 : 0} strokeLinejoin="round" strokeLinecap="round" /></Svg></Moving></View> : null;
   const inside = <Fragment>{b.title ? <T v={b.type === 'words' ? 'title' : 'heading'} center={mid} style={c}>{b.title}</T> : null}{b.text ? <T center={mid} tone="soft" style={c && { ...c, opacity: 0.85 }}>{b.text}</T> : null}{b.button && b.to ? (accent ? <T v="strong" center={mid} style={{ ...c, marginTop: 8 }}>{b.button}</T> : <Button title={b.button} onPress={() => router.push(b.to!)} style={{ marginTop: 8, alignSelf: mid ? 'center' : 'flex-start' }} />) : null}</Fragment>;

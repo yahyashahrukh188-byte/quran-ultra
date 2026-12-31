@@ -60,24 +60,26 @@ export function IconButton({ name, label, onPress, size = 22, color, filled, sty
 
 const liquid = Platform.OS === 'ios' && isLiquidGlassAvailable();
 /** Liquid Glass where the system has it, blur on earlier iOS, and a deep translucent surface with a lit edge on Android. */
-/** Light caught on the rim of a piece of glass: bright above, faint below, and a soft shadow under anything that floats. */
-export const rim = (dark: boolean, float?: boolean) => [
-  ...(dark ? ['inset 0px 1px 0.5px rgba(255,255,255,0.30)', 'inset 1px 0px 0.5px rgba(255,255,255,0.09)', 'inset -1px -1px 0.5px rgba(255,255,255,0.07)', 'inset 0px 14px 22px -14px rgba(255,255,255,0.13)', 'inset 0px -16px 24px -18px rgba(90,220,165,0.13)'] : ['inset 0px 1px 0.5px rgba(255,255,255,1)', 'inset 0px -1px 0.5px rgba(40,60,48,0.12)', 'inset 0px 16px 22px -12px rgba(255,255,255,0.9)', 'inset 0px -18px 24px -18px rgba(29,107,79,0.13)']),
-  ...(float ? [dark ? '0px 14px 34px -10px rgba(0,0,0,0.65)' : '0px 14px 30px -12px rgba(50,60,40,0.28)'] : dark ? [] : ['0px 6px 18px -10px rgba(50,60,40,0.22)'])].join(', ');
+/** The edge of a surface. Calm by default: a soft shadow under things that float. A design can ask for clear glass, with light caught on its rim. */
+export const rim = (th: Theme, float?: boolean) => {
+  const under = float ? [th.dark ? '0px 10px 30px -12px rgba(0,0,0,0.7)' : '0px 10px 28px -14px rgba(50,60,40,0.26)'] : th.dark ? [] : ['0px 4px 14px -10px rgba(50,60,40,0.20)'];
+  const lit = th.clear < 2 ? [] : th.dark ? ['inset 0px 1px 0.5px rgba(255,255,255,0.30)', 'inset 1px 0px 0.5px rgba(255,255,255,0.09)', 'inset 0px 14px 22px -14px rgba(255,255,255,0.13)'] : ['inset 0px 1px 0.5px rgba(255,255,255,1)', 'inset 0px -1px 0.5px rgba(40,60,48,0.12)', 'inset 0px 16px 22px -12px rgba(255,255,255,0.9)'];
+  return [...lit, ...under].join(', ') || undefined;
+};
 const BEND = Platform.OS === 'web' && bends();
 /** Glass that floats over what is behind it: it blurs, bends and brightens it. Real Liquid Glass where the phone has it. */
 export function Glass({ children, style, radius = 22, tint }: { children: ReactNode; style?: StyleProp<ViewStyle>; radius?: number; tint?: string }) {
   const th = useTheme(); const shape: ViewStyle = { borderRadius: radius, borderCurve: 'continuous', overflow: 'hidden' };
-  if (liquid) return <GlassView glassEffectStyle="regular" isInteractive tintColor={tint} colorScheme={th.dark ? 'dark' : 'light'} style={[shape, style]}>{children}</GlassView>;
-  const edge: ViewStyle = { boxShadow: rim(th.dark, true), borderWidth: StyleSheet.hairlineWidth, borderColor: th.glassEdge };
-  if (Platform.OS === 'ios') return <View style={[shape, edge, style]}><BlurView intensity={48} tint={th.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'} style={StyleSheet.absoluteFill} />{children}</View>;
-  if (Platform.OS === 'web') { const f = `${BEND ? 'url(#bend) ' : ''}blur(${BEND ? 7 : 16}px) saturate(1.7) brightness(${th.dark ? 1.12 : 1.03})`; return <View style={[shape, edge, { backgroundColor: tint ?? (th.dark ? 'rgba(20,26,25,0.58)' : 'rgba(255,255,255,0.58)'), backdropFilter: f, WebkitBackdropFilter: f } as ViewStyle, style]}>{children}</View>; }
+  if (liquid && th.clear === 2) return <GlassView glassEffectStyle="regular" isInteractive tintColor={tint} colorScheme={th.dark ? 'dark' : 'light'} style={[shape, style]}>{children}</GlassView>;
+  const edge: ViewStyle = { boxShadow: rim(th, true), borderWidth: StyleSheet.hairlineWidth, borderColor: th.glassEdge };
+  if (th.clear && Platform.OS === 'ios') return <View style={[shape, edge, style]}><BlurView intensity={th.clear === 2 ? 48 : 70} tint={th.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'} style={StyleSheet.absoluteFill} />{children}</View>;
+  if (th.clear && Platform.OS === 'web') { const full = th.clear === 2; const f = full ? `${BEND ? 'url(#bend) ' : ''}blur(${BEND ? 7 : 16}px) saturate(1.7) brightness(${th.dark ? 1.12 : 1.03})` : 'blur(18px)'; return <View style={[shape, edge, { backgroundColor: tint ?? (full ? (th.dark ? 'rgba(20,26,25,0.58)' : 'rgba(255,255,255,0.58)') : th.glass.replace(/[\d.]+\)$/, '0.94)')), backdropFilter: f, WebkitBackdropFilter: f } as ViewStyle, style]}>{children}</View>; }
   return <View style={[shape, edge, { backgroundColor: th.glass }, style]}>{children}</View>;
 }
-/** Glass that lies on the page. The light behind it is already soft, so it needs no blur, and long lists stay quick. */
-export const pane = (th: Theme, r = th.r): ViewStyle => ({ borderRadius: r, borderCurve: 'continuous', backgroundColor: th.dark ? 'rgba(255,255,255,0.055)' : 'rgba(255,255,255,0.62)', borderWidth: StyleSheet.hairlineWidth, borderColor: th.glassEdge, boxShadow: rim(th.dark) });
-/** A drop of coloured glass, for the thing on the screen to press. */
-export const drop = (th: Theme, r: number): ViewStyle => ({ borderRadius: r, borderCurve: 'continuous', backgroundColor: th.gold, boxShadow: `inset 0px 1px 0.5px rgba(255,255,255,0.7), inset 0px 12px 16px -10px rgba(255,255,255,0.45), inset 0px -12px 18px -10px rgba(60,36,0,0.35), 0px 8px 22px -10px ${th.dark ? 'rgba(200,170,112,0.55)' : 'rgba(110,80,20,0.45)'}` });
+/** A card on the page: solid enough to read on at a glance, whatever lies behind it. */
+export const pane = (th: Theme, r = th.r): ViewStyle => ({ borderRadius: r, borderCurve: 'continuous', backgroundColor: th.clear === 2 ? (th.dark ? 'rgba(255,255,255,0.055)' : 'rgba(255,255,255,0.62)') : th.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: th.glassEdge, boxShadow: rim(th) });
+/** The main button on a screen: one flat colour, with only a hint of light along the top. */
+export const drop = (th: Theme, r: number): ViewStyle => ({ borderRadius: r, borderCurve: 'continuous', backgroundColor: th.gold, boxShadow: th.clear === 2 ? `inset 0px 1px 0.5px rgba(255,255,255,0.7), inset 0px 12px 16px -10px rgba(255,255,255,0.45), inset 0px -12px 18px -10px rgba(60,36,0,0.35), 0px 8px 22px -10px rgba(0,0,0,0.4)` : `inset 0px 1px 0px rgba(255,255,255,${th.dark ? 0.28 : 0.2})` });
 
 export function Rule({ style }: { style?: StyleProp<ViewStyle> }) { const th = useTheme(); return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: th.line, alignSelf: 'stretch' }, style]} />; }
 
@@ -107,7 +109,7 @@ export function Tabs<K extends string>({ items, value, onChange, style }: { item
   return (
     <View style={[pane(th, 23), { alignSelf: 'flex-start', maxWidth: '100%', overflow: 'hidden', marginVertical: 6 }, style]} accessibilityRole="tablist">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 3 }}>
-        <Animated.View style={[{ position: 'absolute', top: 3, bottom: 3, left: 0, borderRadius: 20, backgroundColor: th.greenWash, boxShadow: rim(th.dark) }, bar]} />
+        <Animated.View style={[{ position: 'absolute', top: 3, bottom: 3, left: 0, borderRadius: 20, backgroundColor: th.greenWash, boxShadow: rim(th) }, bar]} />
         {items.map((it) => { const on = it.key === value; return (
           <Pressable key={it.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { tick(); onChange(it.key); }} style={{ minHeight: 40, paddingHorizontal: 17, justifyContent: 'center' }}
             onLayout={(e) => { const { x: lx, width } = e.nativeEvent.layout; layouts.value = { ...layouts.value, [it.key]: [lx, width] }; if (on) { x.value = lx; w.value = width; seen.value = 1; } }}>
