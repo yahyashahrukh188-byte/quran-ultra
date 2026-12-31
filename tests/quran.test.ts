@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import * as q from '../src/data/quran';
 import layout from '../assets/data/layout.json';
 import { rootEntry, rootOf, allRoots } from '../src/data/roots';
-import { tajweedSpans } from '../src/data/tajweed';
 import { DAILY, TOPICS } from '../src/data/topics';
 import hilali from '../assets/data/tr-hilali.json'; import sahih from '../assets/data/tr-sahih.json';
 
@@ -37,7 +36,6 @@ describe('References', () => {
 describe('Companion data', () => {
   it('has a translation for every ayah, with punctuation intact', () => { for (const t of [hilali, sahih]) { expect(t).toHaveLength(6236); expect(t.every((x) => x.trim().length > 0)).toBe(true); } expect(hilali[7]).toMatch(/meanings\]\.$/); });
   it('places roots on the right words', () => { const i = q.indexOfKey('1:1')!; expect(rootOf(i, 2)).toBe('رحم'); expect(rootOf(i, 3)).toBe('رحم'); expect(rootEntry('رحم')!.count).toBe(339); expect(allRoots().length).toBeGreaterThan(1600); });
-  it('keeps tajweed marks inside their ayah and in order', () => { for (let i = 0; i < 6236; i++) { let end = 0; for (const [a, b, r] of tajweedSpans(i)) { expect(a).toBeGreaterThanOrEqual(end); expect(b).toBeGreaterThan(a); expect(b).toBeLessThanOrEqual(q.AYAHS[i].length); expect(r).toBeLessThan(9); end = b; } } });
   it('uses real references for topics and daily ayahs', () => { for (const r of [...TOPICS.flatMap((t) => t.refs), ...DAILY]) expect(q.indexOfKey(r), r).not.toBeNull(); });
   const about: Record<string, RegExp> = { patience: /patien|persever/i, gratitude: /thank|grateful|favou?r|gave you|hearing/i, parents: /parent|mother|mercy/i, prayer: /salat|prayer|genuflect/i, justice: /just|equity|equal|balance|weight/i, charity: /spend|charit|sadaqa|alms|al-birr|wealth|lend|feed|give/i, dua: /lord|none has the right/i };
   it.each(Object.entries(about))('topic %s matches its ayahs', (id, re) => { for (const r of TOPICS.find((t) => t.id === id)!.refs) { const i = q.indexOfKey(r)!; expect(`${hilali[i]} ${sahih[i]}`, r).toMatch(re); } });

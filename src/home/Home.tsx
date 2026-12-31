@@ -29,6 +29,8 @@ import { Button, IconButton, Row, Section, Stepper, T, TAB_SPACE, Tap, TextLink,
 import { PRAYERS, clock, hijri, minuteOf, nextPrayer, skyTimes, timesFor, until } from '../worship/prayer';
 import { Sky } from '../worship/Sky';
 import { Decor, Moving } from './Decor';
+import { useForYou } from '../audio/useForYou';
+import { ForYouCard } from '../ui/ForYou';
 
 /** A plain, solid surface. The only container on Home, so everything lines up and looks touchable. */
 function Card({ children, onPress, label, style, accent }: { children: ReactNode; onPress?: () => void; label?: string; style?: ViewStyle; accent?: boolean }) {
@@ -37,7 +39,7 @@ function Card({ children, onPress, label, style, accent }: { children: ReactNode
 }
 export function Home({ look }: { look: Look }) {
   const th = useTheme(); const router = useRouter(); const ins = useSafeAreaInsets(); const { width, height } = useWindowDimensions(); const n = columns(width); const pad = n > 1 ? edge(width, 1320) : GUTTER; const playing = usePlayer((s) => s.surah !== null); const still = useReducedMotion(); const [aims, setAims] = useState(false); const s = useSettings();
-  const enter = (i: number) => (still || inStudio || look.arrive === 'none' ? undefined : look.arrive === 'rise' ? FadeInDown.delay(i * 55).duration(420) : FadeIn.delay(i * 40).duration(320)); const shown = look.home.filter((b) => !b.hidden);
+  const enter = (i: number) => (still || inStudio || look.arrive === 'none' ? undefined : look.arrive === 'rise' ? FadeInDown.delay(i * 55).duration(420) : FadeIn.delay(i * 40).duration(320)); const you = useForYou(inStudio); const shown = look.home.filter((b) => !b.hidden && (b.type !== 'foryou' || !!you?.picks.length));
   const rows: Block[][] = []; for (const b of shown) { const l = rows[rows.length - 1]; if (b.half && l?.length === 1 && l[0].half) l.push(b); else rows.push([b]); }
   return (
     <View style={{ flex: 1, backgroundColor: th.bg }}>
@@ -52,7 +54,7 @@ export function Home({ look }: { look: Look }) {
   );
 }
 /** Roughly how tall each part is, so a tablet's columns end near each other. */
-const TALL: Partial<Record<Block['type'], number>> = { greeting: 1.3, continue: 2.1, actions: 2.4, prayer: 1.9, rings: 1.7, khatm: 0.9, ramadan: 1.4, ayah: 3, bookmarks: 1.1, often: 2.2, together: 1.4, topics: 4, juz: 2 };
+const TALL: Partial<Record<Block['type'], number>> = { greeting: 1.3, continue: 2.1, actions: 2.4, prayer: 1.9, rings: 1.7, khatm: 0.9, ramadan: 1.4, ayah: 3, bookmarks: 1.1, often: 2.2, foryou: 2.3, together: 1.4, topics: 4, juz: 2 };
 function Spread({ rows, n, draw }: { rows: Block[][]; n: number; draw: (r: Block[], i: number) => ReactNode }) {
   const cols: ReactNode[][] = Array.from({ length: n }, () => []); const full = new Array<number>(n).fill(0); rows.forEach((r, i) => { let c = 0; for (let k = 1; k < n; k++) if (full[k] < full[c] - 0.01) c = k; if (i < 2) c = 0; cols[c].push(draw(r, i)); full[c] += Math.max(...r.map((b) => TALL[b.type] ?? 1.5)); });
   return <View style={{ flexDirection: 'row', gap: 26, alignItems: 'flex-start', paddingTop: 18 }}>{cols.map((c, i) => <View key={i} style={{ flex: 1, gap: 26 }}>{c}</View>)}</View>;
@@ -66,7 +68,7 @@ function Part(p: { b: Block; look: Look; openAims: () => void }) { const th = us
 const LETTERS = new Set<Block['type']>(['greeting', 'words', 'art']); const LISTS = new Set<Block['type']>(['often', 'bookmarks', 'topics', 'juz']);
 function Inside({ b, look, openAims }: { b: Block; look: Look; openAims: () => void }) {
   switch (b.type) {
-    case 'greeting': return <Hello line={look.greeting} />; case 'continue': return <Continue />; case 'actions': return <Actions coloured={!!b.tint} />; case 'prayer': return <Prayer />; case 'rings': return <Today onPress={openAims} />; case 'khatm': return <Khatm />; case 'ramadan': return <Ramadan />; case 'ayah': return <Daily />; case 'bookmarks': return <Marks />; case 'often': return <Often />; case 'together': return <Pair />; case 'topics': return <Topics />; case 'juz': return <Juz />; default: return <Custom b={b} />;
+    case 'greeting': return <Hello line={look.greeting} />; case 'continue': return <Continue />; case 'actions': return <Actions coloured={!!b.tint} />; case 'prayer': return <Prayer />; case 'rings': return <Today onPress={openAims} />; case 'khatm': return <Khatm />; case 'ramadan': return <Ramadan />; case 'ayah': return <Daily />; case 'bookmarks': return <Marks />; case 'often': return <Often />; case 'foryou': return <ForYouCard studio={inStudio} />; case 'together': return <Pair />; case 'topics': return <Topics />; case 'juz': return <Juz />; default: return <Custom b={b} />;
   }
 }
 function Hello({ line }: { line: string }) { const th = useTheme(); const off = useSettings((s) => s.hijriOffset); const h = hijri(useClock(), off); return <View style={{ paddingBottom: 4 }}><Greeting /><T style={{ marginTop: 6, ...over(th.dark) }}>{line ? `${line}. ` : ''}{h.day} {h.monthName}</T></View>; }

@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 're
 import { findReciter as reciterById, loadCatalogue, searchReciters, useCatalogue } from '../../src/audio/catalogue';
 import { keyFor, useDownloads } from '../../src/audio/downloads';
 import { LIKE, YOURS, liking, rank } from '../../src/audio/liking';
-import { likeReciter, pickVoice, play, playList, useListening, usePlayer } from '../../src/audio/player';
+import { likeReciter, pickVoice, playFrom, playList, useListening, usePlayer } from '../../src/audio/player';
 import { RECITERS, type Reciter } from '../../src/audio/reciters';
 import { SURAHS, matchSurahs, refOf, type Surah } from '../../src/data/quran';
 import { Atmosphere } from '../../src/design/Atmosphere';
@@ -14,6 +14,7 @@ import { useSettings } from '../../src/state/settings';
 import { Icon } from '../../src/ui/Icon';
 import { Button, IconButton, Page, Row, Section, T, Tap, TextLink, drop, pane, styles, tick } from '../../src/ui/kit';
 import { Sheet } from '../../src/ui/Sheet';
+import { Suggestions } from '../../src/ui/ForYou';
 import { SurahMenu } from '../../src/ui/SurahMenu';
 
 const SETS = [{ name: 'Before sleep', line: 'Al-Mulk, as-Sajdah and the last three', s: [67, 32, 112, 113, 114] }, { name: 'Friday', line: 'Al-Kahf, al-Jumuʿah and al-Aʿlā', s: [18, 62, 87] }, { name: 'The thirtieth juz', line: 'All thirty-seven short surahs', s: Array.from({ length: 37 }, (_, i) => 78 + i) }, { name: 'Stories of the prophets', line: 'Yūsuf, Maryam, Ṭā-Hā and al-Anbiyāʾ', s: [12, 19, 20, 21] }];
@@ -30,7 +31,7 @@ export default function Listen() {
   const found = useMemo(() => (q.trim() ? rank(searchReciters(q), useListening.getState().liked, useListening.getState().favourites) : []), [q, cat]); // eslint-disable-line react-hooks/exhaustive-deps
   const data = useMemo<Item[]>(() => { if (!q.trim()) return SURAHS.filter((s) => !voice.surahs || voice.surahs.includes(s.n)).map((s) => ({ s })); const m = /^\d+$/.test(q.trim()) ? SURAHS.filter((s) => String(s.n).startsWith(q.trim())) : matchSurahs(q); return [...m.map((s) => ({ s })), ...found.slice(0, m.length ? 4 : 30).map((r) => ({ r }))]; }, [q, found, voice]);
   useSearchedFor(q, found);
-  const start = useCallback((n: number) => { tick(); likeReciter(current, LIKE.played); void play(SURAHS[n - 1].first, { reciter: current }); router.push('/player'); }, [current, router]);
+  const start = useCallback((n: number) => { tick(); void playFrom(current, SURAHS[n - 1].first); router.push('/player'); }, [current, router]);
   const choose = (r: Reciter) => { tick(); pickVoice(r.id); if (q) { setQ(''); setVoices((v) => [r, ...v.filter((x) => x.id !== r.id)].slice(0, 9)); } };
   return (
     <View style={{ flex: 1 }}><Page title="Listen" scroll={false} atmosphere={<Atmosphere scene="aurora" height={420} light={[0.2, 0.05]} reach={0.6} density={0.5} pattern={0.7} />} right={<Tap onPress={() => setLibrary(true)} accessibilityLabel="Library. Playlists and offline" style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 44 }}><Icon name="queue" size={19} color={th.gold} /><T v="label" tone="gold">Library</T></Tap>}
@@ -40,7 +41,7 @@ export default function Listen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -pad }} contentContainerStyle={{ paddingHorizontal: pad, gap: 9, paddingTop: 4, paddingBottom: 12 }}>
             {voices.map((r) => { const on = r.id === current; return <Tap key={r.id} onPress={() => choose(r)} accessibilityLabel={`Listen to ${tag(r)}`} accessibilityState={{ selected: on }} style={{ height: 42, paddingHorizontal: 17, justifyContent: 'center', ...(on ? drop(th, 21) : pane(th, 21)) }}><T v="label" style={{ color: on ? th.onGold : th.ink }}>{tag(r)}</T></Tap>; })}
             <Tap onPress={() => router.push('/reciters')} accessibilityLabel="All reciters" style={{ height: 42, paddingHorizontal: 17, justifyContent: 'center', ...pane(th, 21) }}><T v="label" tone="gold">All reciters</T></Tap></ScrollView>
-          {last && !now ? <Tap onPress={() => { void play(last.ayah, { reciter: last.reciter }); router.push('/player'); }} accessibilityLabel={`Continue ${SURAHS[last.surah - 1].name}`} style={{ ...pane(th), flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, minHeight: 78, marginBottom: 6 }}><Icon name="play" size={20} color={th.gold} /><View style={{ flex: 1, paddingVertical: 10 }}><T v="strong">Continue {SURAHS[last.surah - 1].name}</T><T v="meta" tone="soft" numberOfLines={1}>Ayah {refOf(last.ayah).ayah}, {reciterById(last.reciter).name}</T></View></Tap> : null}</View>}
+          {last && !now ? <Tap onPress={() => { void playFrom(last.reciter, last.ayah); router.push('/player'); }} accessibilityLabel={`Continue ${SURAHS[last.surah - 1].name}`} style={{ ...pane(th), flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, minHeight: 78, marginBottom: 6 }}><Icon name="play" size={20} color={th.gold} /><View style={{ flex: 1, paddingVertical: 10 }}><T v="strong">Continue {SURAHS[last.surah - 1].name}</T><T v="meta" tone="soft" numberOfLines={1}>Ayah {refOf(last.ayah).ayah}, {reciterById(last.reciter).name}</T></View></Tap> : null}<Suggestions pad={pad} /></View>}
         ListEmptyComponent={<T tone="soft" style={{ paddingVertical: 28, marginHorizontal: gap }}>No surah or reciter matches “{q.trim()}”.</T>}
         renderItem={({ item: i }) => <View style={{ paddingHorizontal: gap }}>{'s' in i ? <SurahLine s={i.s} on={now === i.s.n} kept={!!done[keyFor(current, i.s.n)]} onPlay={start} onMore={setMenu} /> : <Tap onPress={() => choose(i.r)} accessibilityLabel={`Listen to ${tag(i.r)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 78, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: th.line }}><Icon name="listen" size={20} color={th.gold} /><View style={{ flex: 1 }}><T v="strong">{i.r.name}</T><T v="meta" tone="soft">Reciter{i.r.style ? `, ${i.r.style.toLowerCase()}` : ''}</T></View>{i.r.id === current ? <Icon name="check" size={18} color={th.gold} /> : null}</Tap>}</View>} />
     </Page>

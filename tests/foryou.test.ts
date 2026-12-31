@@ -1,0 +1,14 @@
+import { describe, expect, it } from 'vitest';
+import { forYou, hear, learned, samePerson, type Heard, type Taste } from '../src/audio/foryou';
+import { RECITERS, type Reciter } from '../src/audio/reciters';
+const H = 3600000; const at = (d: number, h: number) => new Date(2026, 11, d, h).getTime(); const taste = (x: Partial<Taste>): Taste => ({ liked: {}, stars: [], log: [], reciter: 'alafasy', all: [], now: new Date(2026, 11, 29, 22), ...x });
+const other: Reciter = { id: 'mq:yasser', name: 'Yasser Al-Dosari', ar: '', style: 'Murattal', about: 'Recorded 1425.', mq: 'yasser' };
+describe('remembering what someone likes', () => {
+  it.each([['Yasser ad-Dussary', 'Yasser Al-Dosari'], ['Maher al-Muaiqly', 'Maher Al Meaqli'], ['Saud ash-Shuraym', 'Saud Al-Shuraim'], ['Nasser al-Qatami', 'Nasser Alqatami']])('knows %s and %s are one person', (a, b) => expect(samePerson(a, b)).toBe(true));
+  it('does not mix people up', () => { for (const a of RECITERS) for (const b of RECITERS) if (a.name !== b.name) expect(samePerson(a.name, b.name), `${a.name} / ${b.name}`).toBe(false); });
+  it('stays quiet about someone new', () => { expect(forYou(taste({}))).toBeNull(); expect(forYou(taste({ anyway: true }))!.sure).toBe(false); });
+  it('suggests more from a favourite, his other recording and a voice like his', () => { const f = forYou(taste({ liked: { dussary: { n: 6, at: at(29, 20) } }, all: [other], log: [{ r: 'dussary', s: 67, at: at(28, 9), sec: 300 }] }))!; expect(f.who.id).toBe('dussary'); expect(f.sure).toBe(true); expect(f.picks.length).toBeGreaterThanOrEqual(5); expect(f.picks.slice(0, 2).every((p) => p.reciter.id === 'dussary' && p.surah !== 67)).toBe(true); expect(f.picks.find((p) => p.reciter.id === 'mq:yasser')!.why).toBe('Another recording by him, 1425'); expect(f.picks.some((p) => p.why.includes('Grand Mosque') && p.reciter.id !== 'dussary')).toBe(true); });
+  it('notices a habit at this hour, and Friday', () => { const log: Heard[] = [26, 27, 28].map((d) => ({ r: 'dussary', s: 32, at: at(d, 22), sec: 200 })); const liked = { dussary: { n: 6, at: at(28, 22) } }; expect(forYou(taste({ liked, log }))!.picks[0]).toMatchObject({ surah: 32, why: 'You often listen to this around now' }); expect(forYou(taste({ liked, log, now: new Date(2027, 0, 1, 10) }))!.picks[0].surah).toBe(18); expect(learned(taste({ liked, log }))[0]).toContain('Yasser ad-Dussary'); });
+  it('only suggests surahs a reciter has recorded', () => { const few = { ...other, id: 'mq:few', name: 'Someone Else', surahs: [1, 2, 36] }; const f = forYou(taste({ liked: { 'mq:few': { n: 9, at: at(29, 20) } }, all: [few] }))!; for (const p of f.picks) if (p.reciter.id === 'mq:few') expect(few.surahs).toContain(p.surah); });
+  it('counts one sitting once', () => { let l: Heard[] = []; l = hear(l, 'a', 1, 20, 0); l = hear(l, 'a', 1, 20, 60000); expect(l).toHaveLength(1); expect(l[0].sec).toBe(40); l = hear(l, 'a', 1, 20, 3 * H); expect(l).toHaveLength(2); });
+});

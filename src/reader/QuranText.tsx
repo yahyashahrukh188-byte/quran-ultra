@@ -1,8 +1,8 @@
 import { memo, useMemo } from 'react';
 import { Platform, Text, type StyleProp, type TextStyle } from 'react-native';
 import { AYAHS, ayahMark, refOf } from '../data/quran';
-import { usePack } from '../data/usePack';
-import { RULES, tajweedSpans } from '../data/tajweed';
+import { tajweedColour, tajweedSpans } from '../data/tajweed';
+import { cutsLetters } from './joins';
 import { F, useTheme } from '../design/theme';
 
 /** Splits the ayah into words with their character offsets, so colouring never alters the text itself. */
@@ -11,24 +11,29 @@ export function wordSlices(ayah: number): { text: string; at: number }[] {
   for (const w of AYAHS[ayah].split(' ')) { out.push({ text: w, at }); at += w.length + 1; }
   return out;
 }
+/** Letters that reach out to the one after them. The others always stand apart from it. */
+const REACH = /[بتثجحخسشصضطظعغفقكلمنهيىئـ]/; const JOIN = '\u200D'; const SIGN = /[\p{M}]/u;
+const lastLetter = (t: string) => { for (let i = t.length - 1; i >= 0; i--) if (!SIGN.test(t[i])) return t[i]; return ''; };
+/** Colours the letters of a word. The letters themselves are never changed: where a browser would break a word at a change of colour, an invisible joiner holds it together. */
 export function TajweedWord({ text, at, spans }: { text: string; at: number; spans: [number, number, number][] }) {
-  const th = useTheme(); const end = at + text.length; const parts: { t: string; c?: string }[] = []; let i = at;
-  for (const [a, b, r] of spans) { if (b <= at || a >= end) continue; const s = Math.max(a, at), e = Math.min(b, end); if (s > i) parts.push({ t: text.slice(i - at, s - at) }); parts.push({ t: text.slice(s - at, e - at), c: th.dark ? RULES[r].dark : RULES[r].light }); i = e; }
-  if (i < end) parts.push({ t: text.slice(i - at) });
-  return parts.length === 1 && !parts[0].c ? <>{text}</> : <>{parts.map((p, k) => (p.c ? <Text key={k} style={{ color: p.c }}>{p.t}</Text> : p.t))}</>;
+  const th = useTheme(); const end = at + text.length; const parts: { t: string; c?: string }[] = []; let i = at; const add = (t: string, c?: string) => { const p = parts[parts.length - 1]; if (p && p.c === c) p.t += t; else if (t) parts.push({ t, c }); };
+  for (const [a, b, r] of spans) { if (b <= at || a >= end) continue; const s = Math.max(a, at), e = Math.min(b, end); if (s > i) add(text.slice(i - at, s - at)); add(text.slice(s - at, e - at), tajweedColour(r, th.dark)); i = e; }
+  if (i < end) add(text.slice(i - at)); if (parts.length === 1 && !parts[0].c) return <>{text}</>;
+  if (cutsLetters()) parts.forEach((p, k) => { const n = parts[k + 1]; if (n && REACH.test(lastLetter(p.t)) && n.t[0] !== 'ء' && n.t[0] !== ' ') { p.t += JOIN; n.t = JOIN + n.t; } });
+  return <>{parts.map((p, k) => (p.c ? <Text key={k} style={{ color: p.c }}>{p.t}</Text> : p.t))}</>;
 }
 /** Words brighten and settle softly as they are recited, in a browser. */
 const SOFT = (Platform.OS === 'web' ? { transitionProperty: 'color, background-color', transitionDuration: '240ms' } : undefined) as object | undefined;
 interface Props { ayah: number; size: number; words?: [number, number] | null; tajweed?: boolean; onWord?: (w: number) => void; mark?: boolean; style?: StyleProp<TextStyle>; hidden?: (w: number) => boolean; lines?: number; /** Separate words to pick out, as opposed to the run being recited. */ marked?: number[] }
 /** One ayah in the King Fahd Complex Uthmani script. */
 export const QuranText = memo(function QuranText({ ayah, size, words, tajweed, onWord, mark = true, style, hidden, lines, marked }: Props) {
-  const th = useTheme(); const slices = useMemo(() => wordSlices(ayah), [ayah]); const marks = usePack('tajweed', !!tajweed); const spans = useMemo(() => (tajweed && marks ? tajweedSpans(ayah) : []), [ayah, tajweed, marks]);
+  const th = useTheme(); const slices = useMemo(() => wordSlices(ayah), [ayah]); const spans = useMemo(() => (tajweed ? tajweedSpans(ayah) : []), [ayah, tajweed]);
   const r = refOf(ayah); const plain = !words && !tajweed && !onWord && !hidden && !marked;
   return (
     <Text numberOfLines={lines} accessibilityLanguage="ar" maxFontSizeMultiplier={1.4} accessibilityLabel={AYAHS[ayah]} style={[{ fontFamily: F.quran, fontSize: size, lineHeight: Math.round(size * 2.2), color: th.quran, writingDirection: 'rtl', textAlign: 'right', includeFontPadding: false }, style]}>
       {plain ? AYAHS[ayah] : slices.map((s, i) => { const on = (!!words && i >= words[0] && i < words[1]) || !!marked?.includes(i); const hide = hidden?.(i); return (
         <Text key={i} onPress={onWord ? () => onWord(i) : undefined} suppressHighlighting style={[SOFT, hide ? { color: 'transparent', backgroundColor: th.wash } : on ? { color: th.dark ? th.goldBright : th.gold, backgroundColor: th.greenWash } : undefined]}>
-          {tajweed && !on && !hide ? <TajweedWord text={s.text} at={s.at} spans={spans} /> : s.text}{i < slices.length - 1 ? ' ' : ''}
+          {tajweed && !hide ? <TajweedWord text={s.text} at={s.at} spans={spans} /> : s.text}{i < slices.length - 1 ? ' ' : ''}
         </Text>); })}
       {mark ? <Text style={{ color: th.gold }}>{'\u00a0'}{ayahMark(r.ayah)}</Text> : null}
     </Text>

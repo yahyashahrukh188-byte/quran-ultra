@@ -8,7 +8,7 @@ export type Dust = 'off' | 'quiet' | 'full';
 export interface Place { lat: number; lng: number; name: string }
 export interface Settings {
   theme: ThemeId; /** The picture behind the app. */ scene: Scene; sceneInReader: boolean; /** Quran alone, Quran with translation, or the printed page. */ readerMode: 'flow' | 'study' | 'mushaf'; arabicSize: number; translationSize: number;
-  translations: string[]; showTranslation: boolean; wordByWord: boolean; tajweed: boolean;
+  translations: string[]; showTranslation: boolean; wordByWord: boolean; tajweed: boolean; /** Remembers what is played, on this device, and suggests more like it. */ learn: boolean;
   dust: Dust; splash: boolean; haptics: boolean;
   reciter: string; rate: number; highQuality: boolean; continuous: boolean; /** Silence left after each ayah so it can be repeated, as a multiple of its length. 0 is off. */ gap: number; dailyMinutes: number; name: string;
   method: string; methodChosen: boolean; hanafiAsr: boolean; adjust: Record<string, number>; hijriOffset: number; place: Place | null; prayerAlerts: Record<string, boolean>;
@@ -17,7 +17,7 @@ export interface Settings {
 }
 interface Actions { set: (p: Partial<Settings>) => void }
 export const defaults: Settings = {
-  theme: 'midnight', scene: 'auto', sceneInReader: true, readerMode: 'flow', arabicSize: 32, translationSize: 16, translations: ['hilali'], showTranslation: true, wordByWord: false, tajweed: false,
+  theme: 'midnight', scene: 'auto', sceneInReader: true, readerMode: 'flow', arabicSize: 32, translationSize: 16, translations: ['hilali'], showTranslation: true, wordByWord: false, tajweed: false, learn: true,
   dust: 'full', splash: true, haptics: true, reciter: 'alafasy', rate: 1, highQuality: true, continuous: true, gap: 0, dailyMinutes: 15, name: '',
   method: 'MuslimWorldLeague', methodChosen: false, hanafiAsr: false, adjust: {}, hijriOffset: 0, place: null, prayerAlerts: {}, dailyPages: 4, reminder: null, trackWorship: false,
   seasonal: true, sound: 'off', soundLevel: 0.35, tafsir: 169, welcomed: false, wideAI: true, swiped: false,

@@ -43,7 +43,7 @@ async function think(steps: Step[], app: string, onText: (whole: string) => void
 }
 export interface Hooks { onText: (t: string) => void; onStep: (s: string) => void; onDone: (d: Done[]) => void; note: (s: Source) => void }
 export interface Outcome { text: string; next: string[]; done: Done[]; model: string; context: string }
-const SAYING: Record<string, string> = { search_quran: 'Searching the Quran', read_ayahs: 'Reading those ayahs', look_at_app: 'Looking at your progress' };
+const SAYING: Record<string, string> = { search_quran: 'Searching the Quran', read_ayahs: 'Reading those ayahs', look_at_app: 'Looking at your progress', suggest_recitations: 'Thinking of what you like' };
 export const assistantOn = () => !PREVIEW;
 export async function work(question: string, history: Turn[], h: Hooks, signal?: AbortSignal): Promise<Outcome> {
   const before = history.filter((m) => m.role === 'user').at(-1)?.content; const found = await gather(question, before, h.note); let context = found.context; const done: Done[] = []; let model = '';

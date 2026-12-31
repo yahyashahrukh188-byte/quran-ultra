@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { AYAHS } from '../data/quran';
+import { COLOURS } from '../data/tajweed';
 import { THEMES, useTheme } from '../design/theme';
 import { useSettings, type ThemeId } from '../state/settings';
 import { Choice, Row, Stepper, T, Tap, Toggle, tick } from '../ui/kit';
@@ -15,13 +16,17 @@ export function ThemePicker() {
       <View style={{ height: 66, borderRadius: 8, backgroundColor: t.bg, borderWidth: on ? 2 : 1, borderColor: on ? th.gold : th.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}><T v="arabic" allowFontScaling={false} style={{ fontFamily: F.quran, color: t.quran, fontSize: 21, lineHeight: 50 }}>{AYAHS[0].split(' ')[1]}</T></View>
       <T v="meta" center tone={on ? 'ink' : 'soft'}>{NAMES[id]}</T></Tap>); })}</View>;
 }
+/** What each colour asks of the reader. */
+export function ColourKey() {
+  const th = useTheme(); return <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, paddingTop: 6, paddingBottom: 16 }}>{Object.values(COLOURS).map((c) => <View key={c.name} style={{ width: '50%', flexDirection: 'row', gap: 10, paddingRight: 12 }}><View style={{ width: 14, height: 14, borderRadius: 7, marginTop: 4, backgroundColor: th.dark ? c.dark : c.light }} /><View style={{ flex: 1 }}><T v="label">{c.name}</T><T v="meta" tone="soft">{c.note}</T></View></View>)}</View>;
+}
 export function ReadingSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = useSettings(); const router = useRouter();
   return (
     <Sheet open={open} onClose={onClose} title="Reading">
       <Choice items={[{ key: 'flow', label: 'Quran only' }, { key: 'study', label: 'With translation' }, { key: 'mushaf', label: 'Mushaf page' }]} value={s.readerMode} onChange={(readerMode) => s.set({ readerMode })} />
       <View style={{ height: 20 }} /><ThemePicker /><View style={{ height: 10 }} />
-      <Row title="Tajweed colours" sub="Shows where each rule applies" right={<Toggle label="Tajweed colours" on={s.tajweed} onChange={(tajweed) => s.set({ tajweed })} />} last={s.readerMode === 'mushaf'} />
+      <Row title="Tajweed colours" sub="Shows where each rule applies" right={<Toggle label="Tajweed colours" on={s.tajweed} onChange={(tajweed) => s.set({ tajweed })} />} last={s.readerMode === 'mushaf' || s.tajweed} />{s.tajweed ? <ColourKey /> : null}
       {s.readerMode === 'flow' ? <Row title="Arabic size" right={<Stepper label="Arabic size" value={s.arabicSize} min={22} max={56} step={2} onChange={(arabicSize) => s.set({ arabicSize })} />} last /> : s.readerMode === 'study' ? <>
         <Row title="Arabic size" right={<Stepper label="Arabic size" value={s.arabicSize} min={22} max={56} step={2} onChange={(arabicSize) => s.set({ arabicSize })} />} />
         <Row title="Translation" right={<Toggle label="Translation" on={s.showTranslation} onChange={(showTranslation) => s.set({ showTranslation })} />} />

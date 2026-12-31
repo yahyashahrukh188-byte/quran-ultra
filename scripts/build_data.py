@@ -114,7 +114,8 @@ for (s, a), i in key.items():
         if st < end: continue
         flat += [st, en, c]; end = en
     taj.append(flat)
-save("tajweed.json", {"categories": cats, "spans": taj}); print("tajweed kept", kept, "ayahs without letter match", dropped)
+(OUT.parent.parent / "tests" / "tajweed-corpus.json").write_text(json.dumps({"categories": cats, "spans": taj}, separators=(",", ":")))  # only used to check src/data/tajweed.ts
+print("tajweed kept", kept, "ayahs without letter match", dropped)
 
 # ---- offline meaning search: GloVe vectors, reduced and quantised ---------------------------------
 tok = lambda t: re.findall(r"[a-z]+", unicodedata.normalize("NFKD", t.lower()).encode("ascii", "ignore").decode())

@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, View, useWindowDimensions } from 'react-native';
 import { downloadAll, downloadSurah, keyFor, missing, stopAll, useDownloads } from '../../src/audio/downloads';
-import { likeReciter, pickVoice, play, usePlayer } from '../../src/audio/player';
+import { likeReciter, pickVoice, playFrom, usePlayer } from '../../src/audio/player';
 import { findReciter as reciterById } from '../../src/audio/catalogue';
 import { SURAHS } from '../../src/data/quran';
 import { Atmosphere } from '../../src/design/Atmosphere';
@@ -17,7 +17,7 @@ import { LIKE } from '../../src/audio/liking';
 export default function ReciterScreen() {
   const { id } = useLocalSearchParams<{ id: string }>(); const r = reciterById(id); const th = useTheme(); const router = useRouter(); const { width } = useWindowDimensions(); const pad = edge(width);
   const cols = columns(width); const gap = cols > 1 ? 16 : 0; const dl = useDownloads(); const [menu, setMenu] = useState<number | null>(null); const [all, setAll] = useState(false); const waiting = dl.queue.filter((k) => k.startsWith(`${r.id}/`)).length; const kept = Object.keys(dl.done).filter((k) => k.startsWith(`${r.id}/`)).length; const count = r.surahs?.length ?? 114; const mine = useSettings((s) => s.reciter === r.id); const now = usePlayer((s) => (s.reciter === r.id ? s.surah : null));
-  const start = (n: number) => { likeReciter(r.id, LIKE.played); void play(SURAHS[n - 1].first, { reciter: r.id }); router.push('/player'); };
+  const start = (n: number) => { void playFrom(r.id, SURAHS[n - 1].first); router.push('/player'); };
   useEffect(() => { likeReciter(r.id, LIKE.opened); }, [r.id]);
   return (
     <View style={{ flex: 1 }}><Page back scroll={false} atmosphere={<Atmosphere scene="aurora" veil={0.2} height={460} light={[0.5, 0.18]} reach={0.6} density={0.6} />}>

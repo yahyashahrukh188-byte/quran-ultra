@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { ActivityIndicator, Share, View } from 'react-native';
 import { play } from '../src/audio/player';
 import { RECITERS } from '../src/audio/reciters';
@@ -8,11 +8,11 @@ import { TAFSIRS, chapterWords, tafsir, type Gloss, type Passage } from '../src/
 import { usePack } from '../src/data/usePack';
 import { rootEntry, inline, rootOf } from '../src/data/roots';
 import { relatedAyahs, searchReady } from '../src/data/search';
-import { RULES, tajweedSpans } from '../src/data/tajweed';
+import { RULES, tajweedColour, tajweedSpans } from '../src/data/tajweed';
 import { CATALOG, footnote, loadTranslation, translationSync } from '../src/data/translations';
 import { useTheme } from '../src/design/theme';
 import { BookmarkButton, shareText } from '../src/reader/AyahSheet';
-import { QuranText, wordSlices } from '../src/reader/QuranText';
+import { QuranText, TajweedWord, wordSlices } from '../src/reader/QuranText';
 import { plainTranslit } from '../src/reader/StudyList';
 import { useSettings } from '../src/state/settings';
 import { Button, Choice, IconButton, Page, Row, T, Tabs, Tap, TextLink } from '../src/ui/kit';
@@ -55,10 +55,10 @@ function Compare({ i }: { i: number }) {
   return <View style={{ gap: 24 }}>{CATALOG.filter((c) => translationSync(c.id)).map((c) => <View key={c.id}><T v="read" selectable style={c.rtl ? { writingDirection: 'rtl', textAlign: 'right', fontFamily: undefined } : undefined}>{plainTranslit(c.id, translationSync(c.id)![i])}</T>{footnote(c.id, i) ? <T v="meta" tone="soft" style={{ marginTop: 8 }}>{footnote(c.id, i)}</T> : null}<T v="meta" tone="gold" style={{ marginTop: 7 }}>{c.title}</T><T v="meta" tone="faint">{c.author}</T></View>)}<Button kind="quiet" title="More translations" onPress={() => router.push('/translations')} /></View>;
 }
 function Tajweed({ i }: { i: number }) {
-  usePack('tajweed'); const th = useTheme(); const sp = tajweedSpans(i); const text = AYAHS[i]; const words = wordSlices(i); if (!sp.length) return <T tone="soft">None of the nine marked rules applies in this ayah.</T>;
+  const th = useTheme(); const sp = tajweedSpans(i); const words = wordSlices(i); if (!sp.length) return <T tone="soft">No special rule applies in this ayah. Read each letter plainly.</T>;
   return <View>{RULES.map((r, id) => { const hit = sp.filter((x) => x[2] === id); if (!hit.length) return null; const w = [...new Set(hit.map(([a]) => words.findIndex((x) => a >= x.at && a <= x.at + x.text.length)))].filter((n) => n >= 0); return (
-    <View key={r.id} style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: th.line, gap: 3 }}><View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><View style={{ width: 11, height: 11, borderRadius: 2, backgroundColor: th.dark ? r.dark : r.light }} /><T v="strong">{r.name}</T></View><T v="meta" tone="soft">{r.note}</T><T v="arabic" style={{ fontSize: 24, lineHeight: 50 }}>{w.map((n) => words[n].text).join('   ')}</T></View>); })}
-    <T v="meta" tone="faint" style={{ marginTop: 14 }}>Marked from a published tajweed corpus for the reading of Ḥafṣ. Learn these with a teacher; colours only show where to listen.{text ? '' : ''}</T></View>;
+    <View key={r.id} style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: th.line, gap: 3 }}><View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: tajweedColour(id, th.dark) ?? 'transparent', borderWidth: 1, borderColor: tajweedColour(id, th.dark) ?? th.faint }} /><T v="strong">{r.name}</T></View><T v="meta" tone="soft">{r.note}</T><T v="arabic" style={{ fontSize: 24, lineHeight: 50 }}>{w.map((n, k) => <Fragment key={n}>{k ? '   ' : ''}<TajweedWord text={words[n].text} at={words[n].at} spans={sp} /></Fragment>)}</T></View>); })}
+    <T v="meta" tone="faint" style={{ marginTop: 14 }}>Read from the signs of the Madinah mushaf, for the reading of Ḥafṣ, and checked against a published tajweed corpus. Learn these with a teacher; colours only show where to listen.</T></View>;
 }
 function Reciters({ i }: { i: number }) { return <View><T tone="soft" style={{ marginBottom: 8 }}>Hear the same ayah in different voices.</T>{RECITERS.map((r, n) => <Row key={r.id} icon="play" title={r.name} sub={r.style} right={<View />} onPress={() => void play(i, { reciter: r.id, from: i, to: i })} last={n === RECITERS.length - 1} />)}</View>; }
 function Related({ i }: { i: number }) {

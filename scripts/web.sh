@@ -21,3 +21,5 @@ p.write_text(t.replace('</head>', pre + '</head>', 1))
 P
 python3 scripts/opening.py dist-pages/index.html
 cp dist-pages/index.html dist-pages/404.html # deep links and refreshes land in the app
+# A phone may still hold an older copy of the app that asks for this file when it opens.
+cp tests/tajweed-corpus.json dist-pages/data/tajweed.json

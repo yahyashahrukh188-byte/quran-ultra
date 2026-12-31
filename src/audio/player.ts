@@ -1,4 +1,5 @@
 import { LIKE, like, type Liked } from './liking';
+import { hear, type Heard as Sitting } from './foryou';
 import { makeEngine, type Engine } from './engine';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -26,11 +27,11 @@ interface Now {
 const idle = { clips: [], index: 0, ayah: null, surah: null, words: null, playing: false, loading: false, time: 0, duration: 0, error: null, turn: null, range: null, loopSurah: false, upNext: [], sleepAt: null, sleepAtEnd: false };
 export const usePlayer = create<Now>()(() => ({ ...idle, reciter: useSettings.getState().reciter }));
 
-interface Heard { /** How much each reciter is listened to and looked for. */ liked: Liked; recent: { reciter: string; surah: number; ayah: number; at: number }[]; favourites: string[]; playlists: Playlist[] }
+interface Heard { /** What was listened to and when, to learn from. */ log: Sitting[]; /** How much each reciter is listened to and looked for. */ liked: Liked; recent: { reciter: string; surah: number; ayah: number; at: number }[]; favourites: string[]; playlists: Playlist[] }
 export const useListening = create<Heard & {
   toggleFavourite: (id: string) => void; addPlaylist: (name: string) => string; removePlaylist: (id: string) => void; addTo: (id: string, item: QueueItem) => void; removeFrom: (id: string, n: number) => void;
 }>()(persist((set) => ({
-  recent: [], favourites: [], playlists: [], liked: {},
+  recent: [], favourites: [], playlists: [], liked: {}, log: [],
   toggleFavourite: (id) => set((s) => ({ favourites: s.favourites.includes(id) ? s.favourites.filter((x) => x !== id) : [...s.favourites, id] })),
   addPlaylist: (name) => { const id = `${Date.now()}`; set((s) => ({ playlists: [...s.playlists, { id, name: name.trim() || 'Playlist', items: [] }] })); return id; },
   removePlaylist: (id) => set((s) => ({ playlists: s.playlists.filter((p) => p.id !== id) })),
@@ -38,7 +39,8 @@ export const useListening = create<Heard & {
   removeFrom: (id, n) => set((s) => ({ playlists: s.playlists.map((p) => (p.id === id ? { ...p, items: p.items.filter((_, i) => i !== n) } : p)) })),
 }), { name: 'listening', version: 1, storage }));
 
-export const likeReciter = (id: string, n: number) => useListening.setState((s) => ({ liked: like(s.liked, id, n) }));
+export const forgetTaste = () => useListening.setState({ liked: {}, log: [], recent: [] });
+export const likeReciter = (id: string, n: number) => useSettings.getState().learn && useListening.setState((s) => ({ liked: like(s.liked, id, n) }));
 
 let list: Engine | null = null; let at: number[] = []; let files = 0;
 let ticket = 0; let extending = false; let turnTimer: ReturnType<typeof setTimeout> | null = null; let unsaved = 0; let lastTick = 0; let quiet = 0;
@@ -77,11 +79,11 @@ async function clipsFor(reciter: string, surah: number, from: number, to: number
   return out;
 }
 function metadata() { const { surah, ayah, reciter } = get(); if (!surah) return {}; return { title: `${SURAHS[surah - 1].name}${ayah === null ? '' : ` ${refOf(ayah).surah}:${refOf(ayah).ayah}`}`, artist: findReciter(reciter).name, albumTitle: 'Suhuf' }; }
-const saveHeard = () => { if (unsaved >= 1) { useLibrary.getState().heard(unsaved); const id = get().reciter; if (id) likeReciter(id, (LIKE.minute * unsaved) / 60); unsaved = 0; } };
+const saveHeard = () => { if (unsaved >= 1) { useLibrary.getState().heard(unsaved); const id = get().reciter; if (id) likeReciter(id, (LIKE.minute * unsaved) / 60); const n = get().surah, sec = unsaved; if (id && n && useSettings.getState().learn) useListening.setState((s) => ({ log: hear(s.log ?? [], id, n, sec) })); unsaved = 0; } };
 const lengthOf = (c: Clip, fallback: number) => (c.from !== undefined ? c.to! - c.from : fallback * 1000);
 
 function follow(index: number) {
-  const c = get().clips[index]; if (!c) return; const before = get(); const newSurah = c.surah !== before.surah;
+  const c = get().clips[index]; if (!c) return; const before = get(); if (c.surah !== before.surah || c.reciter !== before.reciter) saveHeard(); const newSurah = c.surah !== before.surah;
   put({ index, ayah: c.ayah, surah: c.surah, reciter: c.reciter, words: null, time: 0, duration: c.from !== undefined ? (c.to! - c.from) / 1000 : before.duration });
   list?.describe(metadata()); saveHeard();
   if (c.ayah !== null) { const ayah = c.ayah; useListening.setState((s) => ({ recent: [{ reciter: c.reciter, surah: c.surah, ayah, at: Date.now() }, ...s.recent.filter((r) => r.surah !== c.surah)].slice(0, 20) })); }
@@ -173,6 +175,8 @@ export const seek = (seconds: number) => { const c = get().clips[get().index]; e
 export const jumpTo = (ayah: number) => { const s = get(); const n = s.clips.findIndex((t) => t.ayah === ayah); if (list && n >= 0) goTo(n, true); else void play(ayah, { reciter: s.reciter }); };
 export const setRate = (rate: number) => { useSettings.getState().set({ rate }); if (list) list.playbackRate = rate; };
 export const setGap = (n: number) => { useSettings.getState().set({ gap: n }); if (n > 0 && list) list.loop = 'none'; if (n === 0 && get().turn) skipTurn(); };
+/** Plays someone the listener picked, and remembers him as their reciter from now on. */
+export function playFrom(reciter: string, ayah: number) { if (useSettings.getState().reciter !== reciter) useSettings.getState().set({ reciter }); likeReciter(reciter, LIKE.played); return play(ayah, { reciter }); }
 /** Makes this the voice used everywhere. Nothing starts playing that was not already. */
 export const pickVoice = (id: string) => { likeReciter(id, LIKE.chosen); if (get().playing) changeReciter(id); else useSettings.getState().set({ reciter: id }); };
 export const changeReciter = (id: string) => { useSettings.getState().set({ reciter: id }); const { ayah, surah, range } = get(); const a = ayah ?? (surah ? SURAHS[surah - 1].first : null); if (a !== null && list) void play(a, range ? { reciter: id, ...range } : { reciter: id }); else put({ reciter: id }); };
