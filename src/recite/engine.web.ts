@@ -1,7 +1,7 @@
 import type { Tilawa, TilawaSession } from '@tilawa/core';
 import { indexOf } from '../data/quran';
 import { PREVIEW } from '../data/quranCom';
-import { relay, type ReciteEngine } from './types';
+import { POLICY, relay, type ReciteEngine } from './types';
 
 interface Web { createTilawa: (o: object) => Promise<Tilawa & { listen: (s: TilawaSession, o: object) => Promise<{ stop: () => Promise<unknown> }> }>; prepareMicrophone: () => { stream: Promise<MediaStream>; release: () => void } }
 /** The checker is its own file, fetched only when someone opens the recite screen. */
@@ -22,7 +22,7 @@ export const reciteEngine: ReciteEngine = {
     try {
       const m = await fetchCode(); mic ??= m.prepareMicrophone(); await mic.stream.catch((e: Error) => { throw Object.assign(new Error(e.message), { reason: /NotAllowed|Security|Permission/.test(e.name) ? 'denied' : 'unavailable' }); });
       const t = await (ready ??= m.createTilawa({ telemetry: false, onProgress: (p: { stage: string; fraction: number }) => { if (p.stage === 'model') onProgress(p.fraction); } }).catch((e) => { ready = null; throw e; }));
-      const session = t.startMemorization({ surah, fromAyah: from, toAyah: to }, { confirm: { after: 'next-word' }, pronunciation }); relay(session, indexOf, onEvent);
+      const session = t.startMemorization({ surah, fromAyah: from, toAyah: to }, { ...POLICY, pronunciation }); relay(session, indexOf, onEvent);
       const live = await t.listen(session, { prepared: mic, onLevel: (db: number) => onLevel(Math.max(0, Math.min(1, (db + 58) / 42))) });
       return { stop: async () => { await live.stop(); session.dispose(); } };
     } catch (e) { mic?.release(); throw new Error(plain(e)); }

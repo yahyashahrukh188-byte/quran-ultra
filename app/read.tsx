@@ -13,11 +13,11 @@ import { AyahSheet } from '../src/reader/AyahSheet';
 import { MushafPage } from '../src/reader/MushafPage';
 import { ReadingSheet } from '../src/reader/ReadingSheet';
 import { Pager, justSwiped } from '../src/reader/Pager';
+import { SurahBar } from '../src/reader/SurahBar';
 import { SurahPicker } from '../src/reader/SurahPicker';
 import { StudyList, SurahPreview, type StudyHandle } from '../src/reader/StudyList';
 import { useLibrary } from '../src/state/library';
 import { useSettings } from '../src/state/settings';
-import { GildedEdge } from '../src/ui/GildedEdge';
 import { Icon } from '../src/ui/Icon';
 import { Glass, IconButton, T, Tap, pane } from '../src/ui/kit';
 import { ListenSheet } from '../src/audio/ListenSheet';
@@ -33,7 +33,7 @@ export default function Read() {
   const q = useLocalSearchParams<{ ayah?: string; key?: string }>(); const router = useRouter();
   const target = q.key ? indexOfKey(q.key) ?? 0 : Math.max(0, Math.min(6235, Number(q.ayah ?? useLibrary.getState().lastRead?.ayah ?? 0) || 0));
   const th = useTheme(); const ins = useSafeAreaInsets(); const { width, height } = useWindowDimensions();
-  const mode = useSettings((s) => s.readerMode); const tajweed = useSettings((s) => s.tajweed); const read = useLibrary((s) => s.readPages);
+  const mode = useSettings((s) => s.readerMode); const tajweed = useSettings((s) => s.tajweed); 
   const [ayah, setAyah] = useState(target); const [page, setPage] = useState(pageOf(target)); const [chrome, setChrome] = useState(true); const [picked, setPicked] = useState<number | null>(q.ayah || q.key ? target : null); const [sheet, setSheet] = useState<number | null>(null); const [prefs, setPrefs] = useState(false); const [sound, setSound] = useState(false); const rate = useSettings((s) => s.rate); const gapOn = useSettings((s) => s.gap > 0);
   const pAyah = usePlayer((s) => s.ayah); const words = usePlayer((s) => s.words); const playing = usePlayer((s) => s.playing); const active = usePlayer((s) => s.surah !== null); const error = usePlayer((s) => s.error);
   const [start, setStart] = useState(target); const [jump, setJump] = useState(0); const [picker, setPicker] = useState(false); const swiped = useSettings((s) => s.swiped); const surahRef = useRef(0); const starts = useRef<Record<number, number>>({}); starts.current[surahOf(start).n] = start; const study = useRef<StudyHandle>(null); const dwell = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -62,11 +62,13 @@ export default function Read() {
   const flip = useCallback(() => { if (!justSwiped()) setChrome((c) => !c); }, []); const loose = useCallback(() => setFollow(false), []);
   const hold = useCallback((a: number) => { if (justSwiped()) return; setPicked(a); setSheet(a); }, []);
   const s = surahOf(ayah); surahRef.current = s.n; const flow = mode === 'flow'; const seenAyah = useCallback((i: number) => { if (surahOf(i).n !== surahRef.current) return; setAyah(i); setPage(pageOf(i)); }, []); const TOP = ins.top + 52; const bodyH = height - ins.top - ins.bottom;
+  // The bar covers the surah on the screen. Moving along it moves the page, and the recitation with it when it is this surah.
+  const [held, setHeld] = useState<number | null>(null); const pSurah = usePlayer((x) => x.surah); const here = active && pSurah === s.n; const seek = useCallback((n: number) => { const i = SURAHS[surahRef.current - 1].first + n - 1; const p = usePlayer.getState(); if (p.surah === surahRef.current) { setFollow(true); jumpTo(i); } goAyah(i, false); if (useSettings.getState().readerMode === 'mushaf') setPage(pageOf(i)); }, [goAyah]);
   const behind = useSettings((x) => x.sceneInReader);
   return (
     <View style={{ flex: 1, backgroundColor: th.bg }}>{behind ? <Atmosphere scene="night" veil={mode === 'mushaf' ? 0.8 : 0.62} density={0} /> : null}
       {mode === 'mushaf' ? (
-        <View style={{ flex: 1, marginTop: ins.top }}><Pager key="pages" index={spread ? (page - 1) >> 1 : page - 1} count={spread ? PAGE_COUNT / 2 : PAGE_COUNT} width={width} onIndex={toView} onDrag={loose} render={(k) => <View style={{ flexDirection: 'row-reverse' }}>{(spread ? [k * 2 + 1, k * 2 + 2] : [k + 1]).map((item) =>
+        <View style={{ flex: 1, marginTop: ins.top }}><Pager key="pages" near={1} index={spread ? (page - 1) >> 1 : page - 1} count={spread ? PAGE_COUNT / 2 : PAGE_COUNT} width={width} onIndex={toView} onDrag={loose} render={(k) => <View style={{ flexDirection: 'row-reverse' }}>{(spread ? [k * 2 + 1, k * 2 + 2] : [k + 1]).map((item) =>
           <MushafPage key={item} page={item} width={pw} height={bodyH} inset={INSET} labels={!chrome} activeAyah={pAyah !== null && active && pageOf(pAyah) <= item + 1 && pageOf(pAyah) >= item - 1 ? pAyah : null} activeWords={words} picked={picked} tajweed={tajweed} onTap={tap} onHold={hold} />)}</View>} /></View>
       ) : <Pager key="surahs" index={s.n - 1} count={114} width={width} onIndex={toSurah} onDrag={loose} render={(k, live) => <SurahPage n={k + 1} live={live} start={starts.current[k + 1] ?? SURAHS[k].first} flow={flow} top={TOP}>{(onReady) => <StudyList key={`${flow}-${jump}`} ref={k + 1 === s.n ? study : undefined} flow={flow} onReady={onReady} start={starts.current[k + 1] ?? SURAHS[k].first} top={TOP} bottom={ins.bottom + 110} onVisible={seenAyah} onOpen={hold} onToggle={flip} picked={picked} goTo={goAyah} onDrag={loose} />}</SurahPage>} />}
 
@@ -80,10 +82,10 @@ export default function Read() {
       {active && !turn && !follow && playing ? <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOutDown.duration(140)} pointerEvents="box-none" style={{ position: 'absolute', bottom: Math.max(ins.bottom, 10) + 84, left: 0, right: 0, alignItems: 'center' }}>{<Glass radius={22}><Tap onPress={rejoin} accessibilityLabel="Follow the reciter" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, height: 44 }}><Icon name="listen" size={17} color={th.gold} /><T v="label">Follow the reciter</T></Tap></Glass>}</Animated.View> : null}
       <Animated.View pointerEvents={chrome || turn ? 'box-none' : 'none'} style={[{ position: 'absolute', bottom: Math.max(ins.bottom, 10), left: 12, right: 12 }, turn ? { opacity: 1 } : botStyle]}>
         <Glass radius={22} style={{ maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
-          {turn ? <View style={{ height: 62 }}><YourTurn bare /></View> : <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: active ? 4 : 16, height: 62, gap: 4 }}>
+          {turn ? <View style={{ height: 62 }}><YourTurn bare /></View> : <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: active ? 4 : 16, height: 66, gap: 6 }}>
             <IconButton name={playing && !turn ? 'pause' : 'play'} label={playing ? 'Pause recitation' : `Play from ayah ${refOf(ayah).ayah}`} color={th.gold} onPress={() => { if (active) { if (!playing) rejoin(); toggle(); } else { setFollow(true); void play(ayah); } }} />
-            <View style={{ flex: 1, justifyContent: 'center' }}><GildedEdge read={read} page={page} onPage={(p) => { setFollow(false); if (mode === 'mushaf') { goPage(p); setAyah(firstAyahOfPage(p)); } else goAyah(firstAyahOfPage(p)); }} height={active ? 18 : 24} />
-              {active ? <T v="meta" tone={error ? 'error' : 'soft'} numberOfLines={1} style={{ marginTop: 5 }} onPress={() => router.push('/player')}>{error ?? <>{pAyah !== null ? `${refOf(pAyah).surah}:${refOf(pAyah).ayah}, ` : ''}{reciterById(usePlayer.getState().reciter).name}</>}</T> : null}</View>
+            <View style={{ flex: 1, justifyContent: 'center' }}><SurahBar surah={s.n} ayah={here && pAyah !== null ? refOf(pAyah).ayah : refOf(ayah).ayah} through={here ? Math.min(1, frac) : 0} onHold={setHeld} onSeek={seek} />
+              <T v="meta" tone={error ? 'error' : 'soft'} numberOfLines={1} style={{ marginTop: -3, marginBottom: 2 }} onPress={active ? () => router.push('/player') : undefined}>{held !== null ? <T v="meta" tone="gold">Go to ayah {held} of {s.count}</T> : error ?? <>{here && pAyah !== null ? `Ayah ${refOf(pAyah).ayah} of ${s.count}` : `Ayah ${refOf(ayah).ayah} of ${s.count}`}{active ? `, ${here ? '' : `playing ${SURAHS[pSurah! - 1].name}, `}${reciterById(usePlayer.getState().reciter).name}` : ''}</>}</T></View>
             {active ? <><Tap onPress={() => setSound(true)} accessibilityLabel={`Speed ${rate} times. Change speed and pauses`} style={{ minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><T v="label" tone={rate !== 1 || gapOn ? 'gold' : 'ink'}>{rate}×</T></Tap><IconButton name="close" size={17} label="Stop listening" color={th.soft} onPress={stop} /></> : <IconButton name="listen" size={20} label="Reciter, speed and pauses" color={th.soft} onPress={() => setSound(true)} style={{ marginRight: -12 }} />}
           </View>}
         </Glass>

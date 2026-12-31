@@ -2,7 +2,7 @@ import type { Tilawa } from '@tilawa/core';
 import { createTilawa } from '@tilawa/core/react-native';
 import { MicrophoneError, createFileStorage, listen, type Listening } from 'react-native-tilawa';
 import { indexOf } from '../data/quran';
-import { relay, type ReciteEngine } from './types';
+import { POLICY, relay, type ReciteEngine } from './types';
 
 let ready: Promise<Tilawa> | null = null;
 function engine(onProgress: (f: number) => void): Promise<Tilawa> {
@@ -14,7 +14,7 @@ export const reciteEngine: ReciteEngine = {
   available: true,
   async start({ surah, from, to, pronunciation, onEvent, onProgress, onLevel }) {
     const t = await engine(onProgress);
-    const session = t.startMemorization({ surah, fromAyah: from, toAyah: to }, { confirm: { after: 'next-word' }, pronunciation });
+    const session = t.startMemorization({ surah, fromAyah: from, toAyah: to }, { ...POLICY, pronunciation });
     relay(session, indexOf, onEvent);
     let mic: Listening; try { mic = await listen(session, { onLevel: (db) => onLevel(Math.max(0, Math.min(1, (db + 58) / 42))) }); } catch (e) { session.dispose(); if (e instanceof MicrophoneError && e.reason === 'denied') throw new Error('The microphone is off for Quran Ultra. Turn it on in your phone settings to recite.'); throw e; }
     return { stop: async () => { await mic.stop(); session.dispose(); } };

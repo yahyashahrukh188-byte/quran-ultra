@@ -28,12 +28,16 @@ export function startAccount() {
   // The library holds a lock while it reports a change, so our own requests wait until it has finished.
   db().auth.onAuthStateChange((event, s) => { if (event === 'TOKEN_REFRESHED') return; if (event === 'PASSWORD_RECOVERY') useAccount.setState({ recovering: true }); setTimeout(() => void load(s?.user ?? null).catch(() => useAccount.setState({ ready: true })), 0); });
 }
+/** Where the link in an email should lead back to. */
+const home = () => (typeof location !== 'undefined' && location.origin ? `${location.origin}${process.env.EXPO_BASE_URL ?? ''}/index.html` : undefined);
 /** Returns true when an email has to be confirmed before signing in. */
 export async function signUp(name: string, email: string, password: string): Promise<boolean> {
-  const { data, error } = await db().auth.signUp({ email: email.trim(), password, options: { data: { name: name.trim().slice(0, 30) } } }); if (error) throw new Error(plain(error)); return !data.session;
+  const { data, error } = await db().auth.signUp({ email: email.trim(), password, options: { data: { name: name.trim().slice(0, 30) }, emailRedirectTo: home() } }); if (error) throw new Error(plain(error));
+  // The server hides that an email is taken, and sends nothing. An account without identities is how it says so.
+  if (data.user && !data.user.identities?.length) throw new Error('There is already an account with that email. Sign in instead, with the password you chose the first time.'); return !data.session;
 }
 export async function signIn(email: string, password: string) { const { error } = await db().auth.signInWithPassword({ email: email.trim(), password }); if (error) throw new Error(plain(error)); }
-export async function forgot(email: string) { const { error } = await db().auth.resetPasswordForEmail(email.trim()); if (error) throw new Error(plain(error)); }
+export async function forgot(email: string) { const { error } = await db().auth.resetPasswordForEmail(email.trim(), { redirectTo: home() }); if (error) throw new Error(plain(error)); }
 export async function newPassword(password: string) { const { error } = await db().auth.updateUser({ password }); if (error) throw new Error(plain(error)); useAccount.setState({ recovering: false }); }
 export async function signOut() { await db().auth.signOut({ scope: 'local' }); useAccount.setState({ me: null }); }
 export async function rename(name: string) { const me = useAccount.getState().me; if (!me) return; const n = name.trim().slice(0, 30); if (!n) return; const { error } = await db().from('profiles').update({ name: n }).eq('id', me.id); if (error) throw new Error(plain(error)); useAccount.setState({ me: { ...me, name: n } }); }

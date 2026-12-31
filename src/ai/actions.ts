@@ -13,7 +13,7 @@ import { useSettings, type Settings, type ThemeId } from '../state/settings';
 export interface Done { text: string; failed?: boolean; /** Set when something was remembered, so it can be forgotten from the same line. */ memory?: string; undo?: Partial<Settings> }
 type In = Record<string, unknown>;
 const THEMES: Record<string, ThemeId> = { midnight: 'midnight', dark: 'midnight', obsidian: 'obsidian', ivory: 'ivory', light: 'ivory', classic: 'classic', paper: 'classic' };
-const NAMES: Record<ThemeId, string> = { midnight: 'the dark theme', obsidian: 'the dim theme', ivory: 'the light theme', classic: 'the paper theme' };
+const NAMES: Record<ThemeId, string> = { midnight: 'Midnight, the dark theme', obsidian: 'Obsidian, the softer dark theme', ivory: 'Ivory, the light theme', classic: 'Classic, the paper theme' };
 const SCREENS: Record<string, string> = { today: '/', home: '/', quran: '/quran', listen: '/listen', reciters: '/reciters', memorise: '/hifz', study: '/study', search: '/search', bookmarks: '/saved', prayer: '/worship', qibla: '/worship', settings: '/settings', translations: '/translations', downloads: '/downloads', roots: '/roots', recite: '/recite', player: '/player', groups: '/groups', progress: '/insights', finish_plan: '/khatm' };
 
 export const ACTION_TOOLS = [

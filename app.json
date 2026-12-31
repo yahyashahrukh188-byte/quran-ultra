@@ -6,7 +6,7 @@
     "version": "1.0.0",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#F4F7F6",
+    "backgroundColor": "#050506",
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "app.quranultra",
@@ -19,7 +19,7 @@
       "package": "app.quranultra",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
-        "backgroundColor": "#0F8D69"
+        "backgroundColor": "#050506"
       }
     },
     "web": {
@@ -40,7 +40,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F4F7F6",
+          "backgroundColor": "#050506",
           "image": "./assets/blank.png",
           "imageWidth": 1
         }

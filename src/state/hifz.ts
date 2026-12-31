@@ -6,7 +6,7 @@ import { divide, newPortion, review, type Grade, type Portion } from '../hifz/sc
 import { wordCount } from '../data/quran';
 
 export interface Plan { id: string; name: string; from: number; to: number; pace: number; queue: [number, number][]; started: string }
-export interface Take { id: string; at: number; from: number; to: number; slips: { ayah: number; word: number; kind: string }[]; words: number }
+export interface Take { id: string; at: number; from: number; to: number; slips: { ayah: number; word: number; kind: string; words?: number }[]; words: number }
 interface State { portions: Portion[]; plans: Plan[]; takes: Take[]; perDay: Record<string, number> }
 interface Actions {
   addPlan: (name: string, from: number, to: number, pace: number) => void; removePlan: (id: string) => void;

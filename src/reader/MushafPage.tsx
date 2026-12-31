@@ -27,7 +27,7 @@ const Line = memo(function Line({ line, width, size, height, activeAyah, activeW
             <Pressable onPress={() => onTap(w.ayah)} onLongPress={() => onHold(w.ayah)} delayLongPress={280} hitSlop={{ left: 3, right: 3 }} accessible={w.word === 0} accessibilityLabel={w.word === 0 ? `${SURAHS[surahOf(w.ayah).n - 1].name}, ayah ${w.ayah - surahOf(w.ayah).first + 1}` : undefined} accessibilityHint="Hold for options"
               style={[{ height: height * 0.86, flexDirection: 'row-reverse', alignItems: 'center', gap: fs * 0.16 }, on && { backgroundColor: th.greenWash }, on && (w.word === 0 || i === 0) && { borderTopRightRadius: r, borderBottomRightRadius: r }, on && (!!w.end || i === n - 1) && { borderTopLeftRadius: r, borderBottomLeftRadius: r }]}>
               <Text allowFontScaling={false} style={[base, { fontSize: fs, color: word ? (th.dark ? th.goldBright : th.gold) : th.quran }]}>{tajweed && !word ? <TajweedWord text={w.text} at={at} spans={tajweedSpans(w.ayah)} /> : w.text}</Text>
-              {w.end ? <Text allowFontScaling={false} style={[base, { fontSize: fs, color: th.brass }]}>{ayahMark(w.end)}</Text> : null}
+              {w.end ? <Text allowFontScaling={false} style={[base, { fontSize: fs, color: th.gold }]}>{ayahMark(w.end)}</Text> : null}
             </Pressable>
           </Fragment>);
       })}
