@@ -39,7 +39,7 @@ export function Home({ look }: { look: Look }) {
   const rows: Block[][] = []; for (const b of shown) { const l = rows[rows.length - 1]; if (b.half && l?.length === 1 && l[0].half) l.push(b); else rows.push([b]); }
   return (
     <View style={{ flex: 1, backgroundColor: th.bg }}>
-      <Atmosphere light={[0.8, 0.05]} reach={0.6} density={look.dust === 'off' ? 0 : look.dust === 'quiet' ? 0.3 : 0.85} pattern={0} />
+      <Atmosphere scene="night" light={[0.8, 0.05]} reach={0.6} density={look.dust === 'off' ? 0 : look.dust === 'quiet' ? 0.3 : 0.85} pattern={0} />
       <Animated.ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad, paddingTop: ins.top + 8, paddingBottom: ins.bottom + TAB_SPACE + (playing ? 60 : 0) }}>
         <Decor kind={look.decor} top={ins.top} />
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}><View style={{ flex: 1 }}><T v="heading" style={{ fontSize: 17 }}>Quran Ultra</T></View><IconButton name="search" label="Search" onPress={() => router.push('/search')} /><IconButton name="settings" label="Settings" onPress={() => router.push('/settings')} style={{ marginRight: -10 }} /></View>

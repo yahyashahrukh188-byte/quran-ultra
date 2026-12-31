@@ -4,10 +4,11 @@ import { changeReciter, next, pause, play, previous, resume, setGap, setRate, sl
 import { indexOfKey, keyOf, matchSurahs, parseReference, refOf, surahOf } from '../data/quran';
 import { useHifz } from '../state/hifz';
 import { SAVED, useLibrary } from '../state/library';
+import { SCENES } from '../design/sceneList';
 import { useSettings, type Settings, type ThemeId } from '../state/settings';
 
 /** What a plain spoken request can do in the app. Everything here can be undone by the reader. */
-export interface Done { text: string; undo?: Partial<Settings> }
+export interface Done { text: string; failed?: boolean; undo?: Partial<Settings> }
 type In = Record<string, unknown>;
 const THEMES: Record<string, ThemeId> = { midnight: 'midnight', dark: 'midnight', obsidian: 'obsidian', ivory: 'ivory', light: 'ivory', classic: 'classic', paper: 'classic' };
 const NAMES: Record<ThemeId, string> = { midnight: 'Midnight, the dark theme', obsidian: 'Obsidian, the softer dark theme', ivory: 'Ivory, the light theme', classic: 'Classic, the paper theme' };
@@ -16,7 +17,7 @@ const SCREENS: Record<string, string> = { today: '/', home: '/', quran: '/quran'
 export const ACTION_TOOLS = [
   { name: 'change_settings', description: 'Change how the app looks or behaves. Only when the reader asks for it. Give only what should change.', input_schema: { type: 'object', properties: {
     theme: { type: 'string', enum: ['midnight', 'obsidian', 'ivory', 'classic'], description: 'midnight = dark mode, obsidian = softer dark, ivory = light mode, classic = warm paper' }, reading_view: { type: 'string', enum: ['flow', 'mushaf', 'study'], description: 'flow = Quran text alone, large and calm, mushaf = printed page, study = ayah by ayah with translation' },
-    arabic_size: { type: 'integer', minimum: 20, maximum: 48 }, translation_size: { type: 'integer', minimum: 13, maximum: 26 }, show_translation: { type: 'boolean' }, word_by_word: { type: 'boolean' }, tajweed_colours: { type: 'boolean' }, gold_dust: { type: 'string', enum: ['off', 'quiet', 'full'] }, opening_animation: { type: 'boolean' },
+    arabic_size: { type: 'integer', minimum: 20, maximum: 48 }, translation_size: { type: 'integer', minimum: 13, maximum: 26 }, show_translation: { type: 'boolean' }, word_by_word: { type: 'boolean' }, tajweed_colours: { type: 'boolean' }, gold_dust: { type: 'string', enum: ['off', 'quiet', 'full'] }, background: { type: 'string', enum: ['auto', 'night', 'desert', 'aurora', 'water', 'marble', 'arches', 'light'], description: 'The picture behind the app. night = mosque under the stars, aurora = emerald sky, auto = a different one on each tab, light = plain soft light' }, nature_sound_volume: { type: 'number', minimum: 0, maximum: 1 }, opening_animation: { type: 'boolean' },
     speed: { type: 'number', minimum: 0.5, maximum: 2 }, repeat_after_reciter: { type: 'number', minimum: 0, maximum: 3, description: 'Pause after each ayah, as a multiple of its length. 0 = off, 1.2 = usual' }, reciter: { type: 'string', description: 'Name of a reciter' }, daily_pages: { type: 'integer', minimum: 1, maximum: 40 }, daily_minutes: { type: 'integer', minimum: 5, maximum: 240 }, name: { type: 'string', description: 'What the app calls the reader' } } } },
   { name: 'open_screen', description: 'Open a screen, or the reader at an ayah, surah, page or juz.', input_schema: { type: 'object', properties: { screen: { type: 'string', enum: Object.keys(SCREENS) }, place: { type: 'string', description: 'Such as 2:255, page 50, juz 30 or Al-Kahf' } } } },
   { name: 'play_recitation', description: 'Play a surah or passage aloud.', input_schema: { type: 'object', properties: { place: { type: 'string', description: 'Where to begin, such as 36:1 or Yasin' }, to: { type: 'string', description: 'Last ayah of a passage, such as 36:12' }, reciter: { type: 'string' }, each_ayah: { type: 'integer', minimum: 1, maximum: 20 }, whole_passage: { type: 'integer', minimum: 0, maximum: 20, description: '0 loops' } }, required: ['place'] } },
@@ -27,7 +28,15 @@ export const ACTION_TOOLS = [
 export const isAction = (n: string) => ACTION_TOOLS.some((t) => t.name === n);
 const place = (t: unknown): number | null => { const s = String(t ?? '').trim(); if (!s) return null; const r = parseReference(s); if (r) return r.ayah; const m = matchSurahs(s.replace(/\b(surah|surat|sura)\b/gi, ''))[0]; return m ? m.first : null; };
 const label = (i: number) => (i === surahOf(i).first ? surahOf(i).name : `${surahOf(i).name} ${keyOf(i)}`);
-async function voice(q: unknown) { if (!q) return null; await loadCatalogue().catch(() => {}); return searchReciters(String(q))[0] ?? null; }
+const parts = (t: string) => (t.normalize('NFKD').replace(/[\u0300-\u036f'’‘ʿʾ]/g, '').toLowerCase().match(/[a-z]{3,}/g) ?? []).filter((x) => !['ibn', 'bin', 'ash', 'abd', 'abdul', 'abdur', 'sheikh', 'shaykh', 'qari', 'imam', 'mufti'].includes(x));
+/** One letter added, dropped or changed: Sudays for Sudais, Husari for Husary. */
+const nearly = (a: string, b: string) => { if (a === b) return true; if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false; let i = 0; while (a[i] === b[i] && i < a.length) i++; let j = 0; while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++; return Math.max(a.length, b.length) - i - j <= 1; };
+/** The reciter someone means, however the name is written. A rare name counts for more than a common one. */
+async function voice(q: unknown) {
+  if (!q) return null; await loadCatalogue().catch(() => {}); const plain = searchReciters(String(q))[0]; if (plain) return plain;
+  const want = parts(String(q)); const all = searchReciters('').map((r) => ({ r, has: parts(r.name) })); const worth = (w: string) => { const n = all.filter((x) => x.has.some((h) => nearly(h, w))).length; return n ? 1 / n : 0; }; const weight = new Map(want.map((w) => [w, worth(w)]));
+  let best: { r: (typeof all)[number]['r']; n: number } | null = null; for (const x of all) { const n = want.reduce((s, w) => s + (x.has.some((h) => nearly(h, w)) ? weight.get(w)! : 0), 0); if (n > (best?.n ?? 0.04)) best = { r: x.r, n }; } return best?.r ?? null;
+}
 
 export async function runAction(name: string, i: In): Promise<Done> {
   const s = useSettings.getState();
@@ -39,6 +48,7 @@ export async function runAction(name: string, i: In): Promise<Done> {
     const flag = (k: string, key: 'showTranslation' | 'wordByWord' | 'tajweed' | 'splash', t: string) => { if (typeof i[k] === 'boolean') { set[key] = i[k] as boolean; said.push(`${t} ${i[k] ? 'on' : 'off'}`); } }; flag('show_translation', 'showTranslation', 'translation'); flag('word_by_word', 'wordByWord', 'word by word'); flag('tajweed_colours', 'tajweed', 'tajweed colours'); flag('opening_animation', 'splash', 'gold opening');
     if (i.word_by_word === true) set.readerMode = 'study';
     if (i.gold_dust === 'off' || i.gold_dust === 'quiet' || i.gold_dust === 'full') { set.dust = i.gold_dust; said.push(`gold dust ${i.gold_dust}`); }
+    const bg = SCENES.find((x) => x.id === i.background); if (bg) { set.scene = bg.id; said.push(`the ${bg.name.toLowerCase()} background`); } if (i.nature_sound_volume !== undefined) { set.soundLevel = num(i.nature_sound_volume, 0, 1); said.push('nature sound volume'); }
     if (i.daily_pages !== undefined) { set.dailyPages = num(i.daily_pages, 1, 40); said.push(`${set.dailyPages} pages a day`); } if (i.daily_minutes !== undefined) { set.dailyMinutes = num(i.daily_minutes, 5, 240); said.push(`${set.dailyMinutes} minutes of listening a day`); }
     if (typeof i.name === 'string') { set.name = i.name.trim().slice(0, 30); }
     const undo = Object.fromEntries(Object.keys(set).map((k) => [k, s[k as keyof Settings]])) as Partial<Settings>; if (Object.keys(set).length) s.set(set);
@@ -67,6 +77,7 @@ export function understand(raw: string): { name: string; input: In } | null {
   const t = raw.trim().replace(/[.!?؟]+$/, '').replace(/^(please|can you|could you|hey|ok|okay|pls|plz|i want you to|i want to|يا|من فضلك)\s+/gi, '').replace(/^(please|can you|could you)\s+/i, ''); const l = t.toLowerCase(); const S = (input: In) => ({ name: 'change_settings', input });
   if (l.length > 90 || /^(what|why|who|how|when|where|which|explain|tell|is|are|does|do|did|ما|من|لماذا|كيف|هل)\b/.test(l)) return null; let m: RegExpMatchArray | null; const s = useSettings.getState();
   const verb = /\b(make|turn|switch|change|set|put|use|go|enable|mode|theme|want)\b/.test(l);
+  if (/\b(background|wallpaper|backdrop)\b/.test(l)) { const w = SCENES.find((x) => l.includes(x.id) || l.includes(x.name.toLowerCase())) ?? SCENES.find((x) => (x.id === 'night' && /mosque|star|moon/.test(l)) || (x.id === 'aurora' && /green|emerald|sky/.test(l)) || (x.id === 'desert' && /sand|dune/.test(l)) || (x.id === 'water' && /sea|ocean|wave/.test(l)) || (x.id === 'light' && /plain|none|off|remove/.test(l))); if (w) return S({ background: w.id }); const at = SCENES.findIndex((x) => x.id === s.scene); return S({ background: SCENES[(at + 1) % SCENES.length].id }); }
   if (/الوضع (الفاتح|النهاري)/.test(t) || (/\b(light|white|bright|ivory|day)( ?mode| theme)?\b/.test(l) && (verb || l.split(' ').length <= 2))) return S({ theme: 'ivory' });
   if (/الوضع (الداكن|المظلم|الليلي)/.test(t) || (/\b(dark|black|night|midnight)( ?mode| theme)?\b/.test(l) && (verb || l.split(' ').length <= 2))) return S({ theme: 'midnight' });
   if (/\bobsidian|gr[ae]y\b/.test(l) && verb) return S({ theme: 'obsidian' }); if (/\b(paper|classic|sepia|cream)\b/.test(l) && (verb || l.split(' ').length <= 2)) return S({ theme: 'classic' });

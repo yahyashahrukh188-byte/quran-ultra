@@ -9,7 +9,7 @@ import { readTimings, toReciter } from '../src/audio/catalogue';
 import { addDays, divide, newPortion, review } from '../src/hifz/schedule';
 import { hijri, nextPrayer, qibla, timesFor } from '../src/worship/prayer';
 import { verify, isQuran } from '../src/ai/verify';
-import { StreamText, gather, pointed } from '../src/ai/companion';
+import { StreamText, gather, known, pointed, tidy } from '../src/ai/companion';
 vi.mock('../src/account/session', () => ({ token: async () => null }));
 vi.mock('expo/fetch', () => ({ fetch: vi.fn() }));
 const keys = (h: { ayah: number }[]) => h.map((x) => keyOf(x.ayah));
@@ -78,3 +78,11 @@ data: [DONE]
   it('knows which ayahs a question points at', () => { const k = (q: string) => pointed(q).map(keyOf); expect(k('What does Ayat al-Kursi teach?')).toEqual(['2:255']); expect(k('explain 94:5-6')).toEqual(['94:5', '94:6']); expect(k('what is surah al-ikhlas about')).toEqual(['112:1', '112:2', '112:3', '112:4']); expect(k('surah yusuf 87')).toEqual(['12:87']); expect(k('how to be patient')).toEqual([]); });
   it('gathers real sources before asking', async () => { const src: unknown[] = []; const g = await gather('kindness to parents', undefined, (s) => src.push(s)); expect(g.context).toContain('17:23 ('); expect(g.context.length).toBeLessThan(14000); expect(src.length).toBeGreaterThan(0); });
 });
+
+describe('answers that act', () => {
+  it('knows where the stories are', () => { expect(keysOf(known('tel me the story of musa and the sea'))).toContain('26:63'); expect(keysOf(known('I feel anxious'))[0]).toBe('13:28'); expect(known('what is tajweed')).toEqual([]); });
+  it('gathers a request that arrives in pieces, and drops a broken one', () => { const p = new StreamText(() => {}); const d = (x: object) => p.push(`data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [x] } }] })}\n`); d({ index: 0, function: { name: 'look_up', arguments: '{"ayahs":' } }); d({ index: 0, function: { arguments: '["28:7"]}' } }); d({ index: 1, function: { name: 'open_screen', arguments: '{"scr' } }); expect(p.calls).toEqual([{ name: 'look_up', input: { ayahs: ['28:7'] } }]); });
+  it('takes the follow-up questions off the end', () => { expect(tidy('<think>hm</think>Hello.\n[[2:255]]\n>> What is the Throne? | "Who is al-Hayy?"')).toEqual({ text: 'Hello.\n[[2:255]]', next: ['What is the Throne?', 'Who is al-Hayy?'] }); expect(tidy('Salam')).toEqual({ text: 'Salam', next: [] }); });
+});
+
+function keysOf(a: number[]) { return a.map((x) => keyOf(x)); }

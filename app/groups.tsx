@@ -16,7 +16,7 @@ export default function Groups() {
   const router = useRouter(); const me = useAccount((s) => s.me); const ready = useAccount((s) => s.ready); const [list, setList] = useState<Group[] | null>(null); const [error, setError] = useState(''); const [sheet, setSheet] = useState<'new' | 'join' | null>(null);
   const load = useCallback(() => { if (!me) return; setError(''); myGroups().then(setList).catch((e: Error) => setError(e.message)); }, [me]); useFocusEffect(load);
   return (
-    <View style={{ flex: 1 }}><Page back title="Groups" refSpace={50} atmosphere={<Atmosphere height={380} light={[0.8, 0.1]} density={0.5} pattern={0.7} />}>
+    <View style={{ flex: 1 }}><Page back title="Groups" refSpace={50} atmosphere={<Atmosphere scene="desert" height={380} light={[0.8, 0.1]} density={0.5} pattern={0.7} />}>
       <View style={{ paddingTop: 14, paddingBottom: 22 }}><T v="display">Memorise together</T><T tone="soft" style={{ marginTop: 8 }}>A private circle for family, friends or a class. Choose a passage, see how everyone is getting on, and encourage each other.</T></View>
       {accountsOn ? null : <NotYet />}
       {me ? <>{error ? <View style={{ gap: 10 }}><T tone="error">{error}</T><TextLink title="Try again" onPress={load} /></View> : !list ? <ActivityIndicator /> : list.length ? list.map((g, i) => <Row key={g.id} title={g.name} sub={spanName(g.from, g.to)} onPress={() => router.push(`/group/${g.id}`)} last={i === list.length - 1} />) : <T tone="soft">You are not in a group yet.</T>}

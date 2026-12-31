@@ -15,7 +15,7 @@ export default function Welcome() {
   const go = (to: string) => { useSettings.getState().set({ welcomed: true, name: name.trim().slice(0, 30) }); router.replace('/'); if (to !== '/') setTimeout(() => router.push(to), 30); };
   const come = (n: number) => (reduced ? undefined : FadeInDown.delay(120 + n * 90).duration(520)); const size = Math.min(width * 0.56, height * 0.27, 260);
   return (
-    <View style={{ flex: 1, backgroundColor: th.bg }}><View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}><Atmosphere height={height} light={[0.5, 0.22]} reach={0.7} density={0.9} pattern={0.5} /></View>
+    <View style={{ flex: 1, backgroundColor: th.bg }}><View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}><Atmosphere scene="night" height={height} light={[0.5, 0.22]} reach={0.7} density={0.9} pattern={0.5} /></View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}><ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', paddingHorizontal: 28, paddingTop: ins.top + height * 0.05, paddingBottom: ins.bottom + 22, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
         <View style={{ alignItems: 'center' }}>
           <Animated.View entering={reduced ? undefined : FadeIn.duration(900)}><Rosette size={size} /></Animated.View>

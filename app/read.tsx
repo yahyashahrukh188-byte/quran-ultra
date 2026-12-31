@@ -7,6 +7,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { jumpTo, play, stop, toggle, usePlayer } from '../src/audio/player';
 import { findReciter as reciterById } from '../src/audio/catalogue';
 import { PAGE_COUNT, SURAHS, firstAyahOfPage, indexOfKey, juzOf, pageOf, refOf, surahOf, wordCount } from '../src/data/quran';
+import { Atmosphere } from '../src/design/Atmosphere';
 import { useTheme } from '../src/design/theme';
 import { AyahSheet } from '../src/reader/AyahSheet';
 import { MushafPage } from '../src/reader/MushafPage';
@@ -61,8 +62,9 @@ export default function Read() {
   const flip = useCallback(() => { if (!justSwiped()) setChrome((c) => !c); }, []); const loose = useCallback(() => setFollow(false), []);
   const hold = useCallback((a: number) => { if (justSwiped()) return; setPicked(a); setSheet(a); }, []);
   const s = surahOf(ayah); surahRef.current = s.n; const flow = mode === 'flow'; const seenAyah = useCallback((i: number) => { if (surahOf(i).n !== surahRef.current) return; setAyah(i); setPage(pageOf(i)); }, []); const TOP = ins.top + 52; const bodyH = height - ins.top - ins.bottom;
+  const behind = useSettings((x) => x.sceneInReader);
   return (
-    <View style={{ flex: 1, backgroundColor: th.bg }}>
+    <View style={{ flex: 1, backgroundColor: th.bg }}>{behind ? <Atmosphere scene="night" veil={mode === 'mushaf' ? 0.8 : 0.62} density={0} /> : null}
       {mode === 'mushaf' ? (
         <View style={{ flex: 1, marginTop: ins.top }}><Pager key="pages" index={spread ? (page - 1) >> 1 : page - 1} count={spread ? PAGE_COUNT / 2 : PAGE_COUNT} width={width} onIndex={toView} onDrag={loose} render={(k) => <View style={{ flexDirection: 'row-reverse' }}>{(spread ? [k * 2 + 1, k * 2 + 2] : [k + 1]).map((item) =>
           <MushafPage key={item} page={item} width={pw} height={bodyH} inset={INSET} labels={!chrome} activeAyah={pAyah !== null && active && pageOf(pAyah) <= item + 1 && pageOf(pAyah) >= item - 1 ? pAyah : null} activeWords={words} picked={picked} tajweed={tajweed} onTap={tap} onHold={hold} />)}</View>} /></View>

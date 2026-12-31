@@ -25,3 +25,7 @@ describe('requests understood without AI', () => {
   it('finds reciters however they are spelled', () => { expect(searchReciters('sudais')[0].id).toBe('sudais'); expect(searchReciters('Menshawi')[0].id).toMatch(/^minshawi/); expect(searchReciters('afasy')[0].id).toBe('alafasy'); expect(searchReciters('السديس')[0].id).toBe('sudais'); expect(searchReciters('qqqzz')).toEqual([]); });
   it('describes every action', () => { for (const t of ACTION_TOOLS) { expect(t.description.length).toBeGreaterThan(20); expect(t.input_schema.type).toBe('object'); } });
 });
+describe('the companion', () => {
+  it('knows a reciter however the name is written', async () => { for (const [q, id] of [['Abdul Rahman Ibn Abdul Aziz as-Sudais', 'Sudais'], ['sudays', 'Sudais'], ['Sheikh Mishari Al Afasy', 'Afasy'], ['husari', 'Husary']]) expect((await runAction('change_settings', { reciter: q })).text).toContain(id); await expect(runAction('change_settings', { reciter: 'Xqzt Wvb' })).rejects.toThrow(); });
+  it('changes the background, by name or to the next one', async () => { await run('change the background to the desert'); expect(useSettings.getState().scene).toBe('desert'); await run('mosque background please'); expect(useSettings.getState().scene).toBe('night'); await run('different background'); expect(useSettings.getState().scene).toBe('desert'); expect(useSettings.getState().theme).not.toBe(undefined); });
+});

@@ -3,10 +3,12 @@ import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useAccount } from '../src/account/session';
 import { findReciter as reciterById } from '../src/audio/catalogue';
+import { ScenePicker } from '../src/ui/ScenePicker';
 import { ThemePicker } from '../src/reader/ReadingSheet';
 import { useLibrary } from '../src/state/library';
 import { useSettings, type Dust } from '../src/state/settings';
-import { Button, Choice, Page, Row, Section, Stepper, T, Toggle } from '../src/ui/kit';
+import { Button, Choice, Page, Row, Section, Stepper, T, Toggle, pane } from '../src/ui/kit';
+import { useTheme } from '../src/design/theme';
 import { NameSheet } from '../src/ui/Greeting';
 import { Sheet } from '../src/ui/Sheet';
 import { allowAlerts, refreshAlerts } from '../src/worship/alerts';
@@ -20,12 +22,12 @@ const CREDITS: [string, string, string][] = [
   ['Recitation checking', 'Tilawa, on-device models and engine. MIT.', 'https://tilawa.dev'], ['Prayer times', 'Adhan by Batoul Apps. MIT.', 'https://github.com/batoulapps/adhan-js'], ['Typefaces', 'Marcellus, Newsreader and Hanken Grotesk. SIL Open Font License.', 'https://openfontlicense.org'],
 ];
 export default function Settings() {
-  const me = useAccount((x) => x.me); const s = useSettings(); const router = useRouter(); const [sheet, setSheet] = useState<'credits' | 'clear' | null>(null); const [note, setNote] = useState(''); const [naming, setNaming] = useState(false);
+  const me = useAccount((x) => x.me); const th = useTheme(); const s = useSettings(); const router = useRouter(); const [sheet, setSheet] = useState<'credits' | 'clear' | null>(null); const [note, setNote] = useState(''); const [naming, setNaming] = useState(false);
   const remind = async (t: string) => { if (t === 'off') { s.set({ reminder: null }); void refreshAlerts(); return; } if (!(await allowAlerts())) { setNote('Notifications are off for Quran Ultra. Turn them on in your phone settings.'); return; } setNote(''); s.set({ reminder: t }); void refreshAlerts(); };
   return (
     <View style={{ flex: 1 }}><Page back title="Settings" refSpace={50}>
-      <View style={{ marginTop: 6 }}><Row title={s.name || 'Your name'} sub={s.name ? 'How the app greets you' : 'Add it, and the app greets you by name'} onPress={() => setNaming(true)} /><Row title={me ? me.email : 'Account'} sub={me ? 'Signed in' : 'Sign in or create one, to join groups'} onPress={() => router.push('/account')} last /></View>
-      <Section title="Appearance" style={{ marginTop: 18 }}><ThemePicker /><View style={{ height: 22 }} /><T v="label" tone="soft" style={{ marginBottom: 10 }}>Gold dust</T><Choice<Dust> items={[{ key: 'full', label: 'Full' }, { key: 'quiet', label: 'Quiet' }, { key: 'off', label: 'Off' }]} value={s.dust} onChange={(dust) => s.set({ dust })} /><View style={{ height: 8 }} /><Row title="Opening in gold" sub="Shown when the app starts" right={<Toggle label="Opening in gold" on={s.splash} onChange={(splash) => s.set({ splash })} />} /><Row title="Touch feedback" right={<Toggle label="Touch feedback" on={s.haptics} onChange={(haptics) => s.set({ haptics })} />} last /></Section>
+      <View style={[pane(th), { marginTop: 10, paddingHorizontal: 16, paddingVertical: 3 }]}><Row title={s.name || 'Your name'} sub={s.name ? 'How the app greets you' : 'Add it, and the app greets you by name'} onPress={() => setNaming(true)} /><Row title={me ? me.email : 'Account'} sub={me ? 'Signed in' : 'Sign in or create one, to join groups'} onPress={() => router.push('/account')} last /></View>
+      <Section title="Appearance" style={{ marginTop: 18 }}><ThemePicker /><View style={{ height: 22 }} /><T v="label" tone="soft" style={{ marginBottom: 10 }}>Background</T><ScenePicker /><Row title="Background while reading" sub="Kept faint, so the Quran text stays clear" right={<Toggle label="Background while reading" on={s.sceneInReader} onChange={(sceneInReader) => s.set({ sceneInReader })} />} last /><View style={{ height: 14 }} /><T v="label" tone="soft" style={{ marginBottom: 10 }}>Gold dust</T><Choice<Dust> items={[{ key: 'full', label: 'Full' }, { key: 'quiet', label: 'Quiet' }, { key: 'off', label: 'Off' }]} value={s.dust} onChange={(dust) => s.set({ dust })} /><View style={{ height: 8 }} /><Row title="Opening in gold" sub="Shown when the app starts" right={<Toggle label="Opening in gold" on={s.splash} onChange={(splash) => s.set({ splash })} />} /><Row title="Touch feedback" right={<Toggle label="Touch feedback" on={s.haptics} onChange={(haptics) => s.set({ haptics })} />} last /></Section>
       <Section slab title="Reading"><Row title="Reading view" sub={{ flow: 'Quran only', study: 'With translation', mushaf: 'Mushaf page' }[s.readerMode]} onPress={() => s.set({ readerMode: s.readerMode === 'flow' ? 'study' : s.readerMode === 'study' ? 'mushaf' : 'flow' })} /><Row title="Translations" sub={`${s.translations.length} shown`} onPress={() => router.push('/translations')} /><Row title="Pages each day" sub="A gentle aim, nothing more" right={<Stepper label="Pages each day" value={s.dailyPages} min={1} max={40} onChange={(dailyPages) => s.set({ dailyPages })} />} last />
         <T v="label" tone="soft" style={{ marginTop: 16, marginBottom: 10 }}>Daily reminder</T><Choice items={[{ key: 'off', label: 'Off' }, ...TIMES.map((t) => ({ key: t, label: t }))]} value={s.reminder ?? 'off'} onChange={(t) => void remind(t)} />{note ? <T tone="error" style={{ marginTop: 10 }}>{note}</T> : null}</Section>
       <Section slab title="Listening"><Row title="Reciter" sub={reciterById(s.reciter).name} onPress={() => router.push('/reciters')} /><Row title="Best quality" sub="Turn off to use less data, where a smaller file exists" right={<Toggle label="Best quality" on={s.highQuality} onChange={(highQuality) => s.set({ highQuality })} />} /><Row title="On this device" onPress={() => router.push('/downloads')} last /></Section>

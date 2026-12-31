@@ -144,7 +144,7 @@ export function Page({ children, title, back, right, atmosphere, scroll = true, 
       <View style={{ flex: 1 }}>{title ? <T v={back ? 'heading' : 'title'} accessibilityRole="header" numberOfLines={1}>{title}</T> : null}</View>{right}
     </View>) : null;
   return (
-    <View style={{ flex: 1, backgroundColor: th.bg }}>{atmosphere ?? <Atmosphere light={[0.85, 0.02]} reach={0.55} density={0.2} pattern={0} />}
+    <View style={{ flex: 1, backgroundColor: th.bg }}>{atmosphere ?? <Atmosphere scene="marble" veil={0.66} light={[0.85, 0.02]} reach={0.55} density={0.2} pattern={0} />}
       {top}{header ? <View style={{ paddingHorizontal: pad }}>{header}</View> : null}
       <Animated.View style={[{ flex: 1 }, back ? ARRIVE : null]}>{scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad, paddingTop: top ? 6 : ins.top + 10, paddingBottom: ins.bottom + refSpace }}>{children}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>}</Animated.View>
     </View>
