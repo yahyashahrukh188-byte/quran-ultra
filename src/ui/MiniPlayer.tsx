@@ -13,7 +13,7 @@ export function MiniPlayer({ width }: { width?: number }) {
   if (!surah) return null; const s = SURAHS[surah - 1];
   return (
     <Animated.View entering={FadeInDown.springify().damping(24)} exiting={FadeOutDown.duration(160)} style={{ width: width ?? '100%' }}>
-      <Glass tint={th.dark && th.clear === 1 ? th.glass.replace(/[\d.]+\)$/, '0.93)') : undefined} radius={28}>
+      <Glass radius={28}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 16, height: 56 }}>
           <Tap style={{ flex: 1 }} onPress={() => router.push('/player')} accessibilityLabel={`Now playing ${s.name}, ${reciterById(reciter).name}. Open player`}>
             <T v="label" numberOfLines={1}>{s.name}{ayah !== null ? `, ayah ${refOf(ayah).ayah}` : ''}</T>

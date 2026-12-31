@@ -1,7 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, View, useWindowDimensions } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
+import { View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
@@ -10,8 +9,7 @@ import { findReciter as reciterById } from '../src/audio/catalogue';
 import { PAGE_COUNT, SURAHS, firstAyahOfPage, indexOfKey, juzOf, pageOf, refOf, surahOf, wordCount } from '../src/data/quran';
 import { Atmosphere } from '../src/design/Atmosphere';
 import { inStudio } from '../src/design/live';
-import { Paper } from '../src/design/Paper';
-import { PAPER, ThemeContext, useTheme } from '../src/design/theme';
+import { useTheme } from '../src/design/theme';
 import { AyahSheet } from '../src/reader/AyahSheet';
 import { MushafPage } from '../src/reader/MushafPage';
 import { ReadingSheet } from '../src/reader/ReadingSheet';
@@ -32,8 +30,7 @@ function SurahPage({ n, live, start, flow, top, children }: { n: number; live: b
   const [full, setFull] = useState(false); useEffect(() => { if (!live) setFull(false); }, [live]);
   return <View style={{ flex: 1 }}>{!full && (!live || start === SURAHS[n - 1].first) ? <SurahPreview surah={n} top={top} flow={flow} /> : null}{live ? children(() => setTimeout(() => setFull(true), 60)) : null}</View>;
 }
-export default function Read() { const paper = useSettings((s) => s.paper); return paper ? <ThemeContext.Provider value={PAPER}><Reader /></ThemeContext.Provider> : <Reader />; }
-function Reader() {
+export default function Read() {
   const q = useLocalSearchParams<{ ayah?: string; key?: string }>(); const router = useRouter();
   const target = q.key ? indexOfKey(q.key) ?? 0 : Math.max(0, Math.min(6235, Number(q.ayah ?? useLibrary.getState().lastRead?.ayah ?? 0) || 0));
   const th = useTheme(); const ins = useSafeAreaInsets(); const { width, height } = useWindowDimensions();
@@ -70,7 +67,7 @@ function Reader() {
   const [held, setHeld] = useState<number | null>(null); const pSurah = usePlayer((x) => x.surah); const here = active && pSurah === s.n; const over = active && follow && playing && pSurah === s.n + 1; const seek = useCallback((n: number) => { const i = SURAHS[surahRef.current - 1].first + n - 1; const p = usePlayer.getState(); if (p.surah === surahRef.current) { setFollow(true); jumpTo(i); } goAyah(i, false); if (useSettings.getState().readerMode === 'mushaf') setPage(pageOf(i)); }, [goAyah]);
   const behind = useSettings((x) => x.sceneInReader);
   return (
-    <View style={{ flex: 1, backgroundColor: th.bg }}>{th.paper ? <><Paper kind={mode === 'mushaf' && spread ? 'book' : 'sheet'} />{Platform.OS !== 'web' ? <StatusBar style="dark" /> : null}</> : behind ? <Atmosphere deep scene="night" veil={mode === 'mushaf' ? 0.8 : 0.62} density={0} /> : null}
+    <View style={{ flex: 1, backgroundColor: th.bg }}>{behind ? <Atmosphere deep scene="night" veil={mode === 'mushaf' ? 0.8 : 0.62} density={0} /> : null}
       {mode === 'mushaf' ? (
         <View style={{ flex: 1, marginTop: ins.top }}><Pager key="pages" near={1} index={spread ? (page - 1) >> 1 : page - 1} count={spread ? PAGE_COUNT / 2 : PAGE_COUNT} width={width} onIndex={toView} onDrag={loose} render={(k) => <View style={{ flexDirection: 'row-reverse' }}>{(spread ? [k * 2 + 1, k * 2 + 2] : [k + 1]).map((item) =>
           <MushafPage key={item} page={item} width={pw} height={bodyH} inset={INSET} labels={!chrome} activeAyah={pAyah !== null && active && pageOf(pAyah) <= item + 1 && pageOf(pAyah) >= item - 1 ? pAyah : null} activeWords={words} picked={picked} tajweed={tajweed} onTap={tap} onHold={hold} />)}</View>} /></View>
