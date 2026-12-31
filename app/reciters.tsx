@@ -26,6 +26,6 @@ export default function Reciters() {
   );
 }
 function Voice({ r, on, fav, onPick, onOpen }: { r: Reciter; on: boolean; fav: boolean; onPick: () => void; onOpen: () => void }) {
-  const th = useTheme(); const part = r.surahs ? `, ${r.surahs.length} of ${SURAHS.length} surahs` : ''; const follows = r.timed || r.mq ? ', follows each word' : ', follows each ayah';
+  const th = useTheme(); const part = r.surahs ? `, ${r.surahs.length} of ${SURAHS.length} surahs` : ''; const follows = r.whole || r.mq ? ', follows each word' : r.timed ? ', follows each word' : ', follows each ayah';
   return <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: th.line, minHeight: 70 }}><Tap onPress={onPick} accessibilityLabel={`Use ${r.name}, ${r.style}`} accessibilityState={{ selected: on }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}><View style={{ flex: 1 }}><T v="strong" tone={on ? 'gold' : 'ink'}>{r.name}</T><T v="meta" tone="soft">{r.style}{part}{follows}</T></View>{on ? <Icon name="check" size={18} color={th.gold} /> : null}</Tap><IconButton name="star" size={18} filled={fav} color={fav ? th.gold : th.faint} label={fav ? 'Remove from favourites' : 'Add to favourites'} onPress={() => useListening.getState().toggleFavourite(r.id)} /><IconButton name="forward" size={15} color={th.faint} label={`See the surahs of ${r.name}`} onPress={onOpen} style={{ marginRight: -14, marginLeft: -8 }} /></View>;
 }

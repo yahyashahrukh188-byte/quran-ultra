@@ -5,7 +5,7 @@
  */
 export type Decor = 'none' | 'lanterns' | 'crescent' | 'stars' | 'arches';
 export type Move = 'none' | 'fade' | 'rise' | 'float' | 'glow' | 'sway' | 'turn';
-export interface Colours { bg: string; card: string; text: string; soft: string; accent: string }
+export interface Colours { bg: string; card: string; text: string; soft: string; accent: string; second: string }
 export interface Block { id: string; type: BlockType; hidden?: boolean; half?: boolean; title?: string; text?: string; button?: string; to?: string; fill?: 'card' | 'accent' | 'none'; align?: 'left' | 'center'; path?: string; size?: number; move?: Move }
 export interface Look { v: 1; name: string; dark: Partial<Colours>; light: Partial<Colours>; round: number; dust: 'off' | 'quiet' | 'full'; decor: Decor; arrive: 'none' | 'fade' | 'rise'; greeting: string; home: Block[] }
 export const BUILT_IN = { greeting: 'Greeting and name', continue: 'Continue reading', actions: 'Main buttons', prayer: 'Next prayer', rings: 'Today’s circles', khatm: 'Finish the Quran plan', ramadan: 'Ramadan times', ayah: 'Ayah of the day', bookmarks: 'Bookmarks', often: 'Often read surahs', together: 'Groups and tasbih', topics: 'Topics', juz: 'Jump to a juz' } as const;
@@ -14,21 +14,21 @@ export type BlockType = keyof typeof BUILT_IN | keyof typeof CUSTOM;
 export const ROUTES: Record<string, string> = { '/read': 'Read', '/quran': 'Surah list', '/listen': 'Listen', '/hifz': 'Memorise', '/recite': 'Recite to the app', '/study': 'Ask', '/groups': 'Groups', '/tasbih': 'Tasbih', '/worship': 'Prayer times', '/khatm': 'Finish the Quran', '/insights': 'My progress', '/saved': 'Bookmarks', '/premium': 'Premium', '/reciters': 'Reciters' };
 const b = (type: BlockType, more: Partial<Block> = {}): Block => ({ id: type, type, ...more });
 export const PLAIN: Look = { v: 1, name: 'Everyday', dark: {}, light: {}, round: 18, dust: 'quiet', decor: 'none', arrive: 'fade', greeting: '', home: [b('greeting'), b('continue'), b('actions'), b('prayer'), b('rings'), b('khatm'), b('ayah'), b('bookmarks'), b('together'), b('often'), b('ramadan', { hidden: true }), b('topics', { hidden: true }), b('juz', { hidden: true })] };
-export const RAMADAN: Look = { ...PLAIN, name: 'Ramadan', dark: { bg: '#07101F', card: '#101C31', text: '#F3EFE4', soft: '#B4BDCC', accent: '#E3B765' }, light: { bg: '#F6F2E8', text: '#16233A', soft: '#4C5A72', accent: '#8A5F14' }, round: 22, decor: 'lanterns', arrive: 'rise', greeting: 'Ramadan Mubarak', home: [b('greeting'), b('ramadan'), b('continue'), b('actions'), b('khatm'), b('ayah'), b('rings'), b('together'), b('bookmarks'), b('prayer', { hidden: true }), b('often', { hidden: true }), b('topics', { hidden: true }), b('juz', { hidden: true })] };
+export const RAMADAN: Look = { ...PLAIN, name: 'Ramadan', dark: { bg: '#07101F', card: '#101C31', text: '#F3EFE4', soft: '#B4BDCC', accent: '#E3B765', second: '#5FB9A0' }, light: { bg: '#F6F2E8', text: '#16233A', soft: '#4C5A72', accent: '#8A5F14' }, round: 22, decor: 'lanterns', arrive: 'rise', greeting: 'Ramadan Mubarak', home: [b('greeting'), b('ramadan'), b('continue'), b('actions'), b('khatm'), b('ayah'), b('rings'), b('together'), b('bookmarks'), b('prayer', { hidden: true }), b('often', { hidden: true }), b('topics', { hidden: true }), b('juz', { hidden: true })] };
 export const EID: Look = { ...PLAIN, name: 'Eid', dark: { bg: '#0B1512', card: '#13221D', text: '#F2EFE5', soft: '#B3C0B9', accent: '#DDBB6C' }, light: { bg: '#F7F5EC', text: '#17261F', soft: '#4D5F56', accent: '#6E5A12' }, round: 24, decor: 'crescent', arrive: 'rise', greeting: 'Eid Mubarak', home: PLAIN.home };
 export const STARTERS = [PLAIN, RAMADAN, EID];
 
 const HEX = /^#[0-9a-f]{6}$/i;
 export const lum = (h: string) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 export const contrast = (x: string, y: string) => { const [a, c] = [lum(x), lum(y)].sort((p, q) => q - p); return (a + 0.05) / (c + 0.05); };
-const BASE: Record<'dark' | 'light', Colours> = { dark: { bg: '#050506', card: '#121315', text: '#F0EADC', soft: '#B3ADA0', accent: '#C8AA70' }, light: { bg: '#F8F7F3', card: '#FFFFFF', text: '#1D1C1A', soft: '#57544C', accent: '#7F6226' } };
+const BASE: Record<'dark' | 'light', Colours> = { dark: { bg: '#050506', card: '#121315', text: '#F0EADC', soft: '#B3ADA0', accent: '#C8AA70', second: '#4FB58C' }, light: { bg: '#F8F7F3', card: '#FFFFFF', text: '#1D1C1A', soft: '#57544C', accent: '#7F6226', second: '#1D6B4F' } };
 /** Colours that stay readable. Anything that would not is put back, and said so. */
 export function colours(kind: 'dark' | 'light', want: Partial<Colours>, notes: string[] = []): Colours {
   const base = BASE[kind]; const c = { ...base }; for (const k of Object.keys(base) as (keyof Colours)[]) if (typeof want[k] === 'string' && HEX.test(want[k]!)) c[k] = want[k]!;
   const say = (t: string) => notes.push(`${kind === 'dark' ? 'Dark' : 'Light'}: ${t}`);
   if (kind === 'dark' ? lum(c.bg) > 0.09 : lum(c.bg) < 0.6) { say(`the background was too ${kind === 'dark' ? 'bright' : 'dark'} for the Quran text, so the usual one was kept`); c.bg = base.bg; }
   if (kind === 'dark' ? lum(c.card) > 0.14 : lum(c.card) < 0.55) { say('the card colour was changed back so words stay readable'); c.card = base.card; }
-  const fit = (k: 'text' | 'soft' | 'accent', min: number, what: string) => { if (Math.min(contrast(c[k], c.bg), contrast(c[k], c.card)) < min) { say(`${what} were too faint, so the usual colour was kept`); c[k] = base[k]; } }; fit('text', 7, 'the words'); fit('soft', 4.5, 'the small words'); fit('accent', 3.6, 'buttons and highlights'); return c;
+  const fit = (k: 'text' | 'soft' | 'accent' | 'second', min: number, what: string) => { if (Math.min(contrast(c[k], c.bg), contrast(c[k], c.card)) < min) { say(`${what} were too faint, so the usual colour was kept`); c[k] = base[k]; } }; fit('text', 7, 'the words'); fit('soft', 4.5, 'the small words'); fit('accent', 3.6, 'buttons and highlights'); fit('second', 3.2, 'the second colour'); return c;
 }
 const pick = <T extends string>(v: unknown, of: readonly T[], or: T): T => (of.includes(v as T) ? (v as T) : or); const words = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n) : undefined) || undefined; const num = (v: unknown, lo: number, hi: number, or: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or);
 /** Quranic marks appear only in the mushaf. Words typed into a design may not pass for an ayah. */
@@ -53,7 +53,7 @@ export const BRIEF = (now: Look) => `You are designing the look of a Quran app c
 
 Rules
 - Keep it calm, respectful and easy to read. The Quran text itself cannot be changed and must not appear in your JSON.
-- "dark" and "light" hold colours as #RRGGBB: bg, card, text, soft, accent. Dark backgrounds must be very dark and light ones very light, with strong contrast.
+- "dark" and "light" hold colours as #RRGGBB: bg, card, text, soft, accent (buttons), second (progress and things that are on). Dark backgrounds must be very dark and light ones very light, with strong contrast.
 - "round" is corner roundness 0 to 32. "dust" is off, quiet or full. "decor" is none, lanterns, crescent, stars or arches. "arrive" is how parts appear: none, fade or rise.
 - "greeting" is a short line shown on Home, or "".
 - "home" is the list of parts, top to bottom. Built-in parts: ${Object.entries(BUILT_IN).map(([k, v]) => `${k} (${v})`).join(', ')}. Give each as {"type":"rings"}, and add "hidden":true to hide one.

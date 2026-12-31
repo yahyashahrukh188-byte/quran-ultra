@@ -3,7 +3,7 @@ vi.mock('../src/data/files', () => ({ getJSON: async () => null, setJSON: async 
 vi.mock('../src/ai/actions', () => ({ ACTION_TOOLS: [], isAction: () => false, runAction: async () => ({ text: '' }) }));
 import { SURAHS, indexOfKey, keyOf } from '../src/data/quran';
 import { searchMeaning, searchText, relatedAyahs } from '../src/data/search';
-import { cleanSegments, htmlBlocks, absolute } from '../src/data/quranCom';
+import { cleanSegments, htmlBlocks, absolute, readWhole } from '../src/data/quranCom';
 import { clipAt, flows, gapFor, layFiles, wordAt, withRepeats, wordRangeAt, type Clip } from '../src/audio/queue';
 import { readTimings, toReciter } from '../src/audio/catalogue';
 import { addDays, divide, newPortion, review } from '../src/hifz/schedule';
@@ -35,6 +35,13 @@ describe('audio', () => {
     const w = [[1,1,8220,11586,1],[1,2,11586,12986,1],[1,3,12986,14208,1],[2,1,14980,15867,1],[2,2,15867,16947,1],[2,3,16947,18110,1],[3,1,18720,20387,1],[3,2,20387,21627,1],[3,3,21627,22067,1],[3,4,22067,23328,1],[3,9,1,2,1]];
     const r = readTimings(108, [[-1, 0, 4000], [0, 4000, 8000], [1, 8220, 14208], [2, 14980, 18110], [3, 18720, 23328, null]], w); expect(r.map((x) => x.ayah)).toEqual([null, null, 6204, 6205, 6206]); expect(r[2].segments[0]).toEqual([0, 1, 8220, 11586]); expect(r[4].segments).toHaveLength(4);
     const base = { code: 'a/r1', style: 'murattal', has_ayah_timings: true, coverage: { surahs: [1, 2] }, reciter: { code: 'a', name: 'A' }, riwayahs: [{ code: 'hafs_an_asim' }] }; expect(toReciter(base)).toMatchObject({ id: 'mq:a/r1', surahs: [1, 2] }); expect(toReciter({ ...base, riwayahs: [{ code: 'warsh_an_nafi' }] })).toBeNull();
+  });
+  it('reads a surah recorded in one piece', () => {
+    const v = (verse_key: string, timestamp_from: number, timestamp_to: number, segments: number[][]) => ({ verse_key, timestamp_from, timestamp_to, segments });
+    const f = { audio_url: 'https://download.quranicaudio.com/quran/yasser_ad-dussary//108.mp3', duration: 12000, verse_timings: [v('108:1', 40, 5000, [[1, 0, 2680], [2, 2680, 3740], [3, 3740, 5000]]), v('108:2', 5150, 7620, [[1, 5150, 5830]]), v('108:3', 7900, 11530, [[4, 10450, 11530]])] };
+    const w = readWhole(f, 108); expect(w.url).toBe('https://download.quranicaudio.com/quran/yasser_ad-dussary/108.mp3'); expect(w.ayahs.map((a) => [a.ayah, a.from, a.to])).toEqual([[6204, 0, 5150], [6205, 5150, 7900], [6206, 7900, 11530]]); expect(w.ayahs[0].segments[1]).toEqual([1, 2, 2680, 3740]);
+    const late = readWhole({ ...f, verse_timings: [v('108:1', 4200, 5000, []), ...f.verse_timings.slice(1)] }, 108); expect(late.ayahs[0]).toEqual({ ayah: null, from: 0, to: 4200, segments: [] });
+    expect(() => readWhole({ ...f, verse_timings: f.verse_timings.slice(1) }, 108)).toThrow(); expect(() => readWhole(undefined, 108)).toThrow();
   });
   it('completes audio addresses', () => { expect(absolute('Alafasy/mp3/001001.mp3')).toBe('https://verses.quran.com/Alafasy/mp3/001001.mp3'); expect(absolute('//mirrors.quranicaudio.com/a.mp3')).toBe('https://mirrors.quranicaudio.com/a.mp3'); });
   it('reads tafsir markup', () => expect(htmlBlocks('<h2>Title</h2><p>One &amp; <b>two</b></p>')).toEqual([{ kind: 'h', text: 'Title' }, { kind: 'p', text: 'One & two' }]));

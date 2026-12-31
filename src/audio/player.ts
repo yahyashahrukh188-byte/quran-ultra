@@ -9,6 +9,8 @@ import { sourcesFor } from './sources';
 import { localSurah, localUri } from './downloads';
 import { clipAt, flows, gapFor, layFiles, withRepeats, wordRangeAt, type Clip } from './queue';
 import { useLibrary } from '../state/library';
+import { wholeSurah } from '../data/quranCom';
+import { Platform } from 'react-native';
 
 export interface Playlist { id: string; name: string; items: { reciter: string; surah: number }[] }
 export interface QueueItem { reciter: string; surah: number }
@@ -44,16 +46,23 @@ let aim: { ms: number; asked: number; until: number } | null = null;
 let patience: ReturnType<typeof setTimeout> | null = null;
 function expectSound() {
   if (patience) clearTimeout(patience); const mine = ticket;
-  patience = setTimeout(() => { patience = null; const s = get(); if (mine !== ticket || !list || list.isLoaded || s.turn) return; aim = null; list.pause(); put({ loading: false, playing: false, error: `${findReciter(s.reciter).name}’s recording is not answering. Check your connection, or choose another reciter.` }); }, 15000);
+  patience = setTimeout(() => { patience = null; const s = get(); if (mine !== ticket || !list || list.isLoaded || s.turn) return; aim = null; const r = findReciter(s.reciter); if (r.whole && !broken.has(r.id) && s.surah) { broken.add(r.id); void play(s.ayah ?? SURAHS[s.surah - 1].first, { reciter: r.id, loop: s.loopSurah, ...(s.range ?? {}) }); return; } list.pause(); put({ loading: false, playing: false, error: `${findReciter(s.reciter).name}’s recording is not answering. Check your connection, or choose another reciter.` }); }, findReciter(get().reciter).whole && !broken.has(get().reciter) ? 10000 : 15000);
 }
 const get = usePlayer.getState; const put = usePlayer.setState; const gap = () => useSettings.getState().gap;
 
+/** Reciters whose unbroken recordings did not load this time. Their separate ayahs are used instead. */
+const broken = new Set<string>();
 async function clipsFor(reciter: string, surah: number, from: number, to: number): Promise<Clip[]> {
   const s = SURAHS[surah - 1]; const r = findReciter(reciter);
   if (r.mq) {
     const f = await surahFile(r.mq, surah, useSettings.getState().highQuality); const uri = localSurah(reciter, surah) ?? f.url;
     return f.ayahs.filter((a) => (a.ayah === null ? from === s.first : a.ayah >= from && a.ayah <= to)).map((a) => ({ ayah: a.ayah, surah, reciter, uri, segments: a.segments, from: a.from, to: a.to }));
   }
+  if (r.whole && !localUri(reciter, surah, 1) && !broken.has(reciter)) try {
+    const f = await wholeSurah(r.whole, surah); const out: Clip[] = f.ayahs.filter((a) => (a.ayah === null ? from === s.first : a.ayah >= from && a.ayah <= to)).map((a) => ({ ayah: a.ayah, surah, reciter, uri: f.url, segments: a.segments, from: a.from, to: a.to }));
+    if (from === s.first && s.basmalah && out[0].ayah !== null) { try { const b = await wholeSurah(r.whole, 1); const a = b.ayahs.find((x) => x.ayah === 0)!; out.unshift({ ayah: null, surah, reciter, uri: b.url, segments: [], from: a.from, to: a.to }); } catch { /* begin with the first ayah */ } }
+    return out;
+  } catch { /* fall back to a file for each ayah */ }
   const src = await sourcesFor(reciter, surah); const uri = (n: number) => localUri(reciter, surah, n + 1) ?? src[n].url; const out: Clip[] = [];
   for (let i = from; i <= to; i++) out.push({ ayah: i, surah, reciter, uri: uri(i - s.first), segments: src[i - s.first].segments });
   if (from === s.first && s.basmalah) { try { const b = (await sourcesFor(reciter, 1))[0]; out.unshift({ ayah: null, surah, reciter, uri: localUri(reciter, 1, 1) ?? b.url, segments: [] }); } catch { /* offline: begin with the first ayah */ } }
@@ -97,6 +106,15 @@ async function extend() {
     put((p) => ({ clips: [...p.clips, ...more], upNext: p.upNext[0] === next ? p.upNext.slice(1) : p.upNext }));
   } catch { /* offline: playback simply ends with this surah */ } finally { extending = false; }
 }
+/**
+ * Where each ayah is a file of its own, a browser leaves a moment of silence while it starts the next one. The next file is
+ * started just before the last one ends, so its own opening silence is spent first. Nothing is ever cut from either.
+ */
+let hurried: unknown = null;
+function hurry(left: number) {
+  if (Platform.OS !== 'web' || !list || !(left > 0) || left > 0.3) return; const p = list as unknown as { _nextMedia?: HTMLAudioElement | null; _isPlaying?: boolean; playbackRate: number }; const n = p._nextMedia; if (!n || n === hurried || !p._isPlaying) return; hurried = n;
+  setTimeout(() => { if (p._nextMedia === n && p._isPlaying) { n.playbackRate = p.playbackRate; n.play().catch(() => {}); } }, Math.max(0, (left - 0.07) * 1000 / (p.playbackRate || 1)));
+}
 function attach(p: AudioPlaylist) {
   p.addListener('playlistStatusUpdate', (st) => {
     if (p !== list) return; const s = get(); if (s.turn) return; const now = Date.now();
@@ -118,6 +136,9 @@ function attach(p: AudioPlaylist) {
       const next = s.clips[s.index + 1]; if (next && !flows(here, next)) { goTo(s.index + 1, true); return; }
       if (!next && (s.range || s.loopSurah)) { if (s.loopSurah || s.range?.whole === 0) goTo(0, true); else { list?.pause(); put({ playing: false }); } return; }
     }
+    if (st.didJustFinish && here.from !== undefined && s.clips[s.index + 1] && at[s.index + 1] === at[s.index] && !flows(here, s.clips[s.index + 1])) { goTo(s.index + 1, true); return; }
+    if (st.didJustFinish && here.from !== undefined && !s.clips[s.index + 1] && (s.loopSurah || s.range?.whole === 0)) { goTo(0, true); return; }
+    if (here.from === undefined && gap() === 0) hurry(st.duration - st.currentTime);
     if (place !== s.index) follow(place);
     const c = get().clips[place]; const w = wordRangeAt(c.segments, ms); const cur = get().words; const base = c.from ?? 0;
     put({ playing: st.playing, loading: !st.isLoaded || (st.isBuffering && !st.playing), time: Math.max(0, (ms - base) / 1000), duration: c.from !== undefined ? (c.to! - c.from) / 1000 : st.duration || 0, words: w && cur && w[0] === cur[0] && w[1] === cur[1] ? cur : w });

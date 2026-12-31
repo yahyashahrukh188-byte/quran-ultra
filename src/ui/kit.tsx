@@ -9,6 +9,8 @@ import { useRouter } from 'expo-router';
 import { useSettings } from '../state/settings';
 import { F, GUTTER, MEASURE, sp, spring, useTheme, type Theme } from '../design/theme';
 import { Icon, type IconName } from './Icon';
+import { Atmosphere } from '../design/Atmosphere';
+import { bends } from '../design/bend';
 
 type Variant = 'display' | 'title' | 'heading' | 'body' | 'strong' | 'label' | 'meta' | 'read' | 'arabic' | 'figure';
 const V: Record<Variant, TextStyle> = {
@@ -34,9 +36,9 @@ export const thud = () => { if (useSettings.getState().haptics && Platform.OS !=
 
 /** Any tappable thing. Gives slightly under the finger and settles with a spring. */
 const AP = Animated.createAnimatedComponent(Pressable);
-export function Tap({ style, scale = 0.985, onPressIn, onPressOut, ...p }: Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; scale?: number }) {
+export function Tap({ style, scale = 0.97, onPressIn, onPressOut, ...p }: Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; scale?: number }) {
   const k = useSharedValue(0);
-  const a = useAnimatedStyle(() => ({ transform: [{ scale: 1 - k.value * (1 - scale) }], opacity: 1 - 0.28 * k.value }));
+  const a = useAnimatedStyle(() => ({ transform: [{ scale: 1 - k.value * (1 - scale) }], opacity: 1 - 0.12 * k.value }));
   return <AP accessibilityRole="button" {...p} onPressIn={(e) => { k.value = withSpring(1, spring.tap); onPressIn?.(e); }} onPressOut={(e) => { k.value = withSpring(0, spring.tap); onPressOut?.(e); }} style={[style, a]} />;
 }
 
@@ -45,7 +47,7 @@ export function Button({ title, onPress, kind = 'primary', icon, busy, disabled,
   return (
     <Tap disabled={disabled || busy} onPress={onPress} accessibilityLabel={title} accessibilityState={{ disabled: !!disabled, busy: !!busy }}
       style={[{ minHeight: 50, paddingHorizontal: kind === 'plain' ? 0 : 20, borderRadius: Math.min(25, th.r * 0.8), flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 },
-        kind === 'primary' && { backgroundColor: th.gold }, (kind === 'quiet' || kind === 'danger') && { borderWidth: StyleSheet.hairlineWidth * 2, borderColor: th.line }, style]}>
+        kind === 'primary' && drop(th, Math.min(25, th.r * 0.95)), (kind === 'quiet' || kind === 'danger') && pane(th, Math.min(25, th.r * 0.95)), style]}>
       {busy ? <ActivityIndicator size="small" color={c} /> : icon ? <Icon name={icon} size={18} color={c} /> : null}
       <Text style={{ fontFamily: F.uiBold, fontSize: 15, color: c }}>{title}</Text>
     </Tap>
@@ -58,12 +60,24 @@ export function IconButton({ name, label, onPress, size = 22, color, filled, sty
 
 const liquid = Platform.OS === 'ios' && isLiquidGlassAvailable();
 /** Liquid Glass where the system has it, blur on earlier iOS, and a deep translucent surface with a lit edge on Android. */
-export function Glass({ children, style, radius = 22 }: { children: ReactNode; style?: StyleProp<ViewStyle>; radius?: number }) {
+/** Light caught on the rim of a piece of glass: bright above, faint below, and a soft shadow under anything that floats. */
+export const rim = (dark: boolean, float?: boolean) => [
+  ...(dark ? ['inset 0px 1px 0.5px rgba(255,255,255,0.30)', 'inset 1px 0px 0.5px rgba(255,255,255,0.09)', 'inset -1px -1px 0.5px rgba(255,255,255,0.07)', 'inset 0px 14px 22px -14px rgba(255,255,255,0.13)', 'inset 0px -16px 24px -18px rgba(90,220,165,0.13)'] : ['inset 0px 1px 0.5px rgba(255,255,255,1)', 'inset 0px -1px 0.5px rgba(40,60,48,0.12)', 'inset 0px 16px 22px -12px rgba(255,255,255,0.9)', 'inset 0px -18px 24px -18px rgba(29,107,79,0.13)']),
+  ...(float ? [dark ? '0px 14px 34px -10px rgba(0,0,0,0.65)' : '0px 14px 30px -12px rgba(50,60,40,0.28)'] : dark ? [] : ['0px 6px 18px -10px rgba(50,60,40,0.22)'])].join(', ');
+const BEND = Platform.OS === 'web' && bends();
+/** Glass that floats over what is behind it: it blurs, bends and brightens it. Real Liquid Glass where the phone has it. */
+export function Glass({ children, style, radius = 22, tint }: { children: ReactNode; style?: StyleProp<ViewStyle>; radius?: number; tint?: string }) {
   const th = useTheme(); const shape: ViewStyle = { borderRadius: radius, borderCurve: 'continuous', overflow: 'hidden' };
-  if (liquid) return <GlassView glassEffectStyle="regular" colorScheme={th.dark ? 'dark' : 'light'} style={[shape, style]}>{children}</GlassView>;
-  if (Platform.OS === 'ios') return <View style={[shape, { borderWidth: StyleSheet.hairlineWidth, borderColor: th.glassEdge }, style]}><BlurView intensity={48} tint={th.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'} style={StyleSheet.absoluteFill} />{children}</View>;
-  return <View style={[shape, { backgroundColor: th.glass, borderWidth: 1, borderColor: th.glassEdge }, Platform.OS === 'web' && ({ backgroundColor: th.glass.replace(/0\.9\d\)/, '0.72)'), backdropFilter: 'blur(22px) saturate(1.3)' } as ViewStyle), style]}>{children}</View>;
+  if (liquid) return <GlassView glassEffectStyle="regular" isInteractive tintColor={tint} colorScheme={th.dark ? 'dark' : 'light'} style={[shape, style]}>{children}</GlassView>;
+  const edge: ViewStyle = { boxShadow: rim(th.dark, true), borderWidth: StyleSheet.hairlineWidth, borderColor: th.glassEdge };
+  if (Platform.OS === 'ios') return <View style={[shape, edge, style]}><BlurView intensity={48} tint={th.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'} style={StyleSheet.absoluteFill} />{children}</View>;
+  if (Platform.OS === 'web') { const f = `${BEND ? 'url(#bend) ' : ''}blur(${BEND ? 7 : 16}px) saturate(1.7) brightness(${th.dark ? 1.12 : 1.03})`; return <View style={[shape, edge, { backgroundColor: tint ?? (th.dark ? 'rgba(20,26,25,0.58)' : 'rgba(255,255,255,0.58)'), backdropFilter: f, WebkitBackdropFilter: f } as ViewStyle, style]}>{children}</View>; }
+  return <View style={[shape, edge, { backgroundColor: th.glass }, style]}>{children}</View>;
 }
+/** Glass that lies on the page. The light behind it is already soft, so it needs no blur, and long lists stay quick. */
+export const pane = (th: Theme, r = th.r): ViewStyle => ({ borderRadius: r, borderCurve: 'continuous', backgroundColor: th.dark ? 'rgba(255,255,255,0.055)' : 'rgba(255,255,255,0.62)', borderWidth: StyleSheet.hairlineWidth, borderColor: th.glassEdge, boxShadow: rim(th.dark) });
+/** A drop of coloured glass, for the thing on the screen to press. */
+export const drop = (th: Theme, r: number): ViewStyle => ({ borderRadius: r, borderCurve: 'continuous', backgroundColor: th.gold, boxShadow: `inset 0px 1px 0.5px rgba(255,255,255,0.7), inset 0px 12px 16px -10px rgba(255,255,255,0.45), inset 0px -12px 18px -10px rgba(60,36,0,0.35), 0px 8px 22px -10px ${th.dark ? 'rgba(200,170,112,0.55)' : 'rgba(110,80,20,0.45)'}` });
 
 export function Rule({ style }: { style?: StyleProp<ViewStyle> }) { const th = useTheme(); return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: th.line, alignSelf: 'stretch' }, style]} />; }
 
@@ -79,7 +93,7 @@ export function Row({ title, sub, right, icon, onPress, last, label }: { title: 
 }
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   const th = useTheme(); const k = useSharedValue(on ? 1 : 0); useEffect(() => { k.value = withSpring(on ? 1 : 0, spring.tap); }, [on, k]);
-  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(k.value, [0, 1], [th.dark ? '#34343A' : '#CFCABD', th.gold]) }));
+  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(k.value, [0, 1], [th.dark ? '#34383A' : '#CFCDC2', th.green]) }));
   const knob = useAnimatedStyle(() => ({ transform: [{ translateX: 2 + 20 * k.value }] }));
   return <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} hitSlop={8} onPress={() => { tick(); onChange(!on); }}><Animated.View style={[{ width: 48, height: 28, borderRadius: 14, justifyContent: 'center' }, track]}><Animated.View style={[{ width: 24, height: 24, borderRadius: 12, backgroundColor: th.dark ? '#FBF7EC' : '#FFFFFF' }, knob]} /></Animated.View></Pressable>;
 }
@@ -91,14 +105,14 @@ export function Tabs<K extends string>({ items, value, onChange, style }: { item
   useEffect(() => { place(value, true); }, [value]);  // eslint-disable-line react-hooks/exhaustive-deps
   const bar = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }], width: w.value, opacity: seen.value }));
   return (
-    <View style={[{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: th.line }, style]} accessibilityRole="tablist">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 26 }}>
+    <View style={[pane(th, 23), { alignSelf: 'flex-start', maxWidth: '100%', overflow: 'hidden', marginVertical: 6 }, style]} accessibilityRole="tablist">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 3 }}>
+        <Animated.View style={[{ position: 'absolute', top: 3, bottom: 3, left: 0, borderRadius: 20, backgroundColor: th.greenWash, boxShadow: rim(th.dark) }, bar]} />
         {items.map((it) => { const on = it.key === value; return (
-          <Pressable key={it.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { tick(); onChange(it.key); }} style={{ minHeight: 44, justifyContent: 'center' }}
+          <Pressable key={it.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { tick(); onChange(it.key); }} style={{ minHeight: 40, paddingHorizontal: 17, justifyContent: 'center' }}
             onLayout={(e) => { const { x: lx, width } = e.nativeEvent.layout; layouts.value = { ...layouts.value, [it.key]: [lx, width] }; if (on) { x.value = lx; w.value = width; seen.value = 1; } }}>
-            <T v="label" tone={on ? 'ink' : 'faint'}>{it.label}</T>
+            <T v="label" tone={on ? 'ink' : 'soft'}>{it.label}</T>
           </Pressable>); })}
-        <Animated.View style={[{ position: 'absolute', bottom: 0, left: 0, height: 2, backgroundColor: th.gold }, bar]} />
       </ScrollView>
     </View>
   );
@@ -106,30 +120,33 @@ export function Tabs<K extends string>({ items, value, onChange, style }: { item
 export function Choice<K extends string | number>({ items, value, onChange }: { items: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
   const th = useTheme();
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{items.map((it) => { const on = it.key === value; return (
-    <Tap key={String(it.key)} accessibilityState={{ selected: on }} accessibilityLabel={it.label} onPress={() => { tick(); onChange(it.key); }} style={{ minHeight: 42, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 21, borderWidth: 1, borderColor: on ? th.gold : th.line, backgroundColor: on ? th.wash : 'transparent' }}><T v="label" tone={on ? 'gold' : 'soft'}>{it.label}</T></Tap>); })}</View>;
+    <Tap key={String(it.key)} accessibilityState={{ selected: on }} accessibilityLabel={it.label} onPress={() => { tick(); onChange(it.key); }} style={{ minHeight: 42, paddingHorizontal: 16, justifyContent: 'center', ...pane(th, 21), ...(on ? { borderColor: th.green, backgroundColor: th.greenWash } : {}) }}><T v="label" tone={on ? 'ink' : 'soft'}>{it.label}</T></Tap>); })}</View>;
 }
 export function Stepper({ value, onChange, min, max, step = 1, label, format = String }: { value: number; onChange: (n: number) => void; min: number; max: number; step?: number; label: string; format?: (n: number) => string }) {
   const go = (d: number) => { const n = Math.min(max, Math.max(min, +(value + d).toFixed(2))); if (n !== value) { tick(); onChange(n); } };
   return <View style={{ flexDirection: 'row', alignItems: 'center' }}><IconButton name="minus" label={`Decrease ${label}`} onPress={() => go(-step)} disabled={value <= min} size={18} /><T v="strong" style={{ minWidth: 40, textAlign: 'center', fontVariant: ['tabular-nums'] }} accessibilityLabel={`${label} ${format(value)}`}>{format(value)}</T><IconButton name="plus" label={`Increase ${label}`} onPress={() => go(step)} disabled={value >= max} size={18} /></View>;
 }
-export function Section({ title, action, children, style }: { title: string; action?: ReactNode; children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[{ marginTop: sp(9) }, style]}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: sp(2), minHeight: 32 }}><T v="heading" accessibilityRole="header">{title}</T>{action}</View>{children}</View>;
+/** `slab` lays the rows on one sheet of glass. */
+export function Section({ title, action, children, style, slab }: { slab?: boolean; title: string; action?: ReactNode; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const th = useTheme(); return <View style={[{ marginTop: sp(9) }, style]}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: sp(2), minHeight: 32 }}><T v="heading" accessibilityRole="header">{title}</T>{action}</View>{slab ? <View style={[pane(th), { paddingHorizontal: 16, paddingVertical: 3, overflow: 'hidden' }]}>{children}</View> : children}</View>;
 }
 export function TextLink({ title, onPress }: { title: string; onPress: () => void }) { return <Tap onPress={onPress} hitSlop={12} accessibilityLabel={title}><T v="label" tone="gold">{title}</T></Tap>; }
 
 export const TAB_SPACE = 104;
+/** A page settles into place as it opens. If the movement cannot run, the page is simply there. */
+const ARRIVE = (Platform.OS === 'web' && typeof matchMedia !== 'undefined' && !matchMedia('(prefers-reduced-motion: reduce)').matches ? { animationName: { from: { opacity: 0, transform: [{ translateY: 18 }, { scale: 0.985 }] }, to: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] } }, animationDuration: '420ms', animationTimingFunction: 'ease-out' } : null) as object | null;
 export function Page({ children, title, back, right, atmosphere, scroll = true, refSpace = TAB_SPACE, header }: { children: ReactNode; title?: string; back?: boolean; right?: ReactNode; atmosphere?: ReactNode; scroll?: boolean; refSpace?: number; header?: ReactNode }) {
   const th = useTheme(); const ins = useSafeAreaInsets(); const router = useRouter(); const { width } = useWindowDimensions();
   const pad = Math.max(GUTTER, (width - MEASURE) / 2);
   const top = (title || back || right) ? (
     <View style={{ paddingTop: ins.top + 6, paddingHorizontal: pad, flexDirection: 'row', alignItems: 'center', minHeight: ins.top + 56 }}>
-      {back ? <IconButton name="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ marginLeft: -12, marginRight: 2 }} /> : null}
+      {back ? <IconButton name="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ marginLeft: -6, marginRight: 12, ...pane(th, 22) }} /> : null}
       <View style={{ flex: 1 }}>{title ? <T v={back ? 'heading' : 'title'} accessibilityRole="header" numberOfLines={1}>{title}</T> : null}</View>{right}
     </View>) : null;
   return (
-    <View style={{ flex: 1, backgroundColor: th.bg }}>{atmosphere}
+    <View style={{ flex: 1, backgroundColor: th.bg }}>{atmosphere ?? <Atmosphere light={[0.85, 0.02]} reach={0.55} density={0.2} pattern={0} />}
       {top}{header ? <View style={{ paddingHorizontal: pad }}>{header}</View> : null}
-      {scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad, paddingTop: top ? 6 : ins.top + 10, paddingBottom: ins.bottom + refSpace }}>{children}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>}
+      <Animated.View style={[{ flex: 1 }, back ? ARRIVE : null]}>{scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad, paddingTop: top ? 6 : ins.top + 10, paddingBottom: ins.bottom + refSpace }}>{children}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>}</Animated.View>
     </View>
   );
 }
@@ -148,4 +165,4 @@ export function star(s: number): string {
   for (let k = 0; k < 16; k++) { const a = (k * Math.PI) / 8; const d = k % 2 ? r : R; pts.push(`${(d * Math.cos(a)).toFixed(2)} ${(d * Math.sin(a)).toFixed(2)}`); }
   return `M${pts.join('L')}Z`;
 }
-export const styles = (th: Theme) => ({ field: { minHeight: 52, borderRadius: 14, borderWidth: 1, borderColor: th.line, backgroundColor: th.dark ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.45)', paddingHorizontal: 14, color: th.ink, fontFamily: F.ui, fontSize: 16 } as TextStyle });
+export const styles = (th: Theme) => ({ field: { minHeight: 52, ...(pane(th, 16) as TextStyle), paddingHorizontal: 14, color: th.ink, fontFamily: F.ui, fontSize: 16 } as TextStyle });

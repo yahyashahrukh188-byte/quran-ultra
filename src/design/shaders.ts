@@ -24,7 +24,7 @@ half4 main(float2 xy){
   float g = exp(-dot(q-l, q-l) / (reach*reach));
   float g2 = exp(-dot(q-float2(1.0-light.x, light.y*asp+0.75), q-float2(1.0-light.x, light.y*asp+0.75)) * 2.6);
   float fold = vn(q*2.1 + float2(t*0.012, -t*0.009));
-  float3 c = base; c = mix(c, warm, clamp(g*(0.62+0.5*fold), 0.0, 1.0)); c = mix(c, cool, clamp(g2*(0.35+0.6*fold), 0.0, 1.0)*0.7);
+  float3 c = base; c = mix(c, warm, clamp(g*(0.62+0.5*fold), 0.0, 1.0)); c = mix(c, cool, clamp(g2*(0.55+0.6*fold), 0.0, 1.0)*0.9); float2 l3 = float2(light.x + 0.18*sin(t*0.05), asp*0.86 + 0.06*cos(t*0.07)); c = mix(c, mix(warm, cool, 0.4), clamp(exp(-dot(q-l3, q-l3)*5.0)*(0.25+0.5*fold), 0.0, 1.0)*0.6);
   if (pattern > 0.0) {
     float s = 23.0; float d = khatam(p, s); float d2 = khatam(p, s*0.82);
     float ln = smoothstep(0.75, 0.0, d) + 0.35*smoothstep(0.6, 0.0, d2);

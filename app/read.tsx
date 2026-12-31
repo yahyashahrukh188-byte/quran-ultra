@@ -18,7 +18,7 @@ import { useLibrary } from '../src/state/library';
 import { useSettings } from '../src/state/settings';
 import { GildedEdge } from '../src/ui/GildedEdge';
 import { Icon } from '../src/ui/Icon';
-import { Glass, IconButton, T, Tap } from '../src/ui/kit';
+import { Glass, IconButton, T, Tap, pane } from '../src/ui/kit';
 import { ListenSheet } from '../src/audio/ListenSheet';
 import { YourTurn } from '../src/audio/YourTurn';
 
@@ -75,7 +75,7 @@ export default function Read() {
           <IconButton name="search" label="Search" size={20} onPress={() => router.push('/search')} /><IconButton name="text" label="Reading settings" onPress={() => setPrefs(true)} />
         </View></Glass>
       </Animated.View>
-      {active && !turn && !follow && playing ? <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOutDown.duration(140)} pointerEvents="box-none" style={{ position: 'absolute', bottom: Math.max(ins.bottom, 10) + 84, left: 0, right: 0, alignItems: 'center' }}>{<Glass radius={12} style={{ backgroundColor: th.raised }}><Tap onPress={rejoin} accessibilityLabel="Follow the reciter" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, height: 44 }}><Icon name="listen" size={17} color={th.gold} /><T v="label">Follow the reciter</T></Tap></Glass>}</Animated.View> : null}
+      {active && !turn && !follow && playing ? <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOutDown.duration(140)} pointerEvents="box-none" style={{ position: 'absolute', bottom: Math.max(ins.bottom, 10) + 84, left: 0, right: 0, alignItems: 'center' }}>{<Glass radius={22}><Tap onPress={rejoin} accessibilityLabel="Follow the reciter" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, height: 44 }}><Icon name="listen" size={17} color={th.gold} /><T v="label">Follow the reciter</T></Tap></Glass>}</Animated.View> : null}
       <Animated.View pointerEvents={chrome || turn ? 'box-none' : 'none'} style={[{ position: 'absolute', bottom: Math.max(ins.bottom, 10), left: 12, right: 12 }, turn ? { opacity: 1 } : botStyle]}>
         <Glass radius={22} style={{ maxWidth: 680, width: '100%', alignSelf: 'center' }}>
           {turn ? <View style={{ height: 62 }}><YourTurn bare /></View> : <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: active ? 4 : 16, height: 62, gap: 4 }}>
@@ -86,7 +86,7 @@ export default function Read() {
           </View>}
         </Glass>
       </Animated.View>
-      {mode !== 'mushaf' && !swiped && !active && chrome && s.n < 114 ? <Animated.View pointerEvents="none" entering={FadeInDown.delay(900).duration(300)} exiting={FadeOutDown.duration(160)} style={{ position: 'absolute', bottom: Math.max(ins.bottom, 10) + 76, left: 0, right: 0, alignItems: 'center' }}><View style={{ backgroundColor: th.raised, borderRadius: 20, borderWidth: 1, borderColor: th.line, paddingHorizontal: 16, paddingVertical: 9 }}><T v="meta" tone="soft">Swipe right for {SURAHS[s.n].name}</T></View></Animated.View> : null}
+      {mode !== 'mushaf' && !swiped && !active && chrome && s.n < 114 ? <Animated.View pointerEvents="none" entering={FadeInDown.delay(900).duration(300)} exiting={FadeOutDown.duration(160)} style={{ position: 'absolute', bottom: Math.max(ins.bottom, 10) + 76, left: 0, right: 0, alignItems: 'center' }}><View style={{ ...pane(th, 20), backgroundColor: th.glass, paddingHorizontal: 16, paddingVertical: 9 }}><T v="meta" tone="soft">Swipe right for {SURAHS[s.n].name}</T></View></Animated.View> : null}
       <SurahPicker open={picker} onClose={() => setPicker(false)} current={s.n} onPick={(i) => goAyah(i)} />
       <ListenSheet open={sound} onClose={() => setSound(false)} />
       <ReadingSheet open={prefs} onClose={() => setPrefs(false)} />

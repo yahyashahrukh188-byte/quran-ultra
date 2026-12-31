@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { spring, useTheme } from '../design/theme';
-import { IconButton, T } from './kit';
+import { IconButton, T, rim } from './kit';
 import { Portal } from './Portal';
 
 /** A panel that rises on a spring and follows the finger back down. */
@@ -24,10 +24,10 @@ export function Sheet({ open, onClose, title, children, tall, left }: { open: bo
   if (!mounted) return null;
   return (
     <Portal><View style={[StyleSheet.absoluteFill, { zIndex: 40 }]} pointerEvents={open ? 'auto' : 'none'} accessibilityViewIsModal>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)' }, shade]}><Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" accessibilityRole="button" /></Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.42)' }, shade]}><Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" accessibilityRole="button" /></Animated.View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }} pointerEvents="box-none">
-        <Animated.View style={[{ maxHeight: height * (tall ? 0.92 : 0.84), height: tall ? height * 0.92 : undefined, width: Math.min(width, 640), alignSelf: 'center', backgroundColor: th.raised, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderCurve: 'continuous', borderTopWidth: 1, borderColor: th.glassEdge }, panel]}>
-          <GestureDetector gesture={pan}><View style={{ paddingTop: 9, paddingHorizontal: 20 }}><View style={{ alignSelf: 'center', width: 34, height: 4, borderRadius: 2, backgroundColor: th.line }} />
+        <Animated.View style={[{ maxHeight: height * (tall ? 0.92 : 0.84), height: tall ? height * 0.92 : undefined, width: Math.min(width, 640), alignSelf: 'center', borderTopLeftRadius: 30, borderTopRightRadius: 30, borderCurve: 'continuous', overflow: 'hidden', borderTopWidth: StyleSheet.hairlineWidth, borderColor: th.glassEdge, backgroundColor: Platform.OS === 'web' ? (th.dark ? 'rgba(18,23,22,0.80)' : 'rgba(252,252,248,0.93)') : th.raised, boxShadow: rim(th.dark, true) }, Platform.OS === 'web' && ({ backdropFilter: 'blur(26px) saturate(1.7)', WebkitBackdropFilter: 'blur(26px) saturate(1.7)' } as object), panel]}>
+          <GestureDetector gesture={pan}><View style={{ paddingTop: 9, paddingHorizontal: 20 }}><View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: th.faint, opacity: 0.6 }} />
             {title ? <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52 }}>{left}<T v="heading" style={{ flex: 1 }} accessibilityRole="header" numberOfLines={1}>{title}</T><IconButton name="close" label="Close" size={19} color={th.soft} onPress={onClose} style={{ marginRight: -12 }} /></View> : <View style={{ height: 14 }} />}</View></GestureDetector>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: ins.bottom + 26 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>
         </Animated.View>

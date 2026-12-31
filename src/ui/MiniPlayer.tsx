@@ -13,7 +13,7 @@ export function MiniPlayer({ width }: { width?: number }) {
   if (!surah) return null; const s = SURAHS[surah - 1];
   return (
     <Animated.View entering={FadeInDown.springify().damping(24)} exiting={FadeOutDown.duration(160)} style={{ width: width ?? '100%' }}>
-      <Glass radius={18}>
+      <Glass radius={28}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 16, height: 56 }}>
           <Tap style={{ flex: 1 }} onPress={() => router.push('/player')} accessibilityLabel={`Now playing ${s.name}, ${reciterById(reciter).name}. Open player`}>
             <T v="label" numberOfLines={1}>{s.name}{ayah !== null ? `, ayah ${refOf(ayah).ayah}` : ''}</T>
@@ -27,4 +27,4 @@ export function MiniPlayer({ width }: { width?: number }) {
     </Animated.View>
   );
 }
-function Hairline() { const th = useTheme(); const p = usePlayer((s) => (s.duration ? s.time / s.duration : 0)); return <View style={{ position: 'absolute', left: 0, bottom: 0, height: 1.5, width: `${Math.min(100, p * 100)}%`, backgroundColor: th.gold }} />; }
+function Hairline() { const th = useTheme(); const p = usePlayer((s) => (s.duration ? s.time / s.duration : 0)); return <View style={{ position: 'absolute', left: 0, bottom: 0, height: 2, width: `${Math.min(100, p * 100)}%`, backgroundColor: th.green }} />; }

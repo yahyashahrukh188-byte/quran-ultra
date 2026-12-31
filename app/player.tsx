@@ -16,7 +16,7 @@ import { F, spring, useTheme } from '../src/design/theme';
 import { QuranText } from '../src/reader/QuranText';
 import { BookmarkButton } from '../src/reader/AyahSheet';
 import { useSettings } from '../src/state/settings';
-import { Button, Empty, Glass, IconButton, Row, T, Tap, tick } from '../src/ui/kit';
+import { Button, Empty, Glass, IconButton, Row, T, Tap, drop, tick } from '../src/ui/kit';
 import { Sheet } from '../src/ui/Sheet';
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -43,7 +43,7 @@ export default function Player() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}><T v="meta" tone="soft" style={{ fontVariant: ['tabular-nums'] }}>{mmss(p.time)}</T><T v="meta" tone="soft">{r ? `Ayah ${r.ayah} of ${s.count}` : 'Basmalah'}{p.range ? ', repeating' : ''}</T><T v="meta" tone="soft" style={{ fontVariant: ['tabular-nums'] }}>{mmss(p.duration)}</T></View>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
           <IconButton name="repeat" label={p.loopSurah ? 'Stop repeating the surah' : 'Repeat the surah'} color={p.loopSurah || p.range ? th.gold : th.soft} onPress={() => { tick(); setLoopSurah(!p.loopSurah); }} /><IconButton name="previous" size={26} label="Previous ayah" onPress={previous} />
-          <Tap onPress={toggle} scale={0.93} accessibilityLabel={p.playing ? 'Pause' : 'Play'} style={{ width: 66, height: 66, borderRadius: 33, backgroundColor: th.gold, alignItems: 'center', justifyContent: 'center' }}><Icon name={p.playing && !p.turn ? 'pause' : 'play'} size={29} color={th.onGold} /></Tap>
+          <Tap onPress={toggle} scale={0.93} accessibilityLabel={p.playing ? 'Pause' : 'Play'} style={{ width: 68, height: 68, ...drop(th, 34), alignItems: 'center', justifyContent: 'center' }}><Icon name={p.playing && !p.turn ? 'pause' : 'play'} size={29} color={th.onGold} /></Tap>
           <IconButton name="next" size={26} label="Next ayah" onPress={next} /><IconButton name="settings" label="Speed, sleep timer and more" color={p.sleepAt || p.sleepAtEnd || set.rate !== 1 ? th.gold : th.soft} onPress={() => setSheet('more')} />
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 26, marginTop: 6 }}><Tap onPress={() => setSheet('more')} hitSlop={8} accessibilityLabel={`Speed ${set.rate} times`}><T v="label" tone={set.rate !== 1 ? 'gold' : 'soft'}>{set.rate}× speed</T></Tap><Tap onPress={() => { tick(); setGap(set.gap ? 0 : 1.2); }} hitSlop={8} accessibilityLabel="Repeat after the reciter" accessibilityState={{ selected: set.gap > 0 }}><T v="label" tone={set.gap ? 'gold' : 'soft'}>{set.gap ? 'Pausing for you' : 'Repeat after him'}</T></Tap></View>

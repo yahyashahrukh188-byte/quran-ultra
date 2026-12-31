@@ -17,7 +17,7 @@ export function useToday(): Goal[] {
   const min = Math.floor(secs / 60); const all = Math.max(1, reviews + due);
   return [{ id: 'read', name: 'Read', done: pages, of: goalP, text: `${pages} of ${goalP} ${goalP === 1 ? 'page' : 'pages'}` }, { id: 'listen', name: 'Listen', done: secs / 60, of: goalM, text: `${min} of ${goalM} min` }, { id: 'memorise', name: 'Memorise', done: reviews, of: all, text: reviews || due ? `${reviews} of ${all}` : 'Nothing due' }];
 }
-export const ringColors = (dark: boolean) => (dark ? ['#E8D6AC', '#C2984E', '#8C7A55'] : ['#6B4E12', '#A8802F', '#C9AE78']);
+export const ringColors = (dark: boolean) => (dark ? ['#E8D6AC', '#4FB58C', '#B98F45'] : ['#7F6226', '#1D6B4F', '#B8924A']);
 /** Three circles that close through the day, around the app's own star. */
 export function Rings({ goals, size = 132 }: { goals: Goal[]; size?: number }) {
   const th = useTheme(); const c = ringColors(th.dark); const w = size * 0.082; const full = goals.every((g) => g.done >= g.of);

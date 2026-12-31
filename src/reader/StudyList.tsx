@@ -1,6 +1,6 @@
 import { FlashList, type FlashListRef, type ViewToken } from '@shopify/flash-list';
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { Text, View, useWindowDimensions, Platform } from 'react-native';
 import { usePlayer } from '../audio/player';
 import { BASMALAH, SURAHS, refOf, surahOf, wordsOf } from '../data/quran';
 import { chapterWords, type Gloss } from '../data/quranCom';
@@ -9,9 +9,11 @@ import { F, GUTTER, MEASURE, useTheme } from '../design/theme';
 import { useLibrary } from '../state/library';
 import { useSettings } from '../state/settings';
 import { Icon } from '../ui/Icon';
-import { Rule, T, Tap, TextLink } from '../ui/kit';
+import { Rule, T, Tap, TextLink, pane } from '../ui/kit';
 import { QuranText } from './QuranText';
 
+/** The wash moves from ayah to ayah softly in a browser. */
+const SMOOTH = Platform.OS === 'web' ? { transitionProperty: 'background-color', transitionDuration: '450ms' } : {};
 export interface StudyHandle { go: (i: number) => void; follow: (i: number, through: number) => void }
 interface Props { start: number; top: number; bottom: number; onVisible: (i: number) => void; onOpen: (i: number) => void; onToggle: () => void; picked: number | null; goTo: (i: number) => void; onDrag: () => void; flow: boolean; onReady?: () => void }
 export const StudyList = forwardRef<StudyHandle, Props>(function StudyList({ start, top, bottom, onVisible, onOpen, onToggle, picked, goTo, onDrag, flow, onReady }, ref) {
@@ -53,7 +55,7 @@ export const StudyList = forwardRef<StudyHandle, Props>(function StudyList({ sta
 function SurahEnd({ surah, goTo }: { surah: number; goTo: (i: number) => void }) {
   const th = useTheme(); const next = SURAHS[surah]; const back = SURAHS[surah - 2];
   return <View style={{ paddingTop: 34, paddingBottom: 20, alignItems: 'center', gap: 22 }}>
-    {next ? <Tap onPress={() => goTo(next.first)} accessibilityLabel={`Next surah, ${next.name}`} style={{ alignSelf: 'stretch', borderRadius: 16, borderWidth: 1, borderColor: th.line, backgroundColor: th.wash, paddingVertical: 20, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><T v="meta" tone="soft">Next surah</T><T v="title">{next.name}</T></View><T v="arabic" tone="gold" style={{ fontSize: 30, lineHeight: 58 }}>{next.ar}</T></Tap> : null}
+    {next ? <Tap onPress={() => goTo(next.first)} accessibilityLabel={`Next surah, ${next.name}`} style={{ alignSelf: 'stretch', ...pane(th, 22), paddingVertical: 20, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><T v="meta" tone="soft">Next surah</T><T v="title">{next.name}</T></View><T v="arabic" tone="gold" style={{ fontSize: 30, lineHeight: 58 }}>{next.ar}</T></Tap> : null}
     {back ? <TextLink title={`Back to ${back.name}`} onPress={() => goTo(back.first)} /> : null}</View>;
 }
 /** The first lines of a surah, shown while it slides in, before its full list is ready. */
@@ -75,12 +77,12 @@ const AyahBlock = memo(function AyahBlock({ ayah, picked, gloss, onOpen, onToggl
   const th = useTheme(); const size = useSettings((s) => s.arabicSize); const tr = useSettings((s) => s.translationSize); const ids = useSettings((s) => s.translations); const show = useSettings((s) => s.showTranslation); const tajweed = useSettings((s) => s.tajweed);
   const here = usePlayer((s) => s.ayah === ayah && s.surah !== null); const words = usePlayer((s) => (s.ayah === ayah ? s.words : null)); const kept = useLibrary((s) => s.bookmarks.some((b) => b.ayah === ayah)); const note = useLibrary((s) => s.notes[ayah]); const r = refOf(ayah);
   if (flow) return (
-    <Tap scale={1} onPress={onToggle} onLongPress={() => onOpen(ayah)} delayLongPress={280} accessibilityLabel={`Ayah ${r.ayah}`} accessibilityHint="Hold for options" style={{ paddingVertical: Math.round(size * 0.28), marginHorizontal: -10, paddingHorizontal: 10, borderRadius: 18, backgroundColor: picked || here ? th.wash : undefined }}>
+    <Tap scale={1} onPress={onToggle} onLongPress={() => onOpen(ayah)} delayLongPress={280} accessibilityLabel={`Ayah ${r.ayah}`} accessibilityHint="Hold for options" style={{ paddingVertical: Math.round(size * 0.28), marginHorizontal: -10, paddingHorizontal: 10, borderRadius: 18, backgroundColor: here ? th.greenWash : picked ? th.wash : 'transparent', ...(SMOOTH as object) }}>
       {kept || note ? <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 4 }}>{kept ? <Icon name="bookmark" size={14} color={th.gold} filled /> : null}{note ? <Icon name="note" size={14} color={th.gold} /> : null}</View> : null}
       <QuranText ayah={ayah} size={size} words={words} tajweed={tajweed} style={{ textAlign: 'center', lineHeight: Math.round(size * 2.3) }} />
     </Tap>);
   return (
-    <Tap scale={1} onPress={onToggle} onLongPress={() => onOpen(ayah)} delayLongPress={280} accessibilityLabel={`Ayah ${r.ayah}`} accessibilityHint="Hold for options" style={{ paddingVertical: 26, marginHorizontal: -10, paddingHorizontal: 10, borderRadius: 16, backgroundColor: picked || here ? th.wash : undefined }}>
+    <Tap scale={1} onPress={onToggle} onLongPress={() => onOpen(ayah)} delayLongPress={280} accessibilityLabel={`Ayah ${r.ayah}`} accessibilityHint="Hold for options" style={{ paddingVertical: 26, marginHorizontal: -10, paddingHorizontal: 10, borderRadius: 16, backgroundColor: here ? th.greenWash : picked ? th.wash : undefined }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 28 }}><T v="meta" tone="faint" style={{ fontVariant: ['lining-nums', 'tabular-nums'] }}>{r.surah}:{r.ayah}</T>{kept ? <Icon name="bookmark" size={14} color={th.gold} filled /> : null}{note ? <Icon name="note" size={14} color={th.gold} /> : null}<View style={{ flex: 1 }} /><Tap onPress={() => onOpen(ayah)} hitSlop={14} accessibilityLabel={`Options for ayah ${r.ayah}`}><T v="label" tone="faint" style={{ letterSpacing: 2 }}>•••</T></Tap></View>
       {gloss ? <WordGrid ayah={ayah} gloss={gloss} size={size} active={words} /> : <QuranText ayah={ayah} size={size} words={words} tajweed={tajweed} />}
       {show ? ids.map((id) => { const t = translationSync(id)?.[ayah]; const m = translationById(id); if (!t || !m) return null; const f = footnote(id, ayah); return (

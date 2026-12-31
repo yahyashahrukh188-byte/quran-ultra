@@ -20,9 +20,10 @@ export const Atmosphere = memo(function Atmosphere({ height, light = [0.72, 0.12
   const moving = focused && !reduced && !still && amount > 0;
   const loop = useFrameCallback((f) => { if (f.timestamp - last.value > 30) { time.value += Math.min(0.1, (f.timestamp - last.value) / 1000); last.value = f.timestamp; } }, false);
   useEffect(() => { loop.setActive(moving); return () => loop.setActive(false); }, [moving, loop]);
-  const uniforms = useDerivedValue(() => ({ res: [w, h], px: 1, t: time.value, density: amount, pattern, dark: th.dark ? 1 : 0, light, reach, melt: height ? 1 : 0, base, warm: th.warm, cool: th.cool, dust: th.dust }));
+  const uniforms = useDerivedValue(() => ({ res: [w, h], px: 1, t: time.value, density: amount, pattern, dark: th.dark ? 1 : 0, light, reach, melt: height ? 1 : 0, base, warm: th.warm, cool: th.greenGlow, dust: th.dust }));
   // Browsers allow only a few drawings at once, so a page that is out of sight gives its own back.
-  if (!canDraw() || (Platform.OS === 'web' && !focused)) return null;
+  const glow = (c: [number, number, number], x: number, y: number, r: number) => `radial-gradient(${r}% ${r * 0.62}% at ${x * 100}% ${y * 100}%, rgb(${c.map((v) => Math.round(v * 255)).join(',')}), transparent)`;
+  if (Platform.OS === 'web' && (!canDraw() || !focused)) return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: h, backgroundImage: `${glow(th.warm, light[0], light[1], 90)}, ${glow(th.greenGlow, 1 - light[0], 0.72, 95)}` } as object]} />;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: h }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Safely><Canvas style={{ width: w, height: h }}><Fill><Shader source={ambientEffect()} uniforms={uniforms} /></Fill></Canvas></Safely>
