@@ -66,7 +66,7 @@ Rules
 - Keep it calm, respectful and easy to read. The Quran text itself cannot be changed and must not appear in your JSON.
 - "dark" and "light" hold colours as #RRGGBB: bg, card, text, soft, accent (buttons), second (progress and things that are on). Dark backgrounds must be very dark and light ones very light, with strong contrast.
 - "round" is corner roundness 0 to 32. "dust" is off, quiet or full. "decor" is none, lanterns, crescent, stars or arches. "arrive" is how parts appear: none, fade or rise.
-- "glass" is how see-through cards are: solid, calm or clear. "scene" is the background: ${SCENES.map((x) => x.id).join(', ')} (plain shows only the bg colour).
+- "glass" is how see-through cards are: solid, calm or clear. "scene" is the background: ${SCENES.map((x) => x.id).join(', ')} (mix gives every page its own picture and is the usual one, auto is the real sky at this hour, plain shows only the bg colour).
 - Any part may have "tint":"#RRGGBB", its own card colour.
 - "greeting" is a short line shown on Home, or "".
 - "home" is the list of parts, top to bottom. Built-in parts: ${Object.entries(BUILT_IN).map(([k, v]) => `${k} (${v})`).join(', ')}. Give each as {"type":"rings"}, and add "hidden":true to hide one.
