@@ -3,27 +3,27 @@ import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
 import { Children, type ReactNode, useEffect } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle, useWindowDimensions } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { cubicBezier, interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useSettings } from '../state/settings';
-import { F, sp, spring, useTheme, type Theme, edge, WIDE } from '../design/theme';
+import { F, sp, spring, useTheme, type Theme, W, edge, WIDE } from '../design/theme';
 import { Icon, type IconName } from './Icon';
 import { Atmosphere } from '../design/Atmosphere';
 import { bends } from '../design/bend';
 
 type Variant = 'display' | 'title' | 'heading' | 'body' | 'strong' | 'label' | 'meta' | 'read' | 'arabic' | 'figure';
 const V: Record<Variant, TextStyle> = {
-  display: { fontFamily: F.display, fontSize: 36, lineHeight: 43, letterSpacing: 0.1 },
-  title: { fontFamily: F.display, fontSize: 25, lineHeight: 32 },
-  heading: { fontFamily: F.display, fontSize: 19, lineHeight: 26, letterSpacing: 0.1 },
-  body: { fontFamily: F.ui, fontSize: 15.5, lineHeight: 23 },
-  strong: { fontFamily: F.uiMedium, fontSize: 15.5, lineHeight: 22 },
-  label: { fontFamily: F.uiMedium, fontSize: 14, lineHeight: 19 },
+  display: { fontFamily: F.display, fontWeight: W.bold, fontSize: 33, lineHeight: 40, letterSpacing: -0.6 },
+  title: { fontFamily: F.display, fontWeight: W.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.5 },
+  heading: { fontFamily: F.display, fontWeight: W.semi, fontSize: 19, lineHeight: 25, letterSpacing: -0.25 },
+  body: { fontFamily: F.ui, fontSize: 16, lineHeight: 23, letterSpacing: -0.1 },
+  strong: { fontFamily: F.uiMedium, fontWeight: W.semi, fontSize: 16, lineHeight: 22, letterSpacing: -0.15 },
+  label: { fontFamily: F.uiMedium, fontWeight: W.medium, fontSize: 14, lineHeight: 19, letterSpacing: -0.05 },
   meta: { fontFamily: F.ui, fontSize: 13, lineHeight: 18 },
-  read: { fontFamily: F.read, fontSize: 17, lineHeight: 26 },
+  read: { fontFamily: F.read, fontSize: 16.5, lineHeight: 26, letterSpacing: -0.1 },
   arabic: { fontFamily: F.quran, fontSize: 26, lineHeight: 48, writingDirection: 'rtl', textAlign: 'right' },
-  figure: { fontFamily: F.display, fontSize: 30, lineHeight: 36, fontVariant: ['lining-nums'] },
+  figure: { fontFamily: F.display, fontWeight: W.bold, fontSize: 32, lineHeight: 38, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
 };
 type Tone = 'ink' | 'soft' | 'faint' | 'gold' | 'error' | 'quran';
 export function T({ v = 'body', tone = 'ink', style, center, ...p }: TextProps & { v?: Variant; tone?: Tone; center?: boolean }) {
@@ -46,10 +46,10 @@ export function Button({ title, onPress, kind = 'primary', icon, busy, disabled,
   const th = useTheme(); const c = kind === 'primary' ? th.onGold : kind === 'danger' ? th.error : kind === 'plain' ? th.gold : th.ink;
   return (
     <Tap disabled={disabled || busy} onPress={onPress} accessibilityLabel={title} accessibilityState={{ disabled: !!disabled, busy: !!busy }}
-      style={[{ minHeight: 50, paddingHorizontal: kind === 'plain' ? 0 : 20, borderRadius: Math.min(25, th.r * 0.8), flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 },
-        kind === 'primary' && drop(th, Math.min(25, th.r * 0.95)), (kind === 'quiet' || kind === 'danger') && pane(th, Math.min(25, th.r * 0.95)), style]}>
+      style={[{ minHeight: 50, paddingHorizontal: kind === 'plain' ? 0 : 20, borderRadius: 25, flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 },
+        kind === 'primary' && drop(th, 25), (kind === 'quiet' || kind === 'danger') && pane(th, 25), style]}>
       {busy ? <ActivityIndicator size="small" color={c} /> : icon ? <Icon name={icon} size={18} color={c} /> : null}
-      <Text style={{ fontFamily: F.uiBold, fontSize: 15, color: c }}>{title}</Text>
+      <Text style={{ fontFamily: F.uiBold, fontWeight: W.semi, fontSize: 16, letterSpacing: -0.2, color: c }}>{title}</Text>
     </Tap>
   );
 }
@@ -62,8 +62,8 @@ const liquid = Platform.OS === 'ios' && isLiquidGlassAvailable();
 /** Liquid Glass where the system has it, blur on earlier iOS, and a deep translucent surface with a lit edge on Android. */
 /** Light caught on the rim of a piece of glass: bright above, faint below, and a soft shadow under anything that floats. */
 export const rim = (dark: boolean, float?: boolean) => [
-  ...(dark ? ['inset 0px 1px 0.5px rgba(255,255,255,0.30)', 'inset 1px 0px 0.5px rgba(255,255,255,0.09)', 'inset -1px -1px 0.5px rgba(255,255,255,0.07)', 'inset 0px 14px 22px -14px rgba(255,255,255,0.13)', 'inset 0px -16px 24px -18px rgba(90,220,165,0.13)'] : ['inset 0px 1px 0.5px rgba(255,255,255,1)', 'inset 0px -1px 0.5px rgba(40,60,48,0.12)', 'inset 0px 16px 22px -12px rgba(255,255,255,0.9)', 'inset 0px -18px 24px -18px rgba(29,107,79,0.13)']),
-  ...(float ? [dark ? '0px 14px 34px -10px rgba(0,0,0,0.65)' : '0px 14px 30px -12px rgba(50,60,40,0.28)'] : dark ? [] : ['0px 6px 18px -10px rgba(50,60,40,0.22)'])].join(', ');
+  ...(dark ? ['inset 0px 0.5px 0.5px rgba(255,255,255,0.38)', 'inset 0px -0.5px 0.5px rgba(255,255,255,0.10)', 'inset 0px 10px 20px -14px rgba(255,255,255,0.16)'] : ['inset 0px 1px 1px rgba(255,255,255,1)', 'inset 0px -1px 1px rgba(255,255,255,0.55)', 'inset 0px 12px 22px -12px rgba(255,255,255,0.95)']),
+  ...(float ? [dark ? '0px 12px 36px -8px rgba(0,0,0,0.55)' : '0px 12px 36px -10px rgba(20,60,48,0.22)', dark ? '0px 1px 2px rgba(0,0,0,0.3)' : '0px 1px 2px rgba(20,60,48,0.07)'] : dark ? [] : ['0px 6px 22px -12px rgba(20,60,48,0.20)', '0px 0px 1px rgba(20,60,48,0.16)'])].join(', ');
 const BEND = Platform.OS === 'web' && bends();
 /** Glass that floats over what is behind it: it blurs, bends and brightens it. Real Liquid Glass where the phone has it. */
 export function Glass({ children, style, radius = 22, tint }: { children: ReactNode; style?: StyleProp<ViewStyle>; radius?: number; tint?: string }) {
@@ -71,13 +71,13 @@ export function Glass({ children, style, radius = 22, tint }: { children: ReactN
   if (liquid) return <GlassView glassEffectStyle="regular" isInteractive tintColor={tint} colorScheme={th.dark ? 'dark' : 'light'} style={[shape, style]}>{children}</GlassView>;
   const edge: ViewStyle = { boxShadow: rim(th.dark, true), borderWidth: StyleSheet.hairlineWidth, borderColor: th.glassEdge };
   if (Platform.OS === 'ios') return <View style={[shape, edge, style]}><BlurView intensity={48} tint={th.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'} style={StyleSheet.absoluteFill} />{children}</View>;
-  if (Platform.OS === 'web') { const f = `${BEND ? 'url(#bend) ' : ''}blur(${BEND ? 7 : 16}px) saturate(1.7) brightness(${th.dark ? 1.12 : 1.03})`; return <View style={[shape, edge, { backgroundColor: tint ?? (th.dark ? 'rgba(20,26,25,0.58)' : 'rgba(255,255,255,0.58)'), backdropFilter: f, WebkitBackdropFilter: f } as ViewStyle, style]}>{children}</View>; }
+  if (Platform.OS === 'web') { const f = `${BEND ? 'url(#bend) ' : ''}blur(${BEND ? 9 : 20}px) saturate(1.9) brightness(${th.dark ? 1.15 : 1.05})`; return <View style={[shape, edge, { backgroundColor: tint ?? (th.dark ? 'rgba(34,42,40,0.44)' : 'rgba(255,255,255,0.46)'), backdropFilter: f, WebkitBackdropFilter: f } as ViewStyle, style]}>{children}</View>; }
   return <View style={[shape, edge, { backgroundColor: th.glass }, style]}>{children}</View>;
 }
 /** Glass that lies on the page. The light behind it is already soft, so it needs no blur, and long lists stay quick. */
-export const pane = (th: Theme, r = th.r): ViewStyle => ({ borderRadius: r, borderCurve: 'continuous', backgroundColor: th.dark ? 'rgba(255,255,255,0.055)' : 'rgba(255,255,255,0.62)', borderWidth: StyleSheet.hairlineWidth, borderColor: th.glassEdge, boxShadow: rim(th.dark) });
+export const pane = (th: Theme, r = th.r): ViewStyle => ({ borderRadius: r, borderCurve: 'continuous', backgroundColor: th.dark ? 'rgba(255,255,255,0.065)' : 'rgba(255,255,255,0.56)', borderWidth: StyleSheet.hairlineWidth, borderColor: th.glassEdge, boxShadow: rim(th.dark) });
 /** A drop of coloured glass, for the thing on the screen to press. */
-export const drop = (th: Theme, r: number): ViewStyle => ({ borderRadius: r, borderCurve: 'continuous', backgroundColor: th.gold, boxShadow: `inset 0px 1px 0.5px rgba(255,255,255,0.7), inset 0px 12px 16px -10px rgba(255,255,255,0.45), inset 0px -12px 18px -10px rgba(60,36,0,0.35), 0px 8px 22px -10px ${th.dark ? 'rgba(200,170,112,0.55)' : 'rgba(110,80,20,0.45)'}` });
+export const drop = (th: Theme, r: number): ViewStyle => ({ borderRadius: r, borderCurve: 'continuous', backgroundColor: th.gold, boxShadow: `inset 0px 1px 0.5px rgba(255,255,255,${th.dark ? 0.55 : 0.38}), inset 0px 14px 18px -12px rgba(255,255,255,${th.dark ? 0.35 : 0.24}), 0px 8px 22px -10px ${th.dark ? 'rgba(0,0,0,0.5)' : 'rgba(11,117,87,0.45)'}` });
 
 export function Rule({ style }: { style?: StyleProp<ViewStyle> }) { const th = useTheme(); return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: th.line, alignSelf: 'stretch' }, style]} />; }
 
@@ -133,15 +133,17 @@ export function Section({ title, action, children, style, slab }: { slab?: boole
 export function TextLink({ title, onPress }: { title: string; onPress: () => void }) { return <Tap onPress={onPress} hitSlop={12} accessibilityLabel={title}><T v="label" tone="gold">{title}</T></Tap>; }
 
 export const TAB_SPACE = 104;
-/** A page settles into place as it opens. If the movement cannot run, the page is simply there. */
-const ARRIVE = (Platform.OS === 'web' && typeof matchMedia !== 'undefined' && !matchMedia('(prefers-reduced-motion: reduce)').matches ? { animationName: { from: { opacity: 0, transform: [{ translateY: 18 }, { scale: 0.985 }] }, to: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] } }, animationDuration: '420ms', animationTimingFunction: 'ease-out' } : null) as object | null;
+/** A page glides in from the side it came from, on the same easing as a phone's own screens. If movement is reduced, it is simply there. */
+const MOVES = Platform.OS === 'web' && typeof matchMedia !== 'undefined' && !matchMedia('(prefers-reduced-motion: reduce)').matches; const GLIDE = cubicBezier(0.22, 0.9, 0.24, 1);
+export const ARRIVE = (MOVES ? { animationName: { from: { opacity: 0, transform: [{ translateX: 44 }] }, to: { opacity: 1, transform: [{ translateX: 0 }] } }, animationDuration: '460ms', animationTimingFunction: GLIDE } : null) as object | null;
+export const RISE = (MOVES ? { animationName: { from: { opacity: 0, transform: [{ translateY: 70 }, { scale: 0.97 }] }, to: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] } }, animationDuration: '520ms', animationTimingFunction: GLIDE } : null) as object | null;
 export function Page({ children, title, back, right, atmosphere, scroll = true, refSpace = TAB_SPACE, header }: { children: ReactNode; title?: string; back?: boolean; right?: ReactNode; atmosphere?: ReactNode; scroll?: boolean; refSpace?: number; header?: ReactNode }) {
   const th = useTheme(); const ins = useSafeAreaInsets(); const router = useRouter(); const { width } = useWindowDimensions();
   const pad = edge(width);
   const top = (title || back || right) ? (
     <View style={{ paddingTop: ins.top + 6, paddingHorizontal: pad, flexDirection: 'row', alignItems: 'center', minHeight: ins.top + 56 }}>
       {back ? <IconButton name="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ marginLeft: -6, marginRight: 12, ...pane(th, 22) }} /> : null}
-      <View style={{ flex: 1 }}>{title ? <T v={back ? 'heading' : 'title'} accessibilityRole="header" numberOfLines={1}>{title}</T> : null}</View>{right}
+      <View style={{ flex: 1 }}>{title ? <T v={back ? 'heading' : 'display'} accessibilityRole="header" numberOfLines={1}>{title}</T> : null}</View>{right}
     </View>) : null;
   return (
     <View style={{ flex: 1, backgroundColor: th.bg }}>{atmosphere ?? <Atmosphere scene="marble" veil={0.66} light={[0.85, 0.02]} reach={0.55} density={0.2} pattern={0} />}
@@ -171,4 +173,4 @@ export function star(s: number): string {
   for (let k = 0; k < 16; k++) { const a = (k * Math.PI) / 8; const d = k % 2 ? r : R; pts.push(`${(d * Math.cos(a)).toFixed(2)} ${(d * Math.sin(a)).toFixed(2)}`); }
   return `M${pts.join('L')}Z`;
 }
-export const styles = (th: Theme) => ({ field: { minHeight: 52, ...(pane(th, 16) as TextStyle), paddingHorizontal: 14, color: th.ink, fontFamily: F.ui, fontSize: 16 } as TextStyle });
+export const styles = (th: Theme) => ({ field: { minHeight: 52, ...(pane(th, 20) as TextStyle), paddingHorizontal: 14, color: th.ink, fontFamily: F.ui, fontSize: 16, outlineColor: th.gold, outlineWidth: 0 } as TextStyle });

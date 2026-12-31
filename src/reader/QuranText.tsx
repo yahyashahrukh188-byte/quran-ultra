@@ -30,7 +30,7 @@ export const QuranText = memo(function QuranText({ ayah, size, words, tajweed, o
         <Text key={i} onPress={onWord ? () => onWord(i) : undefined} suppressHighlighting style={[SOFT, hide ? { color: 'transparent', backgroundColor: th.wash } : on ? { color: th.dark ? th.goldBright : th.gold, backgroundColor: th.greenWash } : undefined]}>
           {tajweed && !on && !hide ? <TajweedWord text={s.text} at={s.at} spans={spans} /> : s.text}{i < slices.length - 1 ? ' ' : ''}
         </Text>); })}
-      {mark ? <Text style={{ color: th.gold }}>{'\u00a0'}{ayahMark(r.ayah)}</Text> : null}
+      {mark ? <Text style={{ color: th.brass }}>{'\u00a0'}{ayahMark(r.ayah)}</Text> : null}
     </Text>
   );
 });

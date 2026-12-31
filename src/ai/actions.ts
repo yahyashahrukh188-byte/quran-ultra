@@ -1,6 +1,7 @@
+import { LIKE } from '../audio/liking';
 import { router } from 'expo-router';
 import { findReciter, loadCatalogue, searchReciters } from '../audio/catalogue';
-import { changeReciter, next, pause, play, previous, resume, setGap, setRate, sleepIn, stop, usePlayer } from '../audio/player';
+import { likeReciter, changeReciter, next, pause, play, previous, resume, setGap, setRate, sleepIn, stop, usePlayer } from '../audio/player';
 import { indexOfKey, keyOf, matchSurahs, parseReference, refOf, surahOf, wordCount } from '../data/quran';
 import { divide } from '../hifz/schedule';
 import { useHifz } from '../state/hifz';
@@ -12,7 +13,7 @@ import { useSettings, type Settings, type ThemeId } from '../state/settings';
 export interface Done { text: string; failed?: boolean; /** Set when something was remembered, so it can be forgotten from the same line. */ memory?: string; undo?: Partial<Settings> }
 type In = Record<string, unknown>;
 const THEMES: Record<string, ThemeId> = { midnight: 'midnight', dark: 'midnight', obsidian: 'obsidian', ivory: 'ivory', light: 'ivory', classic: 'classic', paper: 'classic' };
-const NAMES: Record<ThemeId, string> = { midnight: 'Midnight, the dark theme', obsidian: 'Obsidian, the softer dark theme', ivory: 'Ivory, the light theme', classic: 'Classic, the paper theme' };
+const NAMES: Record<ThemeId, string> = { midnight: 'the dark theme', obsidian: 'the dim theme', ivory: 'the light theme', classic: 'the paper theme' };
 const SCREENS: Record<string, string> = { today: '/', home: '/', quran: '/quran', listen: '/listen', reciters: '/reciters', memorise: '/hifz', study: '/study', search: '/search', bookmarks: '/saved', prayer: '/worship', qibla: '/worship', settings: '/settings', translations: '/translations', downloads: '/downloads', roots: '/roots', recite: '/recite', player: '/player', groups: '/groups', progress: '/insights', finish_plan: '/khatm' };
 
 export const ACTION_TOOLS = [
@@ -61,7 +62,7 @@ export async function runAction(name: string, i: In): Promise<Done> {
   if (name === 'play_recitation') {
     const a = place(i.place); if (a === null) throw new Error(`“${i.place}” was not found.`); const r = i.reciter ? await voice(i.reciter) : null; if (i.reciter && !r) throw new Error(`No reciter found for “${i.reciter}”.`); const b = i.to ? place(i.to) : null; const ranged = b !== null && b >= a && surahOf(b).n === surahOf(a).n;
     const repeat = i.each_ayah !== undefined || i.whole_passage !== undefined; const end = surahOf(a).first + surahOf(a).count - 1;
-    await play(a, { reciter: r?.id, ...(ranged || repeat ? { from: a, to: ranged ? b! : refOf(a).ayah === 1 ? end : a, each: Number(i.each_ayah ?? 1), whole: Number(i.whole_passage ?? 1) } : {}) }); const err = usePlayer.getState().error; if (err) throw new Error(err); return { text: `Playing ${label(a)}, ${findReciter(usePlayer.getState().reciter).name}` };
+    if (r) likeReciter(r.id, LIKE.chosen); await play(a, { reciter: r?.id, ...(ranged || repeat ? { from: a, to: ranged ? b! : refOf(a).ayah === 1 ? end : a, each: Number(i.each_ayah ?? 1), whole: Number(i.whole_passage ?? 1) } : {}) }); const err = usePlayer.getState().error; if (err) throw new Error(err); return { text: `Playing ${label(a)}, ${findReciter(usePlayer.getState().reciter).name}` };
   }
   if (name === 'control_playback') { const a = String(i.action); if (a !== 'resume' && usePlayer.getState().surah === null) throw new Error('Nothing is playing.'); if (a === 'pause') pause(); else if (a === 'resume') resume(); else if (a === 'next') next(); else if (a === 'previous') previous(); else if (a === 'stop') stop(); else if (a === 'sleep') { const m = Number(i.minutes ?? 20); sleepIn(m); return { text: `Playback will stop in ${m} minutes` }; } return { text: { pause: 'Paused', resume: 'Playing', next: 'Next ayah', previous: 'Previous ayah', stop: 'Stopped' }[a] ?? 'Done' }; }
   if (name === 'save_ayah') {

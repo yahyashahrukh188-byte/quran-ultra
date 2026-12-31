@@ -7,12 +7,12 @@ import { Choice, Row, Stepper, T, Tap, Toggle, tick } from '../ui/kit';
 import { Sheet } from '../ui/Sheet';
 import { F } from '../design/theme';
 
-const NAMES: Record<ThemeId, string> = { midnight: 'Midnight', obsidian: 'Obsidian', ivory: 'Ivory', classic: 'Classic' };
+const NAMES: Record<ThemeId, string> = { ivory: 'Light', midnight: 'Dark', obsidian: 'Dim', classic: 'Paper' };
 export function ThemePicker() {
   const s = useSettings(); const th = useTheme();
-  return <View style={{ flexDirection: 'row', gap: 10 }}>{(Object.keys(THEMES) as ThemeId[]).map((id) => { const t = THEMES[id]; const on = s.theme === id; return (
+  return <View style={{ flexDirection: 'row', gap: 10 }}>{(Object.keys(NAMES) as ThemeId[]).map((id) => { const t = THEMES[id]; const on = s.theme === id; return (
     <Tap key={id} style={{ flex: 1, gap: 7 }} onPress={() => { tick(); s.set({ theme: id }); }} accessibilityLabel={`${NAMES[id]} theme`} accessibilityState={{ selected: on }}>
-      <View style={{ height: 66, borderRadius: 8, backgroundColor: t.bg, borderWidth: on ? 2 : 1, borderColor: on ? th.gold : th.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}><T v="arabic" allowFontScaling={false} style={{ fontFamily: F.quran, color: t.quran, fontSize: 21, lineHeight: 50 }}>{AYAHS[0].split(' ')[1]}</T></View>
+      <View style={{ height: 66, borderRadius: 18, backgroundColor: t.bg, borderWidth: on ? 2 : 1, borderColor: on ? th.gold : th.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}><T v="arabic" allowFontScaling={false} style={{ fontFamily: F.quran, color: t.quran, fontSize: 21, lineHeight: 50 }}>{AYAHS[0].split(' ')[1]}</T></View>
       <T v="meta" center tone={on ? 'ink' : 'soft'}>{NAMES[id]}</T></Tap>); })}</View>;
 }
 export function ReadingSheet({ open, onClose }: { open: boolean; onClose: () => void }) {

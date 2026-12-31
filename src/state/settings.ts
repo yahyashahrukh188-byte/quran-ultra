@@ -17,14 +17,14 @@ export interface Settings {
 }
 interface Actions { set: (p: Partial<Settings>) => void }
 export const defaults: Settings = {
-  theme: 'midnight', scene: 'auto', sceneInReader: true, readerMode: 'flow', arabicSize: 32, translationSize: 16, translations: ['hilali'], showTranslation: true, wordByWord: false, tajweed: false,
+  theme: 'ivory', scene: 'auto', sceneInReader: true, readerMode: 'flow', arabicSize: 32, translationSize: 16, translations: ['hilali'], showTranslation: true, wordByWord: false, tajweed: false,
   dust: 'full', splash: true, haptics: true, reciter: 'alafasy', rate: 1, highQuality: true, continuous: true, gap: 0, dailyMinutes: 15, name: '',
   method: 'MuslimWorldLeague', methodChosen: false, hanafiAsr: false, adjust: {}, hijriOffset: 0, place: null, prayerAlerts: {}, dailyPages: 4, reminder: null, trackWorship: false,
   seasonal: true, sound: 'off', soundLevel: 0.35, tafsir: 169, welcomed: false, wideAI: true, swiped: false,
 };
 export const useSettings = create<Settings & Actions>()(persist((set) => ({ ...defaults, set: (p) => set(p) }), {
-  name: 'settings', version: 2, storage,
+  name: 'settings', version: 3, storage,
   // Version 1 opened on the printed page at a smaller size. Everyone moves to the roomier view once, and can change back.
-  migrate: (old, v) => { const s = { ...(old as Partial<Settings>) }; if (v < 2) { if (s.readerMode === 'mushaf') s.readerMode = 'flow'; if (s.arabicSize === 28) s.arabicSize = 32; } return s as Settings & Actions; },
+  migrate: (old, v) => { const s = { ...(old as Partial<Settings>) }; if (v < 2) { if (s.readerMode === 'mushaf') s.readerMode = 'flow'; if (s.arabicSize === 28) s.arabicSize = 32; } if (v < 3) { if (s.theme === 'midnight') s.theme = 'ivory'; s.scene = 'auto'; } return s as Settings & Actions; },
   partialize: ({ set: _s, ...rest }) => rest, merge: (saved, now) => ({ ...now, ...(saved as object) }),
 }));

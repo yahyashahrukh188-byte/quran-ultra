@@ -11,7 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { canDraw } from '../src/design/canDraw';
 import { Safely } from '../src/design/Safely';
 import { Splash } from '../src/design/Splash';
-import { THEMES, ThemeContext } from '../src/design/theme';
+import { SYSTEM, THEMES, ThemeContext } from '../src/design/theme';
 import { loadCatalogue } from '../src/audio/catalogue';
 import { PortalHost } from '../src/ui/Portal';
 import { FlightLayer } from '../src/ui/Flight';
@@ -26,12 +26,7 @@ let opened = false;
 export default function Root() {
   const [ok, failed] = useFonts({
     UthmanicHafs: require('../assets/fonts/UthmanicHafs.ttf'),
-    Marcellus: require('@expo-google-fonts/marcellus/400Regular/Marcellus_400Regular.ttf'),
-    Hanken: require('@expo-google-fonts/hanken-grotesk/400Regular/HankenGrotesk_400Regular.ttf'),
-    HankenMedium: require('@expo-google-fonts/hanken-grotesk/500Medium/HankenGrotesk_500Medium.ttf'),
-    HankenSemi: require('@expo-google-fonts/hanken-grotesk/600SemiBold/HankenGrotesk_600SemiBold.ttf'),
-    Newsreader: require('@expo-google-fonts/newsreader/400Regular/Newsreader_400Regular.ttf'),
-    NewsreaderItalic: require('@expo-google-fonts/newsreader/400Regular_Italic/Newsreader_400Regular_Italic.ttf'),
+    ...(SYSTEM ? {} : { Hanken: require('@expo-google-fonts/hanken-grotesk/400Regular/HankenGrotesk_400Regular.ttf'), HankenMedium: require('@expo-google-fonts/hanken-grotesk/500Medium/HankenGrotesk_500Medium.ttf'), HankenSemi: require('@expo-google-fonts/hanken-grotesk/600SemiBold/HankenGrotesk_600SemiBold.ttf') }),
   });
   const seasonal = useSettings((s) => s.seasonal); const look = useLook(seasonal); const themeId = useSettings((s) => s.theme); const studio = useStudioMode(); const theme = useMemo(() => dress(THEMES[studio ?? themeId], look), [studio, themeId, look]); useNature(); const wantSplash = useSettings((s) => s.splash);
   const [intro, setIntro] = useState(!opened && wantSplash && Platform.OS !== 'web' && canDraw());
@@ -39,7 +34,7 @@ export default function Root() {
   const finish = useCallback(() => { opened = true; setIntro(false); }, []);
   const ready = ok || !!failed;
   useEffect(() => { if (ready && !intro) { opened = true; reveal(); } }, [ready, intro, reveal]);
-  useEffect(() => { if (Platform.OS !== 'web') SystemUI.setBackgroundColorAsync(theme.bg).catch(() => {}); }, [theme.bg]);
+  useEffect(() => { if (Platform.OS === 'web') { document.documentElement.style.backgroundColor = document.body.style.backgroundColor = theme.bg; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.bg); } else SystemUI.setBackgroundColorAsync(theme.bg).catch(() => {}); }, [theme.bg]);
   useEffect(() => { void refreshAlerts(); startAccount(); startLook(); if (useSettings.getState().reciter.startsWith('mq:')) void loadCatalogue(); }, []);
   // On the web the opening is drawn by the page itself, from the very first frame. Tell it when the app is ready behind it.
   useEffect(() => { if (ready && Platform.OS === 'web') { const id = setTimeout(() => (globalThis as { __ready?: () => void }).__ready?.(), 60); return () => clearTimeout(id); } }, [ready]);

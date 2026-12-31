@@ -1,3 +1,4 @@
+import { USUAL, type Times } from './sky';
 import { CalculationMethod, Coordinates, HighLatitudeRule, Madhab, PrayerTimes, Qibla, type CalculationParameters } from 'adhan';
 import uq from '@umalqura/core';
 import type { Settings } from '../state/settings';
@@ -32,3 +33,7 @@ export interface Hijri { year: number; month: number; day: number; monthName: st
 export function hijri(date: Date, offset = 0): Hijri { const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset, 12); const h = uq(d); return { year: h.hy, month: h.hm, day: h.hd, monthName: MONTHS[h.hm - 1], length: h.daysInMonth }; }
 /** The authority people in a country usually follow. A starting point; it can be changed at any time. */
 export const methodFor = (iso: string | null | undefined): string | null => ({ SA: 'UmmAlQura', YE: 'UmmAlQura', EG: 'Egyptian', SD: 'Egyptian', LY: 'Egyptian', SY: 'Egyptian', LB: 'Egyptian', PK: 'Karachi', IN: 'Karachi', BD: 'Karachi', AF: 'Karachi', US: 'NorthAmerica', CA: 'NorthAmerica', GB: 'MoonsightingCommittee', AE: 'Dubai', KW: 'Kuwait', QA: 'Qatar', SG: 'Singapore', MY: 'Singapore', ID: 'Singapore', BN: 'Singapore', TR: 'Turkey', IR: 'Tehran' } as Record<string, string>)[iso ?? ''] ?? null;
+
+/** The day's times as minutes after midnight, for drawing the sky. */
+export function skyTimes(now: Date, s: S): Times { const t = timesFor(now, s); if (!t) return USUAL; const zero = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(); const m = (d: Date) => (d.getTime() - zero) / 60000; const r = { fajr: m(t.fajr), sunrise: m(t.sunrise), dhuhr: m(t.dhuhr), asr: m(t.asr), maghrib: m(t.maghrib), isha: m(t.isha) }; return Object.values(r).every(Number.isFinite) && r.sunrise < r.maghrib ? r : USUAL; }
+export const minuteOf = (d: Date) => d.getHours() * 60 + d.getMinutes();

@@ -3,7 +3,7 @@ const pushed: string[] = [];
 vi.mock('expo-router', () => ({ router: { push: (p: string) => pushed.push(p) } })); vi.mock('expo/fetch', () => ({ fetch: vi.fn() }));
 vi.mock('../src/data/files', () => ({ getJSON: async () => null, setJSON: async () => {}, remove: async () => {} }));
 vi.mock('../src/state/storage', () => { const m = new Map<string, string>(); return { storage: { getItem: (k: string) => { const v = m.get(k); return v ? JSON.parse(v) : null; }, setItem: (k: string, v: unknown) => { m.set(k, JSON.stringify(v)); }, removeItem: (k: string) => { m.delete(k); } } }; });
-vi.mock('../src/audio/player', () => ({ usePlayer: { getState: () => ({ surah: 1, reciter: 'alafasy', error: null }) }, play: vi.fn(async () => {}), pause: vi.fn(), resume: vi.fn(), next: vi.fn(), previous: vi.fn(), stop: vi.fn(), sleepIn: vi.fn(), setRate: vi.fn(), setGap: vi.fn(), changeReciter: vi.fn() }));
+vi.mock('../src/audio/player', () => ({ likeReciter: vi.fn(), usePlayer: { getState: () => ({ surah: 1, reciter: 'alafasy', error: null }) }, play: vi.fn(async () => {}), pause: vi.fn(), resume: vi.fn(), next: vi.fn(), previous: vi.fn(), stop: vi.fn(), sleepIn: vi.fn(), setRate: vi.fn(), setGap: vi.fn(), changeReciter: vi.fn() }));
 import { play, setGap, setRate } from '../src/audio/player';
 import { ACTION_TOOLS, runAction, understand } from '../src/ai/actions';
 import { searchReciters } from '../src/audio/catalogue';
@@ -13,7 +13,7 @@ import { useHifz } from '../src/state/hifz';
 const run = async (t: string) => { const w = understand(t); if (!w) throw new Error(`not understood: ${t}`); return runAction(w.name, w.input); };
 beforeEach(() => { useSettings.setState(defaults); pushed.length = 0; });
 describe('requests understood without AI', () => {
-  it.each(['make it light mode', 'Make it light mode', 'light mode', 'can you switch to light mode please', 'turn on light theme', 'الوضع الفاتح'])('light: %s', async (t) => { const d = await run(t.replace(' please', '')); expect(useSettings.getState().theme).toBe('ivory'); expect(d.undo).toEqual({ theme: 'midnight' }); });
+  it.each(['make it light mode', 'Make it light mode', 'light mode', 'can you switch to light mode please', 'turn on light theme', 'الوضع الفاتح'])('light: %s', async (t) => { useSettings.setState({ theme: 'midnight' }); const d = await run(t.replace(' please', '')); expect(useSettings.getState().theme).toBe('ivory'); expect(d.undo).toEqual({ theme: 'midnight' }); });
   it.each(['dark mode', 'make it dark', 'go back to dark mode', 'الوضع الداكن'])('dark: %s', async (t) => { useSettings.setState({ theme: 'ivory' }); await run(t); expect(useSettings.getState().theme).toBe('midnight'); });
   it('plays, opens, names and more', async () => {
     await run('Play Al-Mulk by Minshawi'); expect(play).toHaveBeenLastCalledWith(5241, { reciter: 'minshawi' }); await run('open 2:255'); expect(pushed.pop()).toBe('/read?ayah=261'); await run('go to page 50'); expect(pushed.pop()).toMatch(/read\?ayah=\d+/); await run('open settings'); expect(pushed.pop()).toBe('/settings'); await run('show me my bookmarks'); expect(pushed.pop()).toBe('/saved');
