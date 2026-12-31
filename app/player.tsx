@@ -27,7 +27,7 @@ export default function Player() {
   if (!s) return <View style={{ flex: 1, backgroundColor: th.bg, justifyContent: 'center' }}><Empty title="Nothing is playing" line="Choose a reciter and a surah to begin." action={<Button title="Go to Listen" onPress={() => router.replace('/listen')} />} /></View>;
   const r = p.ayah !== null ? refOf(p.ayah) : null;
   return (
-    <View style={{ flex: 1, backgroundColor: th.bg }}><Atmosphere clear scene="desert" veil={0.25} light={[0.5, 0.34]} reach={0.7} density={p.playing ? 1 : 0.5} />
+    <View style={{ flex: 1, backgroundColor: th.bg }}><Atmosphere scene="desert" veil={0.25} light={[0.5, 0.34]} reach={0.7} density={p.playing ? 1 : 0.5} />
       <View style={{ paddingTop: ins.top + 4, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center' }}><IconButton name="down" label="Close player" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /><View style={{ flex: 1 }} />{p.ayah !== null ? <BookmarkButton ayah={p.ayah} size={21} /> : null}<IconButton name="book" label="Open in the reader" onPress={() => router.push(`/read?ayah=${p.ayah ?? s.first}`)} /></View>
       <View style={{ alignItems: 'center', paddingHorizontal: 24 }}><T v="arabic" tone="gold" style={{ fontSize: 40, lineHeight: 74, textAlign: 'center' }}>{s.ar}</T><T v="title" center>{s.name}</T><Tap onPress={() => router.push('/reciters')} hitSlop={10} accessibilityLabel={`Reciter ${reciterById(p.reciter).name}. Change`}><T tone="soft" center style={{ marginTop: 4 }}>{reciterById(p.reciter).name}</T></Tap></View>
       <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 24, overflow: 'hidden' }}>
