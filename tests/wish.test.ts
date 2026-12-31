@@ -9,7 +9,7 @@ describe('asking for a design in plain words', () => {
   it('colours one part', () => { const { look } = go('make the prayer card dark green'); expect(look.home.find((b) => b.type === 'prayer')?.tint).toBe('#205633'); expect(look.dark).toEqual({}); });
   it('moves parts', () => { expect(order(go('move the ayah to the top').look)[1]).toBe('ayah'); const o = order(go('put bookmarks above the main buttons').look); expect(o.indexOf('bookmarks')).toBe(o.indexOf('actions') - 1); });
   it('does several things at once', () => { const { look, did, left } = go('hide the circles, rounder corners and add lanterns'); expect(left).toEqual([]); expect(did.length).toBe(3); expect(order(look)).not.toContain('rings'); expect(look.decor).toBe('lanterns'); expect(look.round).toBeGreaterThan(20); });
-  it('makes it less glassy', () => { expect(go('it is too glassy').look.glass).toBe('solid'); });
+  it('makes it less glassy', () => { expect(go('it is too glassy').look.glass).toBe('calm'); });
   it('adds a card with the right words', () => { const c = go('add a card saying Read Al-Kahf today').look.home.find((b) => b.type === 'card'); expect(c?.title).toBe('Read Al-Kahf today'); });
   it('uses a ready design', () => { expect(go('make it like eid').look.name).toBe(EID.name); });
   it('leaves what it does not understand for the AI', () => { expect(go('make it feel like a calm garden after rain').left.length).toBe(1); expect(go('a calm Laylat al-Qadr night').left.length).toBe(1); expect(go('desert background').look.scene).toBe('desert'); });

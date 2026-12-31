@@ -7,7 +7,7 @@
     "version": "1.0.0",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#123F38",
+    "backgroundColor": "#050506",
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "app.suhuf",
@@ -20,7 +20,7 @@
       "package": "app.suhuf",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
-        "backgroundColor": "#123F38"
+        "backgroundColor": "#050506"
       }
     },
     "web": {
@@ -41,7 +41,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#123F38",
+          "backgroundColor": "#050506",
           "image": "./assets/blank.png",
           "imageWidth": 1
         }

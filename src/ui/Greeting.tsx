@@ -11,6 +11,6 @@ export function NameSheet({ open, onClose }: { open: boolean; onClose: () => voi
 const LIFT = { textShadow: '0px 1px 14px rgba(6,18,40,0.40)' } as object;
 export function Greeting() {
   const th = useTheme(); const name = useSettings((s) => s.name); const [open, setOpen] = useState(false);
-  return <View><T v="arabic" tone="soft" accessibilityLabel="As-salamu alaykum" style={{ fontSize: 22, lineHeight: 44, textAlign: 'left', ...(th.dark && th.scene !== 'plain' ? LIFT : {}) }}>ٱلسَّلَامُ عَلَيۡكُمۡ</T>
-    {name ? <Tap onPress={() => setOpen(true)} accessibilityLabel={`${name}. Change your name`} style={{ alignSelf: 'flex-start' }}><T v="display" style={th.dark && th.scene !== 'plain' ? LIFT : undefined}>{name}</T></Tap> : <View style={{ alignItems: 'flex-start', gap: 6 }}><T v="title">Peace be upon you</T><TextLink title="Add your name" onPress={() => setOpen(true)} /></View>}<NameSheet open={open} onClose={() => setOpen(false)} /></View>;
+  return <View><T v="arabic" tone="gold" accessibilityLabel="As-salamu alaykum" style={{ fontSize: 34, lineHeight: 66, textAlign: 'left', ...(th.dark ? LIFT : {}) }}>ٱلسَّلَامُ عَلَيۡكُمۡ</T>
+    {name ? <Tap onPress={() => setOpen(true)} accessibilityLabel={`${name}. Change your name`} style={{ alignSelf: 'flex-start' }}><T v="display" style={th.dark ? LIFT : undefined}>{name}</T></Tap> : <View style={{ alignItems: 'flex-start', gap: 6 }}><T v="title">Peace be upon you</T><TextLink title="Add your name" onPress={() => setOpen(true)} /></View>}<NameSheet open={open} onClose={() => setOpen(false)} /></View>;
 }

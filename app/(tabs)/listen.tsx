@@ -12,7 +12,6 @@ import { Atmosphere } from '../../src/design/Atmosphere';
 import { columns, edge, useTheme } from '../../src/design/theme';
 import { useSettings } from '../../src/state/settings';
 import { Icon } from '../../src/ui/Icon';
-import { Cover } from '../../src/ui/Cover';
 import { Button, IconButton, Page, Row, Section, T, Tap, TextLink, drop, pane, styles, tick } from '../../src/ui/kit';
 import { Sheet } from '../../src/ui/Sheet';
 import { SurahMenu } from '../../src/ui/SurahMenu';
@@ -34,7 +33,7 @@ export default function Listen() {
   const start = useCallback((n: number) => { tick(); likeReciter(current, LIKE.played); void play(SURAHS[n - 1].first, { reciter: current }); router.push('/player'); }, [current, router]);
   const choose = (r: Reciter) => { tick(); pickVoice(r.id); if (q) { setQ(''); setVoices((v) => [r, ...v.filter((x) => x.id !== r.id)].slice(0, 9)); } };
   return (
-    <View style={{ flex: 1 }}><Page title="Listen" scroll={false} atmosphere={<Atmosphere scene="night" veil={0.2} height={420} light={[0.2, 0.05]} reach={0.6} density={0.5} pattern={0.7} />} right={<Tap onPress={() => setLibrary(true)} accessibilityLabel="Library. Playlists and offline" style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 44 }}><Icon name="queue" size={19} color={th.gold} /><T v="label" tone="gold">Library</T></Tap>}
+    <View style={{ flex: 1 }}><Page title="Listen" scroll={false} atmosphere={<Atmosphere scene="aurora" height={420} light={[0.2, 0.05]} reach={0.6} density={0.5} pattern={0.7} />} right={<Tap onPress={() => setLibrary(true)} accessibilityLabel="Library. Playlists and offline" style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 44 }}><Icon name="queue" size={19} color={th.gold} /><T v="label" tone="gold">Library</T></Tap>}
       header={<View style={{ justifyContent: 'center', paddingTop: 4, paddingBottom: 10 }}><TextInput value={q} onChangeText={setQ} placeholder="Search a surah or a reciter" placeholderTextColor={th.faint} style={[styles(th).field, { paddingLeft: 44 }]} accessibilityLabel="Search a surah or a reciter" autoCorrect={false} returnKeyType="search" /><View style={{ position: 'absolute', left: 14 }} pointerEvents="none"><Icon name="search" size={19} color={th.faint} /></View></View>}>
       <FlashList key={cols} numColumns={cols} data={data} extraData={[current, now, done, voices]} keyExtractor={(i) => ('s' in i ? `s${i.s.n}` : i.r.id)} getItemType={(i) => ('s' in i ? 's' : 'r')} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad - gap, paddingBottom: 200 }}
         ListHeaderComponent={q.trim() ? null : <View style={{ marginHorizontal: gap }}>
@@ -57,8 +56,8 @@ export default function Listen() {
 }
 const SurahLine = memo(function SurahLine({ s, on, kept, onPlay, onMore }: { s: Surah; on: boolean; kept: boolean; onPlay: (n: number) => void; onMore: (n: number) => void }) {
   const th = useTheme();
-  return <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 72 }}><Tap scale={0.985} onPress={() => onPlay(s.n)} onLongPress={() => onMore(s.n)} accessibilityLabel={`Play ${s.name}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 78 }}>
-    <Cover n={s.n} size={50} small>{on ? <Icon name="listen" size={22} color="#FFFFFF" /> : undefined}</Cover><View style={{ flex: 1, marginLeft: 14 }}><T v="strong" tone={on ? 'gold' : 'ink'}>{s.name}</T><T v="meta" tone="soft" numberOfLines={1}>{s.meaning}{kept ? ', saved' : ''}</T></View><T v="arabic" style={{ fontSize: 23, lineHeight: 50 }}>{s.ar}</T></Tap>
+  return <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 78, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: th.line }}><Tap scale={0.985} onPress={() => onPlay(s.n)} onLongPress={() => onMore(s.n)} accessibilityLabel={`Play ${s.name}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 78 }}>
+    <View style={{ width: 38 }}>{on ? <Icon name="listen" size={19} color={th.gold} /> : <T tone="faint" style={{ fontVariant: ['lining-nums', 'tabular-nums'] }}>{s.n}</T>}</View><View style={{ flex: 1 }}><T v="strong" tone={on ? 'gold' : 'ink'}>{s.name}</T><T v="meta" tone="soft" numberOfLines={1}>{s.meaning}{kept ? ', saved' : ''}</T></View><T v="arabic" style={{ fontSize: 23, lineHeight: 50 }}>{s.ar}</T></Tap>
     <IconButton name="more" size={19} color={th.faint} label={`More for ${s.name}`} onPress={() => onMore(s.n)} style={{ marginRight: -12 }} /></View>;
 });
 /** Looking someone up again and again is a sign of liking them, even when nothing is pressed. */

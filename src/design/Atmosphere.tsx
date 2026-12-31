@@ -12,9 +12,8 @@ import { sceneEffect, sceneNumber, type Scene } from './scenes';
 import { chosenScene } from './sceneList';
 import { LiveSky } from '../worship/LiveSky';
 import { useTheme } from './theme';
-const blend = (g: string) => (Platform.OS === 'web' ? { backgroundImage: g } : { experimental_backgroundImage: g }) as object;
 
-interface Props { height?: number; light?: [number, number]; reach?: number; pattern?: number; density?: number; still?: boolean; /** What `A mix` shows here. */ scene?: Exclude<Scene, 'auto'>; /** 0 to 1: how far the picture fades into the page colour. */ veil?: number; /** Shows the sky itself, to be looked at. */ clear?: boolean; /** Quieter, behind the Quran text. */ deep?: boolean }
+interface Props { height?: number; light?: [number, number]; reach?: number; pattern?: number; density?: number; still?: boolean; /** What `A mix` shows here. */ scene?: Exclude<Scene, 'auto' | 'mix'>; /** 0 to 1: how far the picture fades into the page colour. */ veil?: number; /** Shows the sky itself, to be looked at. */ clear?: boolean; /** Quieter, behind the Quran text. */ deep?: boolean }
 const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
 /** The app's ground: soft light on a tessellation, with gold dust in the air. Stops moving when unseen or when motion is reduced. */
 export const Atmosphere = memo(function Atmosphere({ height, light = [0.72, 0.12], reach = 0.75, pattern = 1, density = 0.6, still, scene = 'light', veil = 0, clear, deep }: Props) {
@@ -30,7 +29,7 @@ export const Atmosphere = memo(function Atmosphere({ height, light = [0.72, 0.12
   // Browsers allow only a few drawings at once, so a page that is out of sight gives its own back.
   const glow = (c: [number, number, number], x: number, y: number, r: number) => `radial-gradient(${r}% ${r * 0.62}% at ${x * 100}% ${y * 100}%, rgb(${c.map((v) => Math.round(v * 255)).join(',')}), transparent)`;
   if (Platform.OS === 'web' && (!canDraw() || !focused)) return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: h, backgroundImage: `${glow(th.warm, light[0], light[1], 90)}, ${glow(th.greenGlow, 1 - light[0], 0.72, 95)}` } as object]} />;
-  if (pick === 'auto') return <LiveSky clear={clear} deep={deep} />; if (pick === 'plain') return deep ? null : <View pointerEvents="none" aria-hidden style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: 420, opacity: th.dark ? 1 : 0.35 }, blend(`linear-gradient(to bottom, ${th.dark ? 'rgba(72,190,148,0.42)' : 'rgba(72,190,148,0.5)'}, rgba(72,190,148,0))`)]} />;
+  if (pick === 'auto') return <LiveSky clear={clear} deep={deep} />; if (pick === 'plain') return null;
   // The night and the desert are finished pictures, the same ones a browser shows.
   if (n === 1 || n === 2) return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}><Image source={PICTURES[n][(th.dark ? 0 : 1) + (win.width > win.height ? 2 : win.width >= 700 ? 4 : 0)]} resizeMode="cover" fadeDuration={0} style={{ width: '100%', height: '100%', opacity: 1 - veil }} /></View>;
   return (

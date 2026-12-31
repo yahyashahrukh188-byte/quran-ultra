@@ -27,7 +27,7 @@ export function Splash({ onReady, onDone }: { onReady: () => void; onDone: () =>
   const fade = useAnimatedStyle(() => ({ opacity: veil.value }));
   const skip = () => { cancelAnimation(veil); veil.value = withTiming(0, { duration: 260 }, (ok) => { if (ok) scheduleOnRN(finish); }); };
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#123F38', zIndex: 100 }, fade]}>
+    <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#050506', zIndex: 100 }, fade]}>
       <Pressable style={StyleSheet.absoluteFill} onPress={skip} accessibilityRole="button" accessibilityLabel="Suhuf. Tap to continue.">
         {mask ? <Canvas style={StyleSheet.absoluteFill} pointerEvents="none"><Fill><Shader source={splashEffect()} uniforms={uniforms}><ImageShader image={mask} fit="none" x={0} y={0} width={MASK_W} height={MASK_H} /></Shader></Fill></Canvas> : null}
       </Pressable>

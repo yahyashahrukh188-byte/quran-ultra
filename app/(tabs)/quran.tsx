@@ -7,7 +7,6 @@ import { useTheme, edge, columns } from '../../src/design/theme';
 import { useLibrary } from '../../src/state/library';
 import { fly } from '../../src/ui/Flight';
 import { Icon } from '../../src/ui/Icon';
-import { Cover } from '../../src/ui/Cover';
 import { Page, T, Tabs, Tap, TextLink, styles } from '../../src/ui/kit';
 
 type Tab = 'surah' | 'juz' | 'hizb' | 'page';
@@ -38,9 +37,9 @@ function PlaceRow({ kind, n, ayah }: { kind: string; n: number; ayah: number }) 
 const SurahRow = memo(function SurahRow({ s, read }: { s: Surah; read: Record<number, unknown> }) {
   const th = useTheme(); const router = useRouter(); const ref = useRef<ComponentRef<typeof View>>(null); const a = pageOf(s.first), b = pageOf(s.first + s.count - 1); let n = 0; for (let p = a; p <= b; p++) if (read[p]) n++;
   return (
-    <Tap onPress={() => fly(ref, s.ar, { size: 26, toY: 120, toSize: 44 }, () => router.push(`/read?ayah=${s.first}`))} accessibilityLabel={`Surah ${s.n}, ${s.name}, ${s.meaning}, ${s.count} ayahs`} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 74 }}>
-      <Cover n={s.n} size={50} small />
-      <View style={{ flex: 1, marginLeft: 14 }}><T v="strong">{s.name}</T><T v="meta" tone="soft" numberOfLines={1}>{s.meaning}, {s.count} ayahs</T></View>
+    <Tap onPress={() => fly(ref, s.ar, { size: 26, toY: 120, toSize: 44 }, () => router.push(`/read?ayah=${s.first}`))} accessibilityLabel={`Surah ${s.n}, ${s.name}, ${s.meaning}, ${s.count} ayahs`} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 84, borderBottomWidth: 1, borderBottomColor: th.line }}>
+      <T tone="faint" style={{ width: 38, fontVariant: ['lining-nums', 'tabular-nums'] }}>{s.n}</T>
+      <View style={{ flex: 1 }}><T v="strong">{s.name}</T><T v="meta" tone="soft" numberOfLines={1}>{s.meaning}, {s.count} ayahs</T></View>
       <View ref={ref} collapsable={false}><T v="arabic" style={{ fontSize: 26, lineHeight: 56 }}>{s.ar}</T></View>
       {n ? <View style={{ position: 'absolute', left: 0, bottom: -1, height: 1, width: `${(n / (b - a + 1)) * 100}%`, backgroundColor: th.gold }} /> : null}
     </Tap>);

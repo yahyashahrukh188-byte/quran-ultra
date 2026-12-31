@@ -27,9 +27,9 @@ export default function Player() {
   if (!s) return <View style={{ flex: 1, backgroundColor: th.bg, justifyContent: 'center' }}><Empty title="Nothing is playing" line="Choose a reciter and a surah to begin." action={<Button title="Go to Listen" onPress={() => router.replace('/listen')} />} /></View>;
   const r = p.ayah !== null ? refOf(p.ayah) : null;
   return (
-    <View style={{ flex: 1, backgroundColor: th.bg }}>{th.scene === 'plain' && th.dark ? <View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, blend(`linear-gradient(to bottom, ${hues(s.n)[1]} 0%, ${hues(s.n)[1]} 30%, ${th.bg} 100%)`)]} /> : <Atmosphere scene="desert" veil={0.25} light={[0.5, 0.34]} reach={0.7} density={p.playing ? 1 : 0.5} />}
+    <View style={{ flex: 1, backgroundColor: th.bg }}><Atmosphere scene="aurora" veil={0.25} light={[0.5, 0.34]} reach={0.7} density={p.playing ? 1 : 0.5} />
       <View style={{ paddingTop: ins.top + 4, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center' }}><IconButton name="down" label="Close player" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /><View style={{ flex: 1 }} />{p.ayah !== null ? <BookmarkButton ayah={p.ayah} size={21} /> : null}<IconButton name="book" label="Open in the reader" onPress={() => router.push(`/read?ayah=${p.ayah ?? s.first}`)} /></View>
-      <View style={{ alignItems: 'center', paddingHorizontal: 24 }}><T v="arabic" style={{ fontSize: 40, lineHeight: 74, textAlign: 'center' }}>{s.ar}</T><T v="title" center>{s.name}</T><Tap onPress={() => router.push('/reciters')} hitSlop={10} accessibilityLabel={`Reciter ${reciterById(p.reciter).name}. Change`}><T tone="soft" center style={{ marginTop: 4 }}>{reciterById(p.reciter).name}</T></Tap></View>
+      <View style={{ alignItems: 'center', paddingHorizontal: 24 }}><T v="arabic" tone="gold" style={{ fontSize: 40, lineHeight: 74, textAlign: 'center' }}>{s.ar}</T><T v="title" center>{s.name}</T><Tap onPress={() => router.push('/reciters')} hitSlop={10} accessibilityLabel={`Reciter ${reciterById(p.reciter).name}. Change`}><T tone="soft" center style={{ marginTop: 4 }}>{reciterById(p.reciter).name}</T></Tap></View>
       <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 24, overflow: 'hidden' }}>
         <Animated.ScrollView key={p.ayah ?? 'b'} entering={FadeIn.duration(260)} exiting={FadeOut.duration(120)} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: 10, maxWidth: 760, alignSelf: 'center' }} showsVerticalScrollIndicator={false}>
           {p.ayah !== null ? <QuranText ayah={p.ayah} size={size} words={p.words} style={{ textAlign: 'center' }} /> : <Text accessibilityLanguage="ar" style={{ fontFamily: F.quran, fontSize: 38, lineHeight: 80, color: th.quran, textAlign: 'center' }}>{BASMALAH}</Text>}
@@ -54,7 +54,6 @@ export default function Player() {
   );
 }
 import { Icon } from '../src/ui/Icon';
-import { blend, hues } from '../src/ui/Cover';
 function Scrub({ value, max, onSeek }: { value: number; max: number; onSeek: (s: number) => void }) {
   const th = useTheme(); const w = useSharedValue(1); const hold = useSharedValue(-1); const big = useSharedValue(0); const frac = max ? Math.min(1, value / max) : 0; const end = (f: number) => { onSeek(f * max); };
   const g = Gesture.Pan().minDistance(0).hitSlop({ vertical: 14 }).onBegin((e) => { hold.value = Math.min(1, Math.max(0, e.x / w.value)); big.value = withSpring(1, spring.tap); }).onUpdate((e) => { hold.value = Math.min(1, Math.max(0, e.x / w.value)); }).onEnd(() => { scheduleOnRN(end, hold.value); }).onFinalize(() => { big.value = withSpring(0, spring.tap); hold.value = -1; });
