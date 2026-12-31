@@ -10,3 +10,4 @@ expo-env.d.ts
 dist-pages/
 public/recite.js
 dist-studio
+*.whl
