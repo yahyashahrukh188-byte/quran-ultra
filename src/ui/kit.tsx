@@ -17,10 +17,10 @@ const V: Record<Variant, TextStyle> = {
   display: { fontFamily: F.display, fontSize: 36, lineHeight: 43, letterSpacing: 0.1 },
   title: { fontFamily: F.display, fontSize: 25, lineHeight: 32 },
   heading: { fontFamily: F.display, fontSize: 19, lineHeight: 26, letterSpacing: 0.1 },
-  body: { fontFamily: F.ui, fontSize: 15.5, lineHeight: 23 },
-  strong: { fontFamily: F.uiMedium, fontSize: 15.5, lineHeight: 22 },
+  body: { fontFamily: F.ui, fontSize: 16, lineHeight: 25 },
+  strong: { fontFamily: F.uiMedium, fontSize: 16, lineHeight: 23 },
   label: { fontFamily: F.uiMedium, fontSize: 14, lineHeight: 19 },
-  meta: { fontFamily: F.ui, fontSize: 13, lineHeight: 18 },
+  meta: { fontFamily: F.ui, fontSize: 13.5, lineHeight: 19 },
   read: { fontFamily: F.read, fontSize: 17, lineHeight: 26 },
   arabic: { fontFamily: F.quran, fontSize: 26, lineHeight: 48, writingDirection: 'rtl', textAlign: 'right' },
   figure: { fontFamily: F.display, fontSize: 30, lineHeight: 36, fontVariant: ['lining-nums'] },
@@ -87,10 +87,10 @@ export function Row({ title, sub, right, icon, onPress, last, label }: { title: 
   const th = useTheme();
   const body = (<>
     {icon ? <Icon name={icon} size={20} color={th.soft} /> : null}
-    <View style={{ flex: 1, gap: 2 }}><T v="strong">{title}</T>{sub ? <T v="meta" tone="soft">{sub}</T> : null}</View>
+    <View style={{ flex: 1, gap: 4 }}><T v="strong">{title}</T>{sub ? <T v="meta" tone="soft">{sub}</T> : null}</View>
     {right ?? (onPress ? <Icon name="forward" size={16} color={th.faint} /> : null)}
   </>);
-  const st: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, paddingVertical: 11, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: th.line };
+  const st: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 70, paddingVertical: 15, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: th.line };
   return onPress ? <Tap onPress={onPress} accessibilityLabel={label ?? [title, sub].filter(Boolean).join(', ')} style={st}>{body}</Tap> : <View style={st}>{body}</View>;
 }
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
@@ -130,7 +130,7 @@ export function Stepper({ value, onChange, min, max, step = 1, label, format = S
 }
 /** `slab` lays the rows on one sheet of glass. */
 export function Section({ title, action, children, style, slab }: { slab?: boolean; title: string; action?: ReactNode; children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const th = useTheme(); return <View style={[{ marginTop: sp(9) }, style]}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: sp(2), minHeight: 32 }}><T v="heading" accessibilityRole="header">{title}</T>{action}</View>{slab ? <View style={[pane(th), { paddingHorizontal: 16, paddingVertical: 3, overflow: 'hidden' }]}>{children}</View> : children}</View>;
+  const th = useTheme(); return <View style={[{ marginTop: sp(12) }, style]}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: sp(3), minHeight: 32 }}><T v="heading" accessibilityRole="header">{title}</T>{action}</View>{slab ? <View style={[pane(th), { paddingHorizontal: 20, paddingVertical: 5, overflow: 'hidden' }]}>{children}</View> : children}</View>;
 }
 export function TextLink({ title, onPress }: { title: string; onPress: () => void }) { return <Tap onPress={onPress} hitSlop={12} accessibilityLabel={title}><T v="label" tone="gold">{title}</T></Tap>; }
 

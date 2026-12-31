@@ -23,7 +23,7 @@ export const F = { display: 'Marcellus', ui: 'Hanken', uiMedium: 'HankenMedium',
 /** Spacing steps on a 4-point grid. */
 export const sp = (n: number) => n * 4;
 export const spring = { sheet: { damping: 32, stiffness: 320, mass: 0.9 }, soft: { damping: 26, stiffness: 210, mass: 1 }, tap: { damping: 22, stiffness: 420, mass: 0.6 } } as const;
-export const GUTTER = 22;
+export const GUTTER = 24;
 export const MEASURE = 680;
 /** Wide enough for a tablet's layout. */
 export const WIDE = 760;

@@ -1,7 +1,8 @@
 import { Canvas, Fill, Shader } from '@shopify/react-native-skia';
 import { useIsFocused } from 'expo-router';
 import { memo, useEffect, useMemo } from 'react';
-import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Image, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { PICTURES } from './pictures';
 import { useDerivedValue, useFrameCallback, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { useSettings } from '../state/settings';
 import { canDraw } from './canDraw';
@@ -28,6 +29,8 @@ export const Atmosphere = memo(function Atmosphere({ height, light = [0.72, 0.12
   const glow = (c: [number, number, number], x: number, y: number, r: number) => `radial-gradient(${r}% ${r * 0.62}% at ${x * 100}% ${y * 100}%, rgb(${c.map((v) => Math.round(v * 255)).join(',')}), transparent)`;
   if (Platform.OS === 'web' && (!canDraw() || !focused)) return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: h, backgroundImage: `${glow(th.warm, light[0], light[1], 90)}, ${glow(th.greenGlow, 1 - light[0], 0.72, 95)}` } as object]} />;
   if (pick === 'plain') return null;
+  // The night and the desert are finished pictures, the same ones a browser shows.
+  if (n === 1 || n === 2) return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}><Image source={PICTURES[n][(th.dark ? 0 : 1) + (win.width > win.height ? 2 : win.width >= 700 ? 4 : 0)]} resizeMode="cover" fadeDuration={0} style={{ width: '100%', height: '100%', opacity: 1 - veil }} /></View>;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: h }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Safely><Canvas style={{ width: w, height: h }}><Fill>{n ? <Shader source={sceneEffect()} uniforms={picture} /> : <Shader source={ambientEffect()} uniforms={uniforms} />}</Fill></Canvas></Safely>

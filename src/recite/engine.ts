@@ -16,7 +16,7 @@ export const reciteEngine: ReciteEngine = {
     const t = await engine(onProgress);
     const session = t.startMemorization({ surah, fromAyah: from, toAyah: to }, { ...POLICY, pronunciation });
     relay(session, indexOf, onEvent);
-    let mic: Listening; try { mic = await listen(session, { onLevel: (db) => onLevel(Math.max(0, Math.min(1, (db + 58) / 42))) }); } catch (e) { session.dispose(); if (e instanceof MicrophoneError && e.reason === 'denied') throw new Error('The microphone is off for Quran Ultra. Turn it on in your phone settings to recite.'); throw e; }
+    let mic: Listening; try { mic = await listen(session, { onLevel: (db) => onLevel(Math.max(0, Math.min(1, (db + 58) / 42))) }); } catch (e) { session.dispose(); if (e instanceof MicrophoneError && e.reason === 'denied') throw new Error('The microphone is off for Suhuf. Turn it on in your phone settings to recite.'); throw e; }
     return { stop: async () => { await mic.stop(); session.dispose(); } };
   },
 };

@@ -76,7 +76,7 @@ async function clipsFor(reciter: string, surah: number, from: number, to: number
   if (from === s.first && s.basmalah) { try { const b = (await sourcesFor(reciter, 1))[0]; out.unshift({ ayah: null, surah, reciter, uri: localUri(reciter, 1, 1) ?? b.url, segments: [] }); } catch { /* offline: begin with the first ayah */ } }
   return out;
 }
-function metadata() { const { surah, ayah, reciter } = get(); if (!surah) return {}; return { title: `${SURAHS[surah - 1].name}${ayah === null ? '' : ` ${refOf(ayah).surah}:${refOf(ayah).ayah}`}`, artist: findReciter(reciter).name, albumTitle: 'Quran Ultra' }; }
+function metadata() { const { surah, ayah, reciter } = get(); if (!surah) return {}; return { title: `${SURAHS[surah - 1].name}${ayah === null ? '' : ` ${refOf(ayah).surah}:${refOf(ayah).ayah}`}`, artist: findReciter(reciter).name, albumTitle: 'Suhuf' }; }
 const saveHeard = () => { if (unsaved >= 1) { useLibrary.getState().heard(unsaved); const id = get().reciter; if (id) likeReciter(id, (LIKE.minute * unsaved) / 60); unsaved = 0; } };
 const lengthOf = (c: Clip, fallback: number) => (c.from !== undefined ? c.to! - c.from : fallback * 1000);
 

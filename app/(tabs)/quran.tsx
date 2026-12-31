@@ -32,12 +32,12 @@ function Line({ title, sub, onPress }: { title: string; sub: string; onPress: ()
 import { firstAyahOfPage, AYAHS } from '../../src/data/quran';
 function PlaceRow({ kind, n, ayah }: { kind: string; n: number; ayah: number }) {
   const th = useTheme(); const router = useRouter(); const i = ayah < 0 ? firstAyahOfPage(n) : ayah; const s = surahOf(i);
-  return <Tap onPress={() => router.push(`/read?ayah=${i}`)} accessibilityLabel={`${kind} ${n}, begins at ${s.name} ${refOf(i).ayah}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 74, borderBottomWidth: 1, borderBottomColor: th.line }}><View style={{ width: 112 }}><T v="strong">{kind} {n}</T><T v="meta" tone="soft" numberOfLines={1}>{s.name} {refOf(i).surah}:{refOf(i).ayah}</T></View><T v="arabic" numberOfLines={1} style={{ flex: 1, fontSize: 21, lineHeight: 44 }}>{AYAHS[i].split(' ').slice(0, 5).join(' ')}</T></Tap>;
+  return <Tap onPress={() => router.push(`/read?ayah=${i}`)} accessibilityLabel={`${kind} ${n}, begins at ${s.name} ${refOf(i).ayah}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84, borderBottomWidth: 1, borderBottomColor: th.line }}><View style={{ width: 112 }}><T v="strong">{kind} {n}</T><T v="meta" tone="soft" numberOfLines={1}>{s.name} {refOf(i).surah}:{refOf(i).ayah}</T></View><T v="arabic" numberOfLines={1} style={{ flex: 1, fontSize: 21, lineHeight: 44 }}>{AYAHS[i].split(' ').slice(0, 5).join(' ')}</T></Tap>;
 }
 const SurahRow = memo(function SurahRow({ s, read }: { s: Surah; read: Record<number, unknown> }) {
   const th = useTheme(); const router = useRouter(); const ref = useRef<ComponentRef<typeof View>>(null); const a = pageOf(s.first), b = pageOf(s.first + s.count - 1); let n = 0; for (let p = a; p <= b; p++) if (read[p]) n++;
   return (
-    <Tap onPress={() => fly(ref, s.ar, { size: 26, toY: 120, toSize: 44 }, () => router.push(`/read?ayah=${s.first}`))} accessibilityLabel={`Surah ${s.n}, ${s.name}, ${s.meaning}, ${s.count} ayahs`} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 74, borderBottomWidth: 1, borderBottomColor: th.line }}>
+    <Tap onPress={() => fly(ref, s.ar, { size: 26, toY: 120, toSize: 44 }, () => router.push(`/read?ayah=${s.first}`))} accessibilityLabel={`Surah ${s.n}, ${s.name}, ${s.meaning}, ${s.count} ayahs`} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 84, borderBottomWidth: 1, borderBottomColor: th.line }}>
       <T tone="faint" style={{ width: 38, fontVariant: ['lining-nums', 'tabular-nums'] }}>{s.n}</T>
       <View style={{ flex: 1 }}><T v="strong">{s.name}</T><T v="meta" tone="soft" numberOfLines={1}>{s.meaning}, {s.count} ayahs</T></View>
       <View ref={ref} collapsable={false}><T v="arabic" style={{ fontSize: 26, lineHeight: 56 }}>{s.ar}</T></View>

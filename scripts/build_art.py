@@ -16,9 +16,9 @@ poly(16, 5, RR, 4.2); poly(16, 7, RR * .985, 2.0, np.pi / 16); poly(8, 3, RR * .
 rad = RR * .385; d.ellipse([K * (CX - rad), K * (CY - rad), K * (CX + rad), K * (CY + rad)], fill=0, outline=255, width=int(6 * K)); r2_ = rad * .9; d.ellipse([K * (CX - r2_), K * (CY - r2_), K * (CX + r2_), K * (CY + r2_)], outline=255, width=int(2 * K))
 for i in range(16):
     t = 2 * np.pi * i / 16; x, y = CX + RR * 1.075 * np.sin(t), CY - RR * 1.075 * np.cos(t); q = 7 if i % 2 else 11; d.polygon([(K * (x + q * dx), K * (y + q * dy)) for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0))], fill=255)
-ar = ImageFont.truetype(str(A / "fonts/UthmanicHafs.ttf"), 96 * K, layout_engine=ImageFont.Layout.RAQM); word = "ٱلۡقُرۡءَان"
+ar = ImageFont.truetype(str(A / "fonts/UthmanicHafs.ttf"), 96 * K, layout_engine=ImageFont.Layout.RAQM); word = "صُحُف"
 bb = d.textbbox((0, 0), word, font=ar, direction="rtl", language="ar"); d.text((K * CX - (bb[0] + bb[2]) / 2, K * CY - (bb[1] + bb[3]) / 2), word, font=ar, fill=255, direction="rtl", language="ar", stroke_width=K, stroke_fill=255)
-f = ImageFont.truetype(str(FONT), 128 * K); txt = "QURAN ULTRA"; track = 15 * K; ws = [d.textlength(c, font=f) for c in txt]; x = (W * K - sum(ws) - track * (len(txt) - 1)) / 2
+f = ImageFont.truetype(str(FONT), 128 * K); txt = "SUHUF"; track = 15 * K; ws = [d.textlength(c, font=f) for c in txt]; x = (W * K - sum(ws) - track * (len(txt) - 1)) / 2
 for c, w in zip(txt, ws): d.text((x, 965 * K), c, font=f, fill=255, stroke_width=K, stroke_fill=255); x += w + track
 im = im.resize((W, H), Image.LANCZOS)
 a = np.asarray(im, float) / 255; dist = nd.distance_transform_edt(a > .5); h = np.clip(dist / 7, 0, 1) ** .7

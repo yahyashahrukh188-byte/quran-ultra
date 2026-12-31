@@ -1,0 +1,37 @@
+#version 300 es
+precision highp float; out vec4 O;
+uniform vec2 R; uniform vec2 J; uniform vec3 S; /* sun dir */ uniform vec3 M; /* moon dir */ uniform float NIGHT, EXPO, COVER, HZ, FOV, SEED;
+const float PI=3.14159265, Re=6371e3, Ra=6471e3; const vec3 bR=vec3(5.8e-6,13.5e-6,33.1e-6); const float bM=3.4e-6; const vec3 bO=vec3(0.65e-6,1.88e-6,0.085e-6);
+float h1(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);} float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float n2(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+float fbm2(vec2 p,int o){float a=.5,s=0.;mat2 m=mat2(.8,.6,-.6,.8);for(int i=0;i<o;i++){s+=a*n2(p);p=m*p*2.03;a*=.5;}return s;}
+vec2 hit(vec3 o,vec3 d,float r){float b=dot(o,d),c=dot(o,o)-r*r,q=b*b-c;if(q<0.)return vec2(1e9,-1e9);q=sqrt(q);return vec2(-b-q,-b+q);}
+vec3 dens(float h){return vec3(exp(-h/8000.),exp(-h/1200.),max(0.,1.-abs(h-25000.)/15000.));}
+vec3 opt(vec3 p,vec3 d){float g=hit(p,d,Re-200.).x;if(g>0.&&g<1e8)return vec3(1e9);float t=hit(p,d,Ra).y,s=t/12.;vec3 a=vec3(0);for(int i=0;i<12;i++)a+=dens(length(p+d*(float(i)+.5)*s)-Re)*s;return a;}
+vec3 trans(vec3 o){return exp(-(bR*o.x+vec3(bM*1.1)*o.y+bO*o.z));}
+vec3 sky(vec3 d,vec3 s,float maxd,out vec3 T){vec3 o=vec3(0,Re+400.,0);float t=min(hit(o,d,Ra).y,maxd);float g=hit(o,d,Re).x;if(g>0.)t=min(t,g);const int N=40;vec3 a=vec3(0),r=vec3(0),m=vec3(0);float pt=0.;for(int i=0;i<N;i++){float f=(float(i)+1.)/float(N);float nt=t*f*f;float st=nt-pt;vec3 p=o+d*(pt+st*.5);pt=nt;vec3 q=dens(length(p)-Re)*st;vec3 l=opt(p,s);vec3 k=trans(a+q*.5+l);a+=q;r+=q.x*k;m+=q.y*k;/* a little light that has bounced more than once */ r+=q.x*trans(a+l*.25)*vec3(.10,.11,.13)*smoothstep(-.18,.12,s.y);}
+ float mu=dot(d,s);float pr=3./(16.*PI)*(1.+mu*mu);float gM=.78;float pm=3./(8.*PI)*((1.-gM*gM)*(1.+mu*mu))/((2.+gM*gM)*pow(1.+gM*gM-2.*gM*mu,1.5));T=trans(a);return 20.*(r*bR*pr+m*bM*pm);}
+vec3 sunCol(vec3 s){return 20.*trans(opt(vec3(0,Re+400.,0),normalize(vec3(s.x,max(s.y,-.02),s.z))));}
+/* clouds: a layer between two heights */
+const float C0=2600.,C1=4300.;
+float cloud(vec3 p,bool fine){float h=(p.y-C0)/(C1-C0);if(h<0.||h>1.)return 0.;vec3 q=p*vec3(.00016,.00030,.00024)+vec3(SEED,0,SEED*1.7);vec3 w=vec3(n3(q*1.3+7.),n3(q*1.3+21.),n3(q*1.3+43.))-.5;q+=w*.9;float a=n3(q)*.55+n3(q*2.1+3.)*.27+n3(q*4.3+9.)*.13;float cov=fbm2(p.xz*.000055+SEED*3.1,3);float d=a-(1.-COVER*(.35+1.15*cov));d-=.25*h*h+.18*(1.-smoothstep(0.,.18,h));if(d<=-.12)return 0.;if(fine){d-=.11*n3(q*9.7)+.06*n3(q*21.)+.03*n3(q*43.);}return clamp(d*3.6,0.,1.);}
+vec4 clouds(vec3 o,vec3 d,vec3 s,vec3 sc,vec3 am){if(d.y<.012)return vec4(0,0,0,1);float t0=(C0-o.y)/d.y,t1=(C1-o.y)/d.y;if(t0>90000.)return vec4(0,0,0,1);t1=min(t1,t0+14000.);const int N=72;float st=(t1-t0)/float(N);float t=t0+st*h2(gl_FragCoord.xy+17.);vec3 L=vec3(0);float T=1.;float mu=dot(d,s);float g=.76;float hg=mix((1.-g*g)/pow(1.+g*g-2.*g*mu,1.5),(1.-.09)/pow(1.+.09+.6*mu,1.5)*.9,.45)/(4.*PI)*3.2;
+ for(int i=0;i<N;i++){vec3 p=o+d*t;float q=cloud(p,true);if(q>.003){float od=0.;vec3 lp=p;float ls=70.;for(int k=0;k<7;k++){lp+=s*ls;od+=cloud(lp,k<3)*ls;ls*=1.55;}float ex=q*.0042;float li=exp(-od*.0042)+.42*exp(-od*.0011)+.12*exp(-od*.0003);float pw=1.-.55*exp(-q*9.);float h=(p.y-C0)/(C1-C0);vec3 c=sc*li*hg*pw+am*(.55+.65*h);float a=1.-exp(-ex*st);L+=T*a*c;T*=1.-a;if(T<.01)break;}t+=st;}
+ float far=smoothstep(26000.,88000.,t0);T=mix(T,1.,far);L*=1.-far;return vec4(L,T);}
+/* sand */
+float ridge(float x){return 1.-abs(2.*fract(x)-1.);}
+float dune(vec2 p,int lod){vec2 w=vec2(fbm2(p*.0011+3.,3),fbm2(p*.0011+19.,3))-.5;vec2 q=p+w*620.;float a=q.y*.0021+q.x*.00042+w.x*.6;float r=ridge(a);float amp=.45+.9*fbm2(p*.0006+40.,2);float b=smoothstep(0.,1.,pow(r,1.25));float h=b*62.*amp;float a2=q.y*.0061-q.x*.0027+w.y*1.4;h+=pow(ridge(a2),1.4)*13.*(1.-.5*b);h+=fbm2(p*.004,3)*16.;if(lod>0){h+=fbm2(p*.03,3)*1.1;}return h-58.;}
+vec3 dn(vec2 p,float e,int l){return normalize(vec3(dune(p-vec2(e,0),l)-dune(p+vec2(e,0),l),2.*e,dune(p-vec2(0,e),l)-dune(p+vec2(0,e),l)));}
+float march(vec3 o,vec3 d,float far){float t=4.,pt=t;for(int i=0;i<620;i++){vec3 p=o+d*t;float h=p.y-dune(p.xz,0);if(h<.0006*t){float a=pt,b=t;for(int k=0;k<7;k++){float m=.5*(a+b);vec3 q=o+d*m;if(q.y<dune(q.xz,1))b=m;else a=m;}return b;}pt=t;t+=max(.26*h,.0016*t);if(t>far)return -1.;}return d.y<0.?t:-1.;}
+float shade(vec3 p,vec3 s){float r=1.,t=6.;for(int i=0;i<46;i++){vec3 q=p+s*t;float h=q.y-dune(q.xz,0);r=min(r,22.*h/t);if(r<.01||q.y>90.)break;t+=clamp(h*.6,4.,90.);}return clamp(r,0.,1.);}
+float star(vec3 d,float k){vec3 p=d*k;vec3 i=floor(p),f=fract(p)-.5;float r=h1(i);if(r<.985)return 0.;vec3 c=(vec3(h1(i+3.),h1(i+7.),h1(i+13.))-.5)*.6;float m=pow(h1(i+29.),7.)*2.6+.035;return m*exp(-dot(f-c,f-c)*70.);}
+void main(){vec2 uv=(gl_FragCoord.xy+J)/R;float f=1./tan(FOV*.5);vec2 q=vec2((uv.x-.5)*2.*R.x/R.y,(uv.y-HZ)*2.)/f;vec3 d=normalize(vec3(q.x,q.y,-1.));vec3 o=vec3(0,24.,0);float up=max(d.y,.0);
+ vec3 T;vec3 c=sky(d,S,1e9,T);vec3 sc=sunCol(S)*smoothstep(-.05,.03,S.y);vec3 TT;vec3 zen=sky(normalize(vec3(.1,1.,.2)),S,1e9,TT);vec3 anti=sky(normalize(vec3(-S.x,.35,S.z*.2+.6)),S,1e9,TT);vec3 am=(zen*1.4+anti)*1.7;
+ vec3 mc=vec3(.62,.74,1.)*.020*NIGHT;vec3 night=(vec3(.00075,.0016,.0043)*(1.-.45*smoothstep(0.,.7,d.y))+vec3(.0052,.0058,.0085)*exp(-up*8.)*.62)*NIGHT;
+ float lum=dot(c,vec3(.33));float vis=NIGHT*smoothstep(.0,.16,d.y);if(vis>0.){float mw=fbm2(vec2(dot(d,normalize(vec3(.8,.5,.35)))*5.,dot(d,normalize(vec3(-.3,.2,.9)))*2.)*1.6+9.,5);float band=exp(-pow(dot(d,normalize(vec3(.62,-.55,.42)))*3.4+(mw-.5)*.5,2.)*2.2);vec3 st=vec3(1.,.97,.93)*(star(d,190.)+.55*star(d.yzx,310.))+vec3(.0062,.0058,.0070)*band*smoothstep(.30,.72,mw)*0.;night+=st*vis*.55;}
+ float mu=max(dot(d,M),0.);night+=NIGHT*vec3(.55,.66,.9)*.0011*pow(mu,8.);c+=night;
+ vec4 k=clouds(o,d,S.y>-.09?normalize(vec3(S.x,max(S.y,.018),S.z)):M,S.y>-.09?sunCol(vec3(S.x,max(S.y,.004),S.z))*smoothstep(-.10,.02,S.y):mc*.8,am*.30+vec3(.0009,.0014,.0028)*NIGHT);float dist=exp(-2600./max(d.y,.02)*.000012);c=mix(c,c*k.a+k.rgb,dist);
+ float t=d.y<.09?march(o,d,14000.):-1.;if(t>0.){vec3 p=o+d*t;vec3 n=dn(p.xz,max(.35,t*.0016),1);float rip=0.;if(t<420.){float fd=1.-smoothstep(60.,420.,t);float ph=p.x*1.9+p.z*.62+fbm2(p.xz*.09,3)*9.;vec2 g=vec2(cos(ph)*1.9,cos(ph)*.62)*.056*fd*(.5+.8*fbm2(p.xz*.05,2));n=normalize(n+vec3(-g.x,0,-g.y));}
+  vec3 al=mix(vec3(.52,.335,.19),vec3(.62,.43,.26),fbm2(p.xz*.012,3));al*=.93+.14*fbm2(p.xz*3.1,2);vec3 L=S.y>-.03?S:M;float dl=max(dot(n,L),0.);float sh=dl>0.?shade(p+n*.6,L):0.;vec3 li=(S.y>-.03?sc:mc*3.4)*dl*sh/PI;float so=.5+.5*n.y;vec3 amb=am*.34*so+vec3(.0050,.0078,.0140)*NIGHT*so;vec3 bo=(S.y>-.03?sc:mc)*.05*(1.-so)*al;vec3 g=al*(li*1.25+amb)+bo*al;/* haze */vec3 X;vec3 hz=sky(normalize(vec3(d.x,.012,d.z)),S,1e9,X)+vec3(.0032,.0040,.0066)*NIGHT+NIGHT*vec3(.55,.66,.9)*.0016*pow(max(dot(normalize(vec3(d.x,.1,d.z)),M),0.),8.);float f0=1.-exp(-pow(t/5200.,1.25));c=mix(g,hz,f0);}
+ c*=EXPO;c=max(c,0.);/* film curve */c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));O=vec4(c,1);}

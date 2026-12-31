@@ -1,4 +1,4 @@
-<div id="opening" role="img" aria-label="Quran Ultra"><canvas></canvas></div>
+<div id="opening" role="img" aria-label="Suhuf"><canvas></canvas></div>
 <style>#opening{position:fixed;inset:0;z-index:99;background:#000;cursor:pointer}#opening canvas{width:100%;height:100%;display:block}#opening p{position:absolute;inset:0;margin:0;display:grid;place-content:center;color:#C8AA70;font:36px Georgia,serif;letter-spacing:.14em}</style>
 <script>
 /* The opening starts with the page, before the app has loaded, and runs on its own thread so loading cannot make it stutter. */
@@ -7,7 +7,7 @@ const box=document.getElementById('opening'),cv=box.firstChild,still=matchMedia(
 try{const s=JSON.parse(localStorage.getItem('settings')||'{}').state;off=s&&s.splash===false}catch(e){}if(/[?&]studio=1/.test(location.search))off=true;
 let gone=false,ready=false,send=()=>{};
 const finish=()=>{if(gone)return;gone=true;box.style.transition='opacity .45s';box.style.opacity=0;setTimeout(()=>box.remove(),460)};
-const plain=()=>{box.innerHTML='<p>QURAN ULTRA</p>';send=finish;if(ready)finish()};
+const plain=()=>{box.innerHTML='<p>SUHUF</p>';send=finish;if(ready)finish()};
 self.__ready=()=>{ready=true;send('ready')};
 box.onclick=()=>{if(ready)finish()};
 setTimeout(()=>{if(!gone&&ready)finish()},9000);

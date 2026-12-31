@@ -18,15 +18,15 @@ for old, new in js.items():
     (out / new).write_text(t)
 shutil.rmtree(out / "_expo")
 html = (out / "index.html").read_text(); scripts = [js[s] for s in re.findall(r'<script src="/([^"]+)"', html)]
-about = "Quran Ultra: read the 604-page Madinah mushaf, listen with word-by-word highlighting, search by meaning, study tafsir and word roots, memorise, and see prayer times." if live else "A working preview of Quran Ultra, a mobile Quran app in black and gold. Opens with the name forming from gold dust, then lets you read the 604-page mushaf, search by word or meaning, explore word roots, memorise and see prayer times. Recitations and tafsir load only in the installed app."
+about = "Suhuf: read the 604-page Madinah mushaf, listen with word-by-word highlighting, search by meaning, study tafsir and word roots, memorise, and see prayer times." if live else "A working preview of Suhuf, a mobile Quran app in black and gold. Opens with the name forming from gold dust, then lets you read the 604-page mushaf, search by word or meaning, explore word roots, memorise and see prayer times. Recitations and tafsir load only in the installed app."
 tag = "description" if live else "claude:search"
 (out / ".nojekyll").touch() if live else None
 (out / "index.html").write_text(f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Quran Ultra</title>
+<html lang="en"><head><meta charset="utf-8"><title>Suhuf</title>
 <meta name="{tag}" content="{about}">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body,#root{{height:100%;margin:0;background:#050506}}body{{overflow:hidden}}#root{{display:flex;flex:1}}#w{{position:fixed;inset:0;display:grid;place-items:center;color:#8A857A;font:15px system-ui,sans-serif;text-align:center;padding:24px}}</style></head>
-<body><div id="w">Opening Quran Ultra</div><div id="root"></div>
+<body><div id="w">Opening Suhuf</div><div id="root"></div>
 <script>self.__B=new URL('./',location.href.split('#')[0].split('?')[0]).href;
 try{{localStorage.setItem('_t','1');localStorage.removeItem('_t')}}catch(e){{const m=new Map();Object.defineProperty(window,'localStorage',{{value:{{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)}}}})}}
 try{{history.replaceState(null,'','/')}}catch(e){{}}

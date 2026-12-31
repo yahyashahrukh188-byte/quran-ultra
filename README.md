@@ -1,4 +1,4 @@
-# Quran Ultra
+# Suhuf
 
 A Quran app for iPhone, iPad and Android: the Madinah mushaf page by page, word-by-word listening, tafsir and word roots, a study companion that shows its sources, and memorisation with on-device recitation checking.
 
@@ -65,8 +65,11 @@ The app falls back to the project set in `src/account/config.ts`. The preview bu
 
 ## The studio
 
-`studio/` is a separate, private web app for changing how Quran Ultra looks. It writes a design (plain data, checked by `src/design/look.ts`) to Supabase, and every app reads the live one when it opens. No store update is needed. A design cannot reach the Quran text. Build it with `bash scripts/studio.sh <address of the web app>`; the two must share a domain for the preview to work.
+`studio/` is a separate, private web app for changing how Suhuf looks. It writes a design (plain data, checked by `src/design/look.ts`) to Supabase, and every app reads the live one when it opens. No store update is needed. A design cannot reach the Quran text. Build it with `bash scripts/studio.sh <address of the web app>`; the two must share a domain for the preview to work.
 
 ## Training
 
 `training/finetune.ipynb` teaches an open model from answers readers marked as right. Recitation checking uses Tilawa, an open model that runs on the device.
+
+## Pictures
+The prayer skies and the night and desert backgrounds are rendered by `scripts/sky` (atmospheric scattering, volumetric clouds, ray-marched dunes). The Moon uses NASA's public CGI Moon Kit: NASA's Scientific Visualization Studio, Lunar Reconnaissance Orbiter Camera data.

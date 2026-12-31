@@ -1,22 +1,23 @@
 {
   "expo": {
-    "name": "Quran Ultra",
-    "slug": "quran-ultra",
-    "scheme": "quranultra",
+    "name": "Suhuf",
+    "locales": { "ar": "./assets/ar.json" },
+    "slug": "suhuf",
+    "scheme": "suhuf",
     "version": "1.0.0",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#050506",
     "icon": "./assets/icon.png",
     "ios": {
-      "bundleIdentifier": "app.quranultra",
+      "bundleIdentifier": "app.suhuf",
       "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "app.quranultra",
+      "package": "app.suhuf",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
         "backgroundColor": "#050506"
@@ -49,7 +50,7 @@
         "expo-audio",
         {
           "enableBackgroundPlayback": true,
-          "microphonePermission": "Quran Ultra listens while you recite, to follow your place and point out possible slips. Audio stays on your device."
+          "microphonePermission": "Suhuf listens while you recite, to follow your place and point out possible slips. Audio stays on your device."
         }
       ],
       [
@@ -68,7 +69,7 @@
       [
         "react-native-tilawa",
         {
-          "microphonePermission": "Quran Ultra listens while you recite, to follow your place and point out possible slips. Audio stays on your device."
+          "microphonePermission": "Suhuf listens while you recite, to follow your place and point out possible slips. Audio stays on your device."
         }
       ],
       [

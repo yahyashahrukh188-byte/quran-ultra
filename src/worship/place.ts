@@ -11,7 +11,7 @@ export const setCity = ({ iso, ...place }: Place & { iso: string }) => keep(plac
 
 /** Asked for only when someone turns on prayer times or the Qibla. */
 export async function locate(): Promise<Place> {
-  const p = await Location.requestForegroundPermissionsAsync(); if (!p.granted) throw new Error('Location is off for Quran Ultra. You can turn it on in your phone settings, or type a city.');
+  const p = await Location.requestForegroundPermissionsAsync(); if (!p.granted) throw new Error('Location is off for Suhuf. You can turn it on in your phone settings, or type a city.');
   const at = (await Location.getLastKnownPositionAsync()) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })); const { latitude: lat, longitude: lng } = at.coords; let name = ''; let iso: string | null = null;
   try { const g = (await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng }))[0]; iso = g?.isoCountryCode ?? null; name = g?.city ?? g?.subregion ?? g?.region ?? ''; } catch { /* the name is only a label */ }
   const place = { lat, lng, name: name || `${lat.toFixed(2)}, ${lng.toFixed(2)}` }; keep(place, iso); return place;
