@@ -1,3 +1,4 @@
+export { Oops as ErrorBoundary } from '../../src/ui/Oops';
 import { Tabs } from 'expo-router';
 import { TabBar } from '../../src/ui/TabBar';
 export default function Layout() {

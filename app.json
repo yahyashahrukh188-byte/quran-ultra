@@ -11,25 +11,77 @@
     "ios": {
       "bundleIdentifier": "app.quranultra",
       "supportsTablet": true,
-      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "app.quranultra",
-      "adaptiveIcon": { "foregroundImage": "./assets/icon-foreground.png", "backgroundColor": "#050506" }
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-foreground.png",
+        "backgroundColor": "#050506"
+      }
     },
-    "web": { "bundler": "metro", "output": "single", "favicon": "./assets/icon.png" },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/icon.png"
+    },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "asyncRoutes": false
+        }
+      ],
       "expo-font",
       "expo-sqlite",
       "expo-secure-store",
-      ["expo-splash-screen", { "backgroundColor": "#050506", "image": "./assets/blank.png", "imageWidth": 1 }],
-      ["expo-audio", { "enableBackgroundPlayback": true, "microphonePermission": "Quran Ultra listens while you recite, to follow your place and point out possible slips. Audio stays on your device." }],
-      ["expo-location", { "locationWhenInUsePermission": "Your location is used on this device to work out prayer times and the direction of the Qibla." }],
-      ["expo-notifications", { "color": "#C2A46A", "icon": "./assets/notification.png" }],
-      ["react-native-tilawa", { "microphonePermission": "Quran Ultra listens while you recite, to follow your place and point out possible slips. Audio stays on your device." }],
-      ["expo-build-properties", { "android": { "minSdkVersion": 26 } }]
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#050506",
+          "image": "./assets/blank.png",
+          "imageWidth": 1
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": true,
+          "microphonePermission": "Quran Ultra listens while you recite, to follow your place and point out possible slips. Audio stays on your device."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Your location is used on this device to work out prayer times and the direction of the Qibla."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#C2A46A",
+          "icon": "./assets/notification.png"
+        }
+      ],
+      [
+        "react-native-tilawa",
+        {
+          "microphonePermission": "Quran Ultra listens while you recite, to follow your place and point out possible slips. Audio stays on your device."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ]
     ],
-    "experiments": { "typedRoutes": false }
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }
