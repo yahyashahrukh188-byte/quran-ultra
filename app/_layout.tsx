@@ -6,7 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { canDraw } from '../src/design/canDraw';
@@ -52,11 +52,11 @@ export default function Root() {
       <SafeAreaProvider>
         <ThemeContext.Provider value={theme}>
           <StatusBar style={intro || theme.dark ? 'light' : 'dark'} />
-          {ready ? <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg }, animation: 'fade', animationDuration: 260 }}>
+          {ready ? <View nativeID="stack" style={{ flex: 1 }}><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg }, animation: 'fade', animationDuration: 260 }}>
             <Stack.Screen name="(tabs)" /><Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
             <Stack.Screen name="player" options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical' }} />
             {['settings', 'worship', 'ayah', 'topic/[id]', 'root/[root]', 'saved', 'translations', 'downloads', 'recite', 'learn', 'mistakes', 'roots', 'reciters', 'reciter/[id]', 'hifz-session/[id]', 'search', 'account', 'groups', 'group/[id]', 'khatm', 'insights', 'premium'].map((n) => <Stack.Screen key={n} name={n} options={slide} />)}
-          </Stack> : null}
+          </Stack></View> : null}
           <PortalHost />
           <FlightLayer />
           {intro ? <Safely onFail={() => { reveal(); finish(); }}><Splash onReady={reveal} onDone={finish} /></Safely> : null}

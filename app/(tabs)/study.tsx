@@ -21,7 +21,7 @@ import { useChats, type Message } from '../../src/state/chats';
 import { useMemory } from '../../src/state/memory';
 import { useSettings } from '../../src/state/settings';
 import { Icon } from '../../src/ui/Icon';
-import { Button, IconButton, Khatam, Row, T, Tap, TextLink, styles, tick, pane } from '../../src/ui/kit';
+import { BODY, Button, IconButton, Khatam, Row, T, Tap, TextLink, styles, tick, pane } from '../../src/ui/kit';
 import { Sheet } from '../../src/ui/Sheet';
 
 const IDEAS = ['Help me memorise Al-Mulk in two weeks', 'I feel anxious. What does the Quran say?', 'Play Yasin by Sudais, slowly, with rain', 'Tell me the story of Yusuf', 'How am I doing this week?'];
@@ -52,7 +52,7 @@ export default function Study() {
   const ordered = chats.filter((c) => !find.trim() || c.title.toLowerCase().includes(find.toLowerCase()) || c.messages.some((m) => m.text.toLowerCase().includes(find.toLowerCase()))); const bottom = Math.max(ins.bottom, 12) + 70 + (playing ? 64 : 0);
   return (
     <View style={{ flex: 1, backgroundColor: th.bg }}><Atmosphere scene="arches" veil={chat ? 0.45 : 0} light={[0.5, chat ? 0.02 : 0.24]} reach={chat ? 0.5 : 0.62} density={live ? 1 : 0.55} pattern={chat ? 0.4 : 1} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView {...BODY} style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ paddingTop: ins.top + 6, paddingHorizontal: pad, flexDirection: 'row', alignItems: 'center', minHeight: ins.top + 56 }}><T v="title" style={{ flex: 1 }} accessibilityRole="header">Ask</T>{chat ? <IconButton name="plus" label="New conversation" onPress={() => { abort.current?.abort(); open(null); }} /> : null}<IconButton name="queue" label="Past conversations" onPress={() => setSheet('history')} style={{ marginRight: -10 }} /></View>
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad, paddingBottom: 24, flexGrow: 1 }} onContentSizeChange={() => { if (live) scroll.current?.scrollToEnd({ animated: true }); }}>
           {!chat ? <View style={{ paddingTop: 34 }}><Khatam size={62} /><T v="display" style={{ marginTop: 22 }}>What would you like to understand?</T><T tone="soft" style={{ marginTop: 10 }}>Ask about the Quran or Islam, plan your memorising, or tell the app what to do. It can take several steps, and it remembers what you tell it.</T>

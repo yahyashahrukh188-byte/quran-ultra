@@ -3,5 +3,5 @@ export { useRouter } from 'expo-router';
 export const TURNS = false;
 /** Makes a change on the same page melt in instead of jumping. */
 export const soften = (change: () => void) => change();
-export const settle = (_node: unknown, _dir: number) => {};
+export const settle = (_node: unknown, _on: boolean, _first: boolean) => {};
 export const startTouch = () => {};

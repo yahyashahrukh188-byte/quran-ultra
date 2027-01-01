@@ -1,67 +1,69 @@
 import { useRouter as useExpoRouter } from 'expo-router';
-// @ts-expect-error there are no types for this one
-import { flushSync } from 'react-dom';
 import { useMemo } from 'react';
 
 /**
- * Movement in the browser. A page opens out of the place that was touched and goes back into it. The browser does the drawing with
- * pictures of the two pages, on the graphics chip, so it stays smooth while the next page is still being built.
+ * Movement in the browser. Only place, size and see-through-ness ever change, which the graphics chip does by itself. A new page is
+ * drawn first and moves afterwards, so the work of building it never falls in the middle of a movement.
  */
-type Kind = 'push' | 'pop' | 'up' | 'down' | 'tab' | 'melt';
-type Doc = Document & { startViewTransition?: (f: () => Promise<void> | void) => { finished: Promise<void>; ready: Promise<void>; updateCallbackDone: Promise<void>; skipTransition: () => void } };
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const TURNS = typeof document !== 'undefined' && 'startViewTransition' in document;
-const at = { x: 50, y: 45 }; const from: { x: number; y: number }[] = []; let busy = 0;
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches; const DEEP = 'cubic-bezier(.22,.8,.24,1)', SLIDE = 'cubic-bezier(.32,.72,0,1)';
+/** The page underneath moves a little too, and dims, so the one on top seems to lie over it. */
+const UNDER = [{ transform: 'none', opacity: 1 }, { transform: 'translate3d(-24%,0,0)', opacity: 0.45 }], STAY = [{ opacity: 1 }, { opacity: 0.45 }];
+export const TURNS = typeof document !== 'undefined' && 'animate' in Element.prototype;
+let leaving = false;
 const TABS = new Set(['/', '/quran', '/listen', '/hifz', '/study']);
 const here = () => { const b = (process.env.EXPO_BASE_URL ?? '').replace(/\/$/, ''); const p = location.pathname.startsWith(b) ? location.pathname.slice(b.length) : location.pathname; return p.replace(/\/index\.html$/, '/').replace(/(.)\/$/, '$1') || '/'; };
-const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-function run(kind: Kind, change: () => Promise<void> | void, origin = at) {
-  const d = document as Doc; if (!d.startViewTransition || still() || document.visibilityState !== 'visible') { void change(); return; }
-  const el = document.documentElement; const id = ++busy; el.dataset.go = kind; el.style.setProperty('--gx', `${origin.x}%`); el.style.setProperty('--gy', `${origin.y}%`);
-  const t = d.startViewTransition(change); const end = () => { if (id === busy) delete el.dataset.go; };
-  t.ready.catch(() => {}); t.updateCallbackDone.catch(() => {}); t.finished.then(end, end);
+const frames = (n: number, f: () => void) => { const go = () => (n-- > 0 ? requestAnimationFrame(go) : f()); go(); };
+/** The pages of the app lie in one box, the newest last. All but the last are put out of sight. */
+let box: HTMLElement | null = null;
+const pages = (): HTMLElement[] => {
+  if (!box?.isConnected) { box = null; for (const e of document.querySelectorAll<HTMLElement>('#stack div')) if (e.children.length && [...e.children].every((c) => { const k = getComputedStyle(c); return k.position === 'absolute' && k.visibility !== 'hidden'; })) { box = e; break; } }
+  return box ? ([...box.children] as HTMLElement[]) : [];
+};
+/** A page that comes back into sight would play its first appearance again, so that is skipped to its end. */
+const show = (e: HTMLElement) => { const gone = getComputedStyle(e).display === 'none'; e.style.setProperty('display', 'flex', 'important'); if (gone) for (const a of e.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish(); };
+ const hide = (e: HTMLElement) => { const l = pages(); if (e.isConnected && l[l.length - 1] !== e) e.style.setProperty('display', 'none', 'important'); };
+/** Opens a page over the one before it. */
+function open(go: () => void, up: boolean) {
+  const was = pages(); const under = was[was.length - 1]; if (!under || still() || !box) { go(); return; }
+  let done = false; const eye = new MutationObserver(() => { const l = pages(); const top = l[l.length - 1]; if (done || !top || top === under) return; done = true; eye.disconnect(); arrive(top); });
+  const arrive = (top: HTMLElement) => {
+    show(under); top.style.willChange = 'transform'; const t = { duration: up ? 460 : 400, easing: SLIDE, fill: 'both' as const };
+    const all = [top.animate([{ transform: up ? 'translate3d(0,100%,0)' : 'translate3d(100%,0,0)' }, { transform: 'none' }], t), under.animate(up ? STAY : UNDER, t)]; all.forEach((a) => a.pause()); frames(2, () => all.forEach((a) => a.play()));
+    const end = () => { top.style.willChange = ''; hide(under); all.forEach((a) => a.cancel()); }; all[0].finished.then(end, () => {});
+  };
+  eye.observe(box, { childList: true }); setTimeout(() => eye.disconnect(), 1500); frames(1, go);
 }
-/** The address changes once the next page has been drawn. */
-function turn(kind: Kind, go: () => void, origin?: { x: number; y: number }) { run(kind, async () => { const was = location.href; go(); for (let i = 0; i < 40 && location.href === was; i++) await wait(8); await wait(24); }, origin); }
+/** Lets the page on top go, and only then takes it away. */
+function leave(go: () => void, down: boolean, home = false) {
+  if (leaving) return; const l = pages(); const top = l[l.length - 1]; const under = home ? l[0] : l[l.length - 2]; if (!top || !under || top === under || still()) { go(); return; }
+  leaving = true; show(under); top.style.willChange = 'transform'; top.style.pointerEvents = 'none'; const t = { duration: down ? 340 : 340, easing: SLIDE, fill: 'both' as const };
+  const all = [top.animate([{ transform: 'none' }, { transform: down ? 'translate3d(0,100%,0)' : 'translate3d(100%,0,0)' }], t), under.animate([...(down ? STAY : UNDER)].reverse(), t)]; all.forEach((a) => a.pause()); frames(2, () => all.forEach((a) => a.play()));
+  // Only once it is out of sight is it taken away, so that work is never seen.
+  const end = () => { leaving = false; all[1].cancel(); go(); setTimeout(() => { if (top.isConnected && pages().pop() === top) { all[0].cancel(); top.style.pointerEvents = ''; top.style.willChange = ''; } }, 700); }; all[0].finished.then(end, end);
+}
 const pathOf = (href: unknown) => String(typeof href === 'string' ? href : (href as { pathname?: string })?.pathname ?? '').split('?')[0].replace('/(tabs)', '') || '/';
 export function useRouter(): ReturnType<typeof useExpoRouter> {
   const r = useExpoRouter();
   return useMemo(() => {
-    const open = (f: typeof r.push): typeof r.push => (href, o) => { const to = pathOf(href), now = here(); if (to === now) { soften(() => f(href, o)); return; } if (TABS.has(to)) { turn(TABS.has(now) ? 'tab' : 'pop', () => f(href, o)); return; } from.push({ ...at }); turn(to === '/player' ? 'up' : 'push', () => f(href, o)); };
-    const leave = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => turn(here() === '/player' ? 'down' : 'pop', () => f(...a), from.pop());
-    return { ...r, push: open(r.push), navigate: open(r.navigate), replace: (href, o) => { const to = pathOf(href); if (TABS.has(to)) leave(r.replace)(href, o); else turn(here() === '/player' ? 'down' : 'melt', () => r.replace(href, o)); }, back: leave(r.back), dismissTo: leave(r.dismissTo) as typeof r.dismissTo };
+    const on = (f: typeof r.push): typeof r.push => (href, o) => { const to = pathOf(href), now = here(); if (to === now) { f(href, o); return; } if (TABS.has(to)) { if (TABS.has(now)) frames(1, () => f(href, o)); else leave(() => f(href, o), now === '/player', true); return; } open(() => f(href, o), to === '/player'); };
+    const off = <A extends unknown[]>(f: (...a: A) => void, all = false) => (...a: A) => leave(() => f(...a), here() === '/player', all);
+    return { ...r, push: on(r.push), navigate: on(r.navigate), replace: (href, o) => { if (TABS.has(pathOf(href))) off(r.replace, true)(href, o); else r.replace(href, o); }, back: off(r.back), dismissTo: off(r.dismissTo) as typeof r.dismissTo };
   }, [r]);
 }
-/** Makes a change on the same page melt in instead of jumping. */
-export function soften(change: () => void) { run('melt', () => flushSync(change)); }
-/** A tab grows the last little way into place as it is opened. */
-export function settle(node: unknown, dir: number) {
-  const el = node as HTMLElement | null; if (!el?.animate || still()) return;
-  el.style.transformOrigin = `${dir > 0 ? 100 : 0}% 60%`; el.animate([{ opacity: TURNS ? 1 : 0, transform: 'scale(1.03)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.16,1,.3,1)' });
+/** What changed on the page comes up softly. */
+export function soften(change: () => void) { const e = touched?.closest('[data-page]')?.querySelector('[data-body]'); change(); if (!still()) e?.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); }
+/** A tab comes up over the one before it. The others are put away once they are covered, so only one is ever being drawn. */
+const tabs = new Set<HTMLElement>(); let tidy = 0;
+export function settle(node: unknown, on: boolean, first: boolean) {
+  const el = node as HTMLElement | null; if (!el) return; const fresh = !tabs.has(el); tabs.add(el); if (!on) return;
+  // Coming back from a page that lay over it, the tab is already there.
+  const was = el.style.visibility === 'hidden' || fresh; el.style.visibility = ''; clearTimeout(tidy); tidy = window.setTimeout(() => tabs.forEach((x) => { if (!x.isConnected) tabs.delete(x); else if (x !== el) x.style.visibility = 'hidden'; }), 450);
+  if (!was || first || still()) return; const body = el.querySelector<HTMLElement>('[data-body]'); if (!body) return;
+  // The page itself is solid at once, and only what is on it fades up, so the words of two pages are never seen through each other.
+  const a = body.animate([{ opacity: 0, transform: 'translate3d(0,16px,0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: DEEP, fill: 'backwards' }); a.pause(); frames(1, () => a.play());
 }
-
+let touched: HTMLElement | null = null;
 const CSS = `
-::view-transition{pointer-events:none;background:#050506}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.5s;animation-timing-function:cubic-bezier(.32,.72,.15,1);animation-fill-mode:both;transform-origin:var(--gx) var(--gy);will-change:transform,opacity}
-html[data-go=push]::view-transition-new(root),html[data-go=pop]::view-transition-old(root),html[data-go=up]::view-transition-new(root),html[data-go=down]::view-transition-old(root){mix-blend-mode:normal;z-index:2}
-html[data-go=push]::view-transition-old(root),html[data-go=up]::view-transition-old(root),html[data-go=pop]::view-transition-new(root),html[data-go=down]::view-transition-new(root){mix-blend-mode:normal;transform-origin:50% 50%}
-html[data-go=push]::view-transition-new(root){animation-name:go-open}
-html[data-go=push]::view-transition-old(root){animation-name:go-under}
-html[data-go=pop]::view-transition-old(root){animation-name:go-close;animation-duration:.42s}
-html[data-go=pop]::view-transition-new(root){animation-name:go-over}
-html[data-go=up]::view-transition-new(root){animation-name:go-rise;animation-duration:.5s}
-html[data-go=up]::view-transition-old(root){animation-name:go-under;animation-duration:.5s}
-html[data-go=down]::view-transition-old(root){animation-name:go-fall;animation-duration:.36s;animation-timing-function:cubic-bezier(.4,0,.7,.3)}
-html[data-go=down]::view-transition-new(root){animation-name:go-over}
-html[data-go=tab]::view-transition-old(root),html[data-go=melt]::view-transition-old(root){animation:none;mix-blend-mode:normal}
-html[data-go=tab]::view-transition-new(root),html[data-go=melt]::view-transition-new(root){animation:go-melt .24s cubic-bezier(.3,.6,.3,1) both;mix-blend-mode:normal}
-@keyframes go-melt{from{opacity:0}}
-@keyframes go-open{0%{opacity:0;transform:scale(.84);clip-path:inset(0 round 44px)}28%{opacity:1}100%{opacity:1;transform:none;clip-path:inset(0 round 0)}}
-@keyframes go-close{0%{opacity:1;transform:none;clip-path:inset(0 round 0)}15%{opacity:1}50%{opacity:0}100%{opacity:0;transform:scale(.84);clip-path:inset(0 round 44px)}}
-@keyframes go-under{30%{opacity:.25}to{opacity:.25;transform:scale(1.035)}}
-@keyframes go-over{from{opacity:.2;transform:scale(1.035)}}
-@keyframes go-rise{from{transform:translateY(100%);clip-path:inset(0 round 44px)}to{transform:none;clip-path:inset(0 round 0)}}
-@keyframes go-fall{from{transform:none}to{transform:translateY(100%)}}
 .touch-light{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:1}
 `;
 const WARM = ['rgba(255,238,200,.26)', 'rgba(255,238,200,.10)'], BRIGHT = ['rgba(255,255,255,.5)', 'rgba(255,255,255,.18)'], DIM = ['rgba(120,90,30,.20)', 'rgba(120,90,30,.07)'];
@@ -81,13 +83,14 @@ export function startTouch() {
   const release = (tapped: boolean) => {
     const h = held; held = null; if (!h) return; clearTimeout(h.wait); if (!h.began) { if (!tapped) return; press(h); }
     // A quick tap still shows the whole movement.
-    const left = Math.max(0, 110 - (performance.now() - h.began)); const { down, light, el } = h;
-    setTimeout(() => { const now = getComputedStyle(el).transform; down?.cancel(); if (down && now !== 'none') { const m = new DOMMatrix(now); const k = m.a || 1; el.animate([{ transform: `scale(${k})` }, { transform: `scale(${1 + (1 - k) * 0.35})`, offset: 0.45 }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,.6,.3,1)', composite: 'add' }); } if (light) { light.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'forwards' }); setTimeout(() => light.remove(), 430); } }, left);
+    const left = Math.max(0, 110 - (performance.now() - h.began)); const { down, light, el } = h; const over = tapped ? 0.3 : 0;
+    setTimeout(() => { const now = getComputedStyle(el).transform; down?.cancel(); if (down && now !== 'none') { const m = new DOMMatrix(now); const k = m.a || 1; el.animate([{ transform: `scale(${k})` }, { transform: `scale(${1 + (1 - k) * over})`, offset: 0.5 }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,.6,.3,1)', composite: 'add' }); } if (light) { light.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'forwards' }); setTimeout(() => light.remove(), 430); } }, left);
   };
   addEventListener('pointerdown', (e) => {
-    at.x = Math.round((e.clientX / innerWidth) * 100); at.y = Math.round((e.clientY / innerHeight) * 100); release(false);
-    const el = (e.target as Element).closest?.('[role=button],[role=tab],[role=switch],[role=link],button') as HTMLElement | null; if (!el || el.getAttribute('aria-disabled') === 'true' || e.button > 0) return; const b = el.getBoundingClientRect(); if (b.width * b.height > innerWidth * innerHeight * 0.6) return;
-    const h = { id: e.pointerId, el, began: 0, wait: 0, x: e.clientX, y: e.clientY }; held = h; h.wait = window.setTimeout(() => press(h), e.pointerType === 'touch' ? 45 : 0);
+    release(false);
+    const el = (e.target as Element).closest?.('[role=button],[role=tab],[role=switch],[role=link],button') as HTMLElement | null; if (!el || el.getAttribute('aria-disabled') === 'true' || e.button > 0) return; touched = el; const b = el.getBoundingClientRect(); if (b.width * b.height > innerWidth * innerHeight * 0.6) return;
+    const h = { id: e.pointerId, el, began: 0, wait: 0, x: e.clientX, y: e.clientY }; held = h; h.wait = window.setTimeout(() => press(h), e.pointerType === 'touch' ? 85 : 0);
   }, { capture: true, passive: true });
+  addEventListener('pointermove', (e) => { if (held && Math.hypot(e.clientX - held.x, e.clientY - held.y) > 9) release(false); }, { capture: true, passive: true });
   addEventListener('pointerup', () => release(true), { capture: true, passive: true }); addEventListener('pointercancel', () => release(false), { capture: true, passive: true });
 }

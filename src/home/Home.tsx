@@ -25,7 +25,7 @@ import { Greeting } from '../ui/Greeting';
 import { Icon, type IconName } from '../ui/Icon';
 import { Rings, ringColors, useToday } from '../ui/Rings';
 import { Sheet } from '../ui/Sheet';
-import { Button, IconButton, Row, Section, Stepper, T, TAB_SPACE, Tap, TextLink, drop, pane } from '../ui/kit';
+import { BODY, Button, IconButton, Row, Section, Stepper, T, TAB_SPACE, Tap, TextLink, drop, pane } from '../ui/kit';
 import { PRAYERS, clock, hijri, minuteOf, nextPrayer, skyTimes, timesFor, until } from '../worship/prayer';
 import { Sky } from '../worship/Sky';
 import { Decor, Moving } from './Decor';
@@ -45,7 +45,7 @@ export function Home({ look }: { look: Look }) {
   return (
     <View style={{ flex: 1, backgroundColor: th.bg }}>
       <Atmosphere clear scene="night" veil={n > 1 ? 0.28 : 0} light={[0.8, 0.05]} reach={0.6} density={look.dust === 'off' ? 0 : look.dust === 'quiet' ? 0.3 : 0.85} pattern={0} />
-      <Animated.ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad, paddingTop: ins.top + 8, paddingBottom: ins.bottom + TAB_SPACE + (playing ? 60 : 0) }}>
+      <Animated.ScrollView {...BODY} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad, paddingTop: ins.top + 8, paddingBottom: ins.bottom + TAB_SPACE + (playing ? 60 : 0) }}>
         <Decor kind={look.decor} top={ins.top} />
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}><View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }} accessible accessibilityLabel="Suhuf"><T v="heading" style={{ fontSize: 20, ...over(th.dark) }}>Suhuf</T><T v="arabic" tone="gold" style={{ fontSize: 22, lineHeight: 44, ...over(th.dark) }}>صُحُف</T></View><IconButton name="search" label="Search" onPress={() => router.push('/search')} /><IconButton name="settings" label="Settings" onPress={() => router.push('/settings')} style={{ marginRight: -10 }} /></View>
         {n > 1 ? <Spread rows={rows} n={n} draw={(r, i) => <Animated.View key={r[0].id} entering={enter(i)} style={r.length > 1 ? { flexDirection: 'row', gap: 14 } : undefined}>{r.map((b) => <View key={b.id} {...mark(b)} style={r.length > 1 ? { flex: 1 } : undefined}><Part b={b} look={look} openAims={() => setAims(true)} /></View>)}</Animated.View>} /> : <View style={{ gap: 18, paddingTop: 12 }}>{rows.map((r, i) => <Animated.View key={r[0].id} entering={enter(i)} style={r.length > 1 ? { flexDirection: 'row', gap: 14 } : undefined}>{r.map((b) => <View key={b.id} {...mark(b)} style={r.length > 1 || b.half ? { flex: 1 } : undefined}><Part b={b} look={look} openAims={() => setAims(true)} /></View>)}{r.length === 1 && r[0].half ? <View style={{ flex: 1 }} /> : null}</Animated.View>)}</View>}

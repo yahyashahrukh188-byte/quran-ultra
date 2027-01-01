@@ -34,6 +34,8 @@ export function T({ v = 'body', tone = 'ink', style, center, ...p }: TextProps &
 export const tick = () => { if (useSettings.getState().haptics && Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {}); };
 export const thud = () => { if (useSettings.getState().haptics && Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => {}); };
 
+/** In the browser these move by style alone, off the main thread. */
+export const GLIDE = (Platform.OS === 'web' ? { transitionProperty: 'transform, background-color, border-color', transitionDuration: '380ms', transitionTimingFunction: 'cubic-bezier(.3,1.25,.45,1)' } : null) as ViewStyle | null;
 /** Any tappable thing. Gives slightly under the finger and settles with a spring. */
 const AP = Animated.createAnimatedComponent(Pressable);
 export function Tap({ style, scale = 0.97, onPressIn, onPressOut, ...p }: Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; scale?: number }) {
@@ -106,24 +108,26 @@ export function Row({ title, sub, right, icon, onPress, last, label }: { title: 
 }
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   const th = useTheme(); const k = useSharedValue(on ? 1 : 0); useEffect(() => { k.value = withSpring(on ? 1 : 0, spring.tap); }, [on, k]);
+  if (Platform.OS === 'web') return <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} hitSlop={8} onPress={() => { tick(); onChange(!on); }}><View style={[{ width: 48, height: 28, borderRadius: 14, justifyContent: 'center', backgroundColor: on ? th.green : th.dark ? '#34383A' : '#CFCDC2' }, GLIDE]}><View style={[{ width: 24, height: 24, borderRadius: 12, backgroundColor: th.dark ? '#FBF7EC' : '#FFFFFF', transform: [{ translateX: on ? 22 : 2 }] }, GLIDE]} /></View></Pressable>;
   const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(k.value, [0, 1], [th.dark ? '#34383A' : '#CFCDC2', th.green]) }));
   const knob = useAnimatedStyle(() => ({ width: 24 + 7 * Math.sin(Math.PI * Math.min(1, Math.max(0, k.value))), transform: [{ translateX: 2 + 20 * k.value - 7 * Math.sin(Math.PI * Math.min(1, Math.max(0, k.value))) * k.value }] }));
   return <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} hitSlop={8} onPress={() => { tick(); onChange(!on); }}><Animated.View style={[{ width: 48, height: 28, borderRadius: 14, justifyContent: 'center' }, track]}><Animated.View style={[{ width: 24, height: 24, borderRadius: 12, backgroundColor: th.dark ? '#FBF7EC' : '#FFFFFF' }, knob]} /></Animated.View></Pressable>;
 }
+const WIDE_TOO = (Platform.OS === 'web' ? { transitionProperty: 'transform, width' } : null) as ViewStyle | null;
 /** A row of choices with a gold line that slides to the current one. */
 export function Tabs<K extends string>({ items, value, onChange, style }: { items: { key: K; label: string }[]; value: K; onChange: (k: K) => void; style?: StyleProp<ViewStyle> }) {
   const th = useTheme(); const x = useSharedValue(0); const w = useSharedValue(0); const seen = useSharedValue(0);
   const layouts = useSharedValue<Record<string, [number, number]>>({});
-  const place = (k: string, animate: boolean) => { const l = layouts.value[k]; if (!l) return; if (animate) { x.value = withSpring(l[0], spring.soft); w.value = withSpring(l[1], spring.soft); } else { x.value = l[0]; w.value = l[1]; } seen.value = 1; };
+  const [pill, setPill] = useState<[number, number] | null>(null); const web = Platform.OS === 'web'; const place = (k: string, animate: boolean) => { const l = layouts.value[k]; if (!l) return; if (web) { setPill(l); return; } if (animate) { x.value = withSpring(l[0], spring.soft); w.value = withSpring(l[1], spring.soft); } else { x.value = l[0]; w.value = l[1]; } seen.value = 1; };
   useEffect(() => { place(value, true); }, [value]);  // eslint-disable-line react-hooks/exhaustive-deps
   const bar = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }], width: w.value, opacity: seen.value }));
   return (
     <View style={[pane(th, 23), { alignSelf: 'flex-start', maxWidth: '100%', overflow: 'hidden', marginVertical: 6 }, style]} accessibilityRole="tablist">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 3 }}>
-        <Animated.View style={[{ position: 'absolute', top: 3, bottom: 3, left: 0, borderRadius: 20, backgroundColor: th.greenWash, boxShadow: rim(th) }, bar]} />
+        {web ? (pill ? <View style={[{ position: 'absolute', top: 3, bottom: 3, left: 0, borderRadius: 20, backgroundColor: th.greenWash, boxShadow: rim(th), width: pill[1], transform: [{ translateX: pill[0] }] }, GLIDE, WIDE_TOO]} /> : null) : <Animated.View style={[{ position: 'absolute', top: 3, bottom: 3, left: 0, borderRadius: 20, backgroundColor: th.greenWash, boxShadow: rim(th) }, bar]} />}
         {items.map((it) => { const on = it.key === value; return (
           <Pressable key={it.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { tick(); if (!on) soften(() => onChange(it.key)); }} style={{ minHeight: 40, paddingHorizontal: 17, justifyContent: 'center' }}
-            onLayout={(e) => { const { x: lx, width } = e.nativeEvent.layout; layouts.value = { ...layouts.value, [it.key]: [lx, width] }; if (on) { x.value = lx; w.value = width; seen.value = 1; } }}>
+            onLayout={(e) => { const { x: lx, width } = e.nativeEvent.layout; layouts.value = { ...layouts.value, [it.key]: [lx, width] }; if (on) { if (web) setPill([lx, width]); else { x.value = lx; w.value = width; seen.value = 1; } } }}>
             <T v="label" tone={on ? 'ink' : 'soft'}>{it.label}</T>
           </Pressable>); })}
       </ScrollView>
@@ -133,7 +137,7 @@ export function Tabs<K extends string>({ items, value, onChange, style }: { item
 export function Choice<K extends string | number>({ items, value, onChange }: { items: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
   const th = useTheme();
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{items.map((it) => { const on = it.key === value; return (
-    <Tap key={String(it.key)} accessibilityState={{ selected: on }} accessibilityLabel={it.label} onPress={() => { tick(); soften(() => onChange(it.key)); }} style={{ minHeight: 42, paddingHorizontal: 16, justifyContent: 'center', ...pane(th, 21), ...(on ? { borderColor: th.green, backgroundColor: th.greenWash } : {}) }}><T v="label" tone={on ? 'ink' : 'soft'}>{it.label}</T></Tap>); })}</View>;
+    <Tap key={String(it.key)} accessibilityState={{ selected: on }} accessibilityLabel={it.label} onPress={() => { tick(); onChange(it.key); }} style={{ minHeight: 42, paddingHorizontal: 16, justifyContent: 'center', ...pane(th, 21), ...(on ? { borderColor: th.green, backgroundColor: th.greenWash } : {}) }}><T v="label" tone={on ? 'ink' : 'soft'}>{it.label}</T></Tap>); })}</View>;
 }
 export function Stepper({ value, onChange, min, max, step = 1, label, format = String }: { value: number; onChange: (n: number) => void; min: number; max: number; step?: number; label: string; format?: (n: number) => string }) {
   const go = (d: number) => { const n = Math.min(max, Math.max(min, +(value + d).toFixed(2))); if (n !== value) { tick(); onChange(n); } };
@@ -146,6 +150,7 @@ export function Section({ title, action, children, style, slab }: { slab?: boole
 export function TextLink({ title, onPress }: { title: string; onPress: () => void }) { return <Tap onPress={onPress} hitSlop={12} accessibilityLabel={title}><T v="label" tone="gold">{title}</T></Tap>; }
 
 export const TAB_SPACE = 104;
+export const PAGE = { dataSet: { page: '1' } } as object, BODY = { dataSet: { body: '1' } } as object;
 /** A page settles into place as it opens. If the movement cannot run, the page is simply there. */
 const ARRIVE = (Platform.OS === 'web' && !TURNS && typeof matchMedia !== 'undefined' && !matchMedia('(prefers-reduced-motion: reduce)').matches ? { animationName: { from: { opacity: 0, transform: [{ translateY: 18 }, { scale: 0.985 }] }, to: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] } }, animationDuration: '420ms', animationTimingFunction: 'ease-out' } : null) as object | null;
 export function Page({ children, title, back, right, atmosphere, scroll = true, refSpace = TAB_SPACE, header }: { children: ReactNode; title?: string; back?: boolean; right?: ReactNode; atmosphere?: ReactNode; scroll?: boolean; refSpace?: number; header?: ReactNode }) {
@@ -157,9 +162,9 @@ export function Page({ children, title, back, right, atmosphere, scroll = true, 
       <View style={{ flex: 1 }}>{title ? <T v={back ? 'heading' : 'title'} accessibilityRole="header" numberOfLines={1}>{title}</T> : null}</View>{right}
     </View>) : null;
   return (
-    <View style={{ flex: 1, backgroundColor: th.bg }}>{atmosphere ?? <Atmosphere scene="marble" veil={0.66} light={[0.85, 0.02]} reach={0.55} density={0.2} pattern={0} />}
+    <View {...PAGE} style={{ flex: 1, backgroundColor: th.bg }}>{atmosphere ?? <Atmosphere scene="marble" veil={0.66} light={[0.85, 0.02]} reach={0.55} density={0.2} pattern={0} />}
       {top}{header ? <View style={{ paddingHorizontal: pad }}>{header}</View> : null}
-      <Animated.View style={[{ flex: 1 }, back ? ARRIVE : null]}>{scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad, paddingTop: top ? 6 : ins.top + 10, paddingBottom: ins.bottom + refSpace }}>{children}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>}</Animated.View>
+      <Animated.View {...BODY} style={[{ flex: 1 }, back ? ARRIVE : null]}>{scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad, paddingTop: top ? 6 : ins.top + 10, paddingBottom: ins.bottom + refSpace }}>{children}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>}</Animated.View>
     </View>
   );
 }
