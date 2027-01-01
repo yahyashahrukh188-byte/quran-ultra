@@ -1,0 +1,2 @@
+import { expect, it } from 'vitest'; import { aloud } from '../src/ai/aloud';
+it('reads an answer without symbols and never recites the Quran in a machine voice', () => { const t = aloud('## Patience\n\n- **Hold on** — it passes.\n\n[[94:5]]\n\nSee *this*.', () => 'With hardship [will be] ease.').join(' '); expect(t).toContain('Hold on'); expect(t).not.toMatch(/[*#[\]]/); expect(t).toMatch(/ayah 5\. With hardship ease\./); expect(t).not.toMatch(/[\u0600-\u06FF]/); });

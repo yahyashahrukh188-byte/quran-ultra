@@ -1,19 +1,19 @@
 import { Fragment, memo, useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BASMALAH, SURAHS, ayahMark, firstAyahOfPage, juzOf, pageLines, surahOf, type MushafLine } from '../data/quran';
-import { tajweedSpans } from '../data/tajweed';
+import { basmalahSpans, tajweedSpans } from '../data/tajweed';
 import { F, useTheme } from '../design/theme';
 import { T } from '../ui/kit';
 import { TajweedWord, wordSlices } from './QuranText';
 import { SurahBand } from './SurahBand';
 
-const FIT = 17.3; // widest line, in ems, that is set at full size; longer lines are eased down to fit
+const FIT = 17.8; // widest line, in ems, that is set at full size; longer lines are eased down to fit
 interface LineProps { line: MushafLine; width: number; size: number; height: number; activeAyah: number | null; activeWords: [number, number] | null; picked: number | null; tajweed: boolean; onTap: (ayah: number) => void; onHold: (ayah: number) => void }
 const Line = memo(function Line({ line, width, size, height, activeAyah, activeWords, picked, tajweed, onTap, onHold }: LineProps) {
   const th = useTheme();
   if (line.kind === 'header') return <SurahBand surah={line.surah} width={width} height={height} />;
   const base = { fontFamily: F.quran, color: th.quran, lineHeight: height, includeFontPadding: false } as const;
-  if (line.kind === 'basmalah') return <View style={{ height, justifyContent: 'center' }}><Text allowFontScaling={false} style={[base, { fontSize: size, textAlign: 'center', writingDirection: 'rtl' }]}>{BASMALAH}</Text></View>;
+  if (line.kind === 'basmalah') return <View style={{ height, justifyContent: 'center' }}><Text allowFontScaling={false} style={[base, { fontSize: size, textAlign: 'center', writingDirection: 'rtl' }]}>{tajweed ? <TajweedWord text={BASMALAH} at={0} spans={basmalahSpans()} /> : BASMALAH}</Text></View>;
   const fs = Math.min(size, width / (line.em + 0.1));
   // Gaps between words are real elements, so the light behind an ayah runs unbroken from its first word to its last.
   const lit = (ayah: number) => ayah === activeAyah || ayah === picked; const n = line.words.length;
@@ -39,7 +39,7 @@ interface Props { page: number; width: number; height: number; /** Room kept cle
 /** A page of the Madinah mushaf: the same fifteen lines, broken at the same words. */
 export const MushafPage = memo(function MushafPage({ page, width, height, inset, labels, activeAyah, activeWords, picked, tajweed, onTap, onHold }: Props) {
   const lines = useMemo(() => pageLines(page), [page]); const first = firstAyahOfPage(page);
-  const room = height - inset[0] - inset[1]; const inner = Math.min(width - 48, room * 0.68, 780); const lh = Math.min(room / 15, inner / 7); const size = Math.min(inner / FIT, lh / 1.72); const label = { position: 'absolute' as const, width: inner, opacity: labels ? 1 : 0 };
+  const room = height - inset[0] - inset[1]; const inner = Math.min(width - 32, room * 0.68, 780); const lh = Math.min(room / 15, inner / 7); const size = Math.min(inner / FIT, lh / 1.72); const label = { position: 'absolute' as const, width: inner, opacity: labels ? 1 : 0 };
   const has = (l: MushafLine, a: number | null) => a !== null && l.kind === 'text' && l.words[0].ayah <= a && l.words[l.words.length - 1].ayah >= a;
   return (
     <View style={{ width, height, alignItems: 'center', justifyContent: 'center', paddingTop: inset[0], paddingBottom: inset[1] }}>

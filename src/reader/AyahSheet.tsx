@@ -37,6 +37,7 @@ export function AyahSheet({ ayah, onClose }: { ayah: number | null; onClose: () 
         <Row icon="play" title="Play from here" onPress={() => { onClose(); void play(last); }} />
         <Row icon="repeat" title="Repeat a passage" sub="For learning by ear" onPress={() => setMode('repeat')} />
         <Row icon="study" title="Tafsir, words and translations" onPress={() => go(`/ayah?i=${last}`)} />
+        <Row icon="book" title="Tajweed in this ayah" sub="Every rule, and the word it is on" onPress={() => go(`/ayah?i=${last}&tab=tajweed`)} />
         <Row icon="note" title={draft ? 'Edit note' : 'Write a note'} sub={draft ? draft.slice(0, 60) : undefined} onPress={() => setMode('note')} />
         <Row icon="mic" title="Recite from here" sub="Check your memory" onPress={() => go(`/recite?from=${last}&to=${Math.min(end, last + 9)}`)} />
         <Row icon="hifz" title="Memorise this page" onPress={() => { let a = last, b = last; while (a > s.first && pageOf(a - 1) === pageOf(last)) a--; while (b < end && pageOf(b + 1) === pageOf(last)) b++; useHifz.getState().addPortion(a, b); go('/hifz'); }} />

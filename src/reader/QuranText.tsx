@@ -2,7 +2,9 @@ import { memo, useMemo } from 'react';
 import { Platform, Text, type StyleProp, type TextStyle } from 'react-native';
 import { AYAHS, ayahMark, refOf } from '../data/quran';
 import { tajweedColour, tajweedSpans } from '../data/tajweed';
+import { useSettings } from '../state/settings';
 import { cutsLetters } from './joins';
+import { useAir } from './spacing';
 import { F, useTheme } from '../design/theme';
 
 /** Splits the ayah into words with their character offsets, so colouring never alters the text itself. */
@@ -22,18 +24,21 @@ export function TajweedWord({ text, at, spans }: { text: string; at: number; spa
   if (cutsLetters()) parts.forEach((p, k) => { const n = parts[k + 1]; if (n && REACH.test(lastLetter(p.t)) && n.t[0] !== 'ء' && n.t[0] !== ' ') { p.t += JOIN; n.t = JOIN + n.t; } });
   return <>{parts.map((p, k) => (p.c ? <Text key={k} style={{ color: p.c }}>{p.t}</Text> : p.t))}</>;
 }
+const WEB = Platform.OS === 'web';
+/** A line that is not an ayah of its own, such as the Basmalah at the head of a surah. */
+export function ColouredLine({ text, spans }: { text: string; spans: [number, number, number][] }) { const on = useSettings((s) => s.tajweed); return on ? <TajweedWord text={text} at={0} spans={spans} /> : <>{text}</>; }
 /** Words brighten and settle softly as they are recited, in a browser. */
 const SOFT = (Platform.OS === 'web' ? { transitionProperty: 'color, background-color', transitionDuration: '240ms' } : undefined) as object | undefined;
-interface Props { ayah: number; size: number; words?: [number, number] | null; tajweed?: boolean; onWord?: (w: number) => void; mark?: boolean; style?: StyleProp<TextStyle>; hidden?: (w: number) => boolean; lines?: number; /** Separate words to pick out, as opposed to the run being recited. */ marked?: number[] }
+interface Props { ayah: number; size: number; words?: [number, number] | null; /** Follows the reader's setting when left out. */ tajweed?: boolean; onWord?: (w: number) => void; mark?: boolean; style?: StyleProp<TextStyle>; hidden?: (w: number) => boolean; lines?: number; /** Separate words to pick out, as opposed to the run being recited. */ marked?: number[] }
 /** One ayah in the King Fahd Complex Uthmani script. */
-export const QuranText = memo(function QuranText({ ayah, size, words, tajweed, onWord, mark = true, style, hidden, lines, marked }: Props) {
-  const th = useTheme(); const slices = useMemo(() => wordSlices(ayah), [ayah]); const spans = useMemo(() => (tajweed ? tajweedSpans(ayah) : []), [ayah, tajweed]);
-  const r = refOf(ayah); const plain = !words && !tajweed && !onWord && !hidden && !marked;
+export const QuranText = memo(function QuranText({ ayah, size, words, tajweed: asked, onWord, mark = true, style, hidden, lines, marked }: Props) {
+  const th = useTheme(); const liked = useSettings((s) => s.tajweed); const tajweed = asked ?? liked; const air = useAir(); const slices = useMemo(() => wordSlices(ayah), [ayah]); const spans = useMemo(() => (tajweed ? tajweedSpans(ayah) : []), [ayah, tajweed]);
+  const r = refOf(ayah); const plain = Platform.OS === 'web' && !words && !tajweed && !onWord && !hidden && !marked;
   return (
-    <Text numberOfLines={lines} accessibilityLanguage="ar" maxFontSizeMultiplier={1.4} accessibilityLabel={AYAHS[ayah]} style={[{ fontFamily: F.quran, fontSize: size, lineHeight: Math.round(size * 2.2), color: th.quran, writingDirection: 'rtl', textAlign: 'right', includeFontPadding: false }, style]}>
+    <Text numberOfLines={lines} accessibilityLanguage="ar" maxFontSizeMultiplier={1.4} accessibilityLabel={AYAHS[ayah]} style={[{ fontFamily: F.quran, fontSize: size, lineHeight: Math.round(size * (lines ? 2.2 : air.line)), ...(WEB ? { wordSpacing: `${(size * air.word).toFixed(1)}px` } : {}), color: th.quran, writingDirection: 'rtl', textAlign: 'right', includeFontPadding: false }, style]}>
       {plain ? AYAHS[ayah] : slices.map((s, i) => { const on = (!!words && i >= words[0] && i < words[1]) || !!marked?.includes(i); const hide = hidden?.(i); return (
         <Text key={i} onPress={onWord ? () => onWord(i) : undefined} suppressHighlighting style={[SOFT, hide ? { color: 'transparent', backgroundColor: th.wash } : on ? { color: th.dark ? th.goldBright : th.gold, backgroundColor: th.greenWash } : undefined]}>
-          {tajweed && !hide ? <TajweedWord text={s.text} at={s.at} spans={spans} /> : s.text}{i < slices.length - 1 ? ' ' : ''}
+          {tajweed && !hide ? <TajweedWord text={s.text} at={s.at} spans={spans} /> : s.text}{i < slices.length - 1 ? WEB ? ' ' : <Text style={{ letterSpacing: size * air.word }}> </Text> : ''}
         </Text>); })}
       {mark ? <Text style={{ color: th.gold }}>{'\u00a0'}{ayahMark(r.ayah)}</Text> : null}
     </Text>

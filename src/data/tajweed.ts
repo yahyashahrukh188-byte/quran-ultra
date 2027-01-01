@@ -1,4 +1,4 @@
-import { AYAHS } from './quran';
+import { AYAHS, BASMALAH } from './quran';
 /** Four families, as in the printed colour-coded mushafs: grey is not pronounced, green is nasal, blue bounces, and the warm colours are held longer. */
 export type Family = 'silent' | 'nasal' | 'bounce' | 'six' | 'five' | 'stop';
 export const COLOURS: Record<Family, { dark: string; light: string; name: string; note: string }> = {
@@ -73,4 +73,7 @@ function madd(L: Letter[], i: number): string | null {
 const done = new Map<number, [number, number, number][]>();
 /** [start, end, rule] character ranges in the displayed text of the ayah. The text itself is never touched. */
 export function tajweedSpans(ayah: number): [number, number, number][] { let v = done.get(ayah); if (!v) { v = tajweedOf(AYAHS[ayah]); done.set(ayah, v); } return v; }
+let basmalah: [number, number, number][] | null = null; export const basmalahSpans = () => (basmalah ??= tajweedOf(BASMALAH));
+/** The families of rules found in one word, with the first letter of the next, where a nasal sound can land. */
+export function rulesIn(ayah: number, from: number, to: number): TajweedRule[] { return tajweedSpans(ayah).filter(([a, b]) => b > from && a < to + 2).map(([, , r]) => RULES[r]); }
 export const tajweedColour = (rule: number, dark: boolean): string | undefined => { const f = RULES[rule].family; return f && COLOURS[f][dark ? 'dark' : 'light']; };
