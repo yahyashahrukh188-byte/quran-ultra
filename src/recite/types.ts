@@ -1,7 +1,7 @@
 import type { TilawaSession } from '@tilawa/core';
 export type ReciteEvent = { kind: 'at'; ayah: number; word: number; confidence: number } | { kind: 'searching' } | { kind: 'check'; id: string; state: 'suspected' | 'confirmed' | 'resolved' | 'uncertain'; error: string; confidence: number | null; /** A skipped word that has been read past: worth showing now. */ due?: boolean; ayah: number; word: number };
 export interface ReciteOptions { surah: number; from: number; to: number; pronunciation: boolean; onEvent: (e: ReciteEvent) => void; onProgress: (f: number) => void; onLevel: (l: number) => void }
-export interface ReciteEngine { available: boolean; /** Fetches what it can before the button is pressed. */ warm?: () => void; start: (o: ReciteOptions) => Promise<{ stop: () => Promise<void> }> }
+export interface ReciteEngine { available: boolean; /** Fetches what it can before the button is pressed. */ warm?: () => void; /** Asks for the microphone and loads the model, so a lesson can run without another touch. */ ready: (onProgress: (f: number) => void) => Promise<void>; start: (o: ReciteOptions) => Promise<{ stop: () => Promise<void> }> }
 /** A wrong word is decided as the next one begins, and a skipped word once two more have been read, instead of two ayahs later. */
 export const POLICY = { confirm: { after: 'next-word' as const }, confirmOmission: { afterWords: 2 }, minConfidence: 0.5 };
 /** Passes on what the checker reports, in the app's own terms. */

@@ -54,10 +54,10 @@ function expectSound() {
 }
 /** The recording will not load. Uses the reciter's separate ayahs when there are any, and otherwise says so plainly. */
 function noSound() {
-  const s = get(); const r = findReciter(s.reciter); aim = null; if (r.whole && !broken.has(r.id) && s.surah) { broken.add(r.id); void play(s.ayah ?? SURAHS[s.surah - 1].first, { reciter: r.id, loop: s.loopSurah, ...(s.range ?? {}) }); return; }
+  const s = get(); const r = findReciter(s.reciter); aim = null; if (r.whole && !broken.has(r.id) && s.surah) { broken.add(r.id); void play(s.ayah ?? SURAHS[s.surah - 1].first, { reciter: r.id, loop: s.loopSurah, steady, ...(s.range ?? {}) }); return; }
   list?.pause(); put({ loading: false, playing: false, error: 'This stopped loading. Tap play to carry on.' });
 }
-const get = usePlayer.getState; const put = usePlayer.setState; const gap = () => useSettings.getState().gap;
+const get = usePlayer.getState; const put = usePlayer.setState; /** Set when something else decides what follows each ayah, such as a lesson. */ let steady = false; const gap = () => (steady ? 0 : useSettings.getState().gap);
 
 /** Reciters whose unbroken recordings did not load this time. Their separate ayahs are used instead. */
 const broken = new Set<string>();
@@ -152,10 +152,10 @@ async function start(clips: Clip[], index: number, loop: boolean) {
   const made = await makeEngine(laid.files, loop && clips[0].from === undefined && gap() === 0 ? 'all' : 'none', { next: () => next(), previous: () => previous(), play: () => resume(), pause: () => pause() }); if (mine !== ticket) { made.destroy(); return; } list = made;
   put({ clips }); attach(list); goTo(index, false); list.describe(metadata()); list.playbackRate = useSettings.getState().rate; list.play(); expectSound();
 }
-export interface PlayOptions { reciter?: string; from?: number; to?: number; each?: number; whole?: number; loop?: boolean }
+export interface PlayOptions { reciter?: string; from?: number; to?: number; each?: number; whole?: number; loop?: boolean; /** Plays straight through, whatever pause the reader likes between ayahs. */ steady?: boolean }
 /** Streams a surah, starting at an ayah, or a passage with repeats. */
 export async function play(startAyah: number, o: PlayOptions = {}) {
-  const reciter = o.reciter ?? useSettings.getState().reciter; const mine = ++ticket; extending = false; aim = null; endTurn(); saveHeard();
+  const reciter = o.reciter ?? useSettings.getState().reciter; const mine = ++ticket; steady = !!o.steady; extending = false; aim = null; endTurn(); saveHeard();
   const s = surahOf(startAyah); const ranged = o.from !== undefined && o.to !== undefined; const from = ranged ? o.from! : s.first; const to = ranged ? o.to! : s.first + s.count - 1;
   list?.pause(); put({ loading: true, playing: false, error: null, reciter, surah: s.n, ayah: startAyah, words: null, time: 0, duration: 0, range: ranged ? { from, to, each: o.each ?? 1, whole: o.whole ?? 1 } : null, loopSurah: !!o.loop && !ranged });
   try {
@@ -165,7 +165,7 @@ export async function play(startAyah: number, o: PlayOptions = {}) {
     await start(clips, Math.max(0, index), !!o.loop || o.whole === 0);
   } catch (e) { if (mine === ticket) put({ loading: false, playing: false, error: e instanceof Error ? e.message : 'This recitation could not be played.' }); }
 }
-export const resume = () => { const s = get(); if (s.turn) { skipTurn(); return; } if (list && !s.error) list.play(); else if (s.surah) void play(s.ayah ?? SURAHS[s.surah - 1].first, { reciter: s.reciter, loop: s.loopSurah, ...(s.range ?? {}) }); };
+export const resume = () => { const s = get(); if (s.turn) { skipTurn(); return; } if (list && !s.error) list.play(); else if (s.surah) void play(s.ayah ?? SURAHS[s.surah - 1].first, { reciter: s.reciter, loop: s.loopSurah, steady, ...(s.range ?? {}) }); };
 export const pause = () => { const t = get().turn; if (t) { endTurn(); quiet = 0; const i = get().index + 1; if (i < get().clips.length) goTo(i, false); } list?.pause(); put({ playing: false }); saveHeard(); };
 export const toggle = () => (get().playing && !get().turn ? pause() : get().turn ? pause() : resume());
 export const next = () => { const s = get(); const n = s.clips.findIndex((t, i) => i > s.index && t.ayah !== s.ayah); if (n >= 0) goTo(n, true); };

@@ -1,0 +1,46 @@
+import { surahOf, wordCount } from '../data/quran';
+import { MEMORY, possible, reach, verdict, type Slip } from './judge';
+import type { ReciteEvent } from './types';
+
+/** Follows one recitation of a passage: how far it has come, which words were heard, and what slipped. Nothing here touches the screen or the microphone. */
+export class Track {
+  readonly list: number[]; readonly offset: Record<number, number> = {}; readonly starts: number[] = []; readonly total: number;
+  far = -1; here: { ayah: number; word: number } | null = null; lost = false; slips: Slip[] = [];
+  /** Words shown because the reciter was stuck. */ shown = -1; /** Each ayah that needed help, and how often. */ helped: Record<number, number> = {};
+  private heard = new Set<number>();
+  constructor(readonly from: number, readonly to: number) { this.list = Array.from({ length: to - from + 1 }, (_, i) => from + i); let n = 0; for (const a of this.list) { this.offset[a] = n; this.starts.push(n); n += wordCount(a); } this.total = n; }
+  /** Takes in one report. Gives back a mistake only when it has just become certain. */
+  on(e: ReciteEvent): Slip | null {
+    if (e.kind === 'searching') { this.lost = true; return null; }
+    if (e.ayah < this.from || e.ayah > this.to) { if (e.kind === 'at') this.lost = false; return null; }
+    if (e.kind === 'at') { this.lost = false; this.here = { ayah: e.ayah, word: e.word }; const n = this.offset[e.ayah] + e.word; this.heard.add(n); if (n > this.far) this.far = n; return null; }
+    const word = Math.min(Math.max(0, e.word), wordCount(e.ayah) - 1); if (!possible(e.error, e.ayah, word)) return null;
+    const at = this.offset[e.ayah] + word; const v = verdict(e, this.far < 0 ? 99 : at - this.far); if (v === 'wait') return null; const old = this.slips.find((x) => x.id === e.id);
+    if (v === 'clear') { if (old) this.slips = this.slips.filter((x) => x.id !== e.id); return null; }
+    const slip: Slip = { id: e.id, ayah: e.ayah, word, words: old?.words ?? reach(e.error, at, this.far, this.heard, this.starts), error: e.error, confidence: e.confidence, sure: v === 'red' };
+    this.slips = [...this.slips.filter((x) => x.id !== e.id && !(this.offset[x.ayah] + x.word === at && x.error === e.error)), slip]; return slip.sure && !old?.sure ? slip : null;
+  }
+  /** Shows the next word or two, the way a teacher whispers them. */
+  help(words = 1) { const k = Math.min(this.total - 1, Math.max(this.far, this.shown) + words); if (k <= this.shown) return; this.shown = k; const a = this.ayahAt(Math.min(this.total - 1, this.far + 1)); this.helped[a] = (this.helped[a] ?? 0) + 1; }
+  ayahAt(k: number) { let a = this.from; for (const x of this.list) if (this.offset[x] <= k) a = x; return a; }
+  /** Ayahs with a word wrong, missing or added, as opposed to a letter said differently. */
+  get wrong() { return [...new Set(this.slips.filter((x) => x.sure && MEMORY.has(x.error)).map((x) => x.ayah))]; }
+  get helps() { return Object.values(this.helped).reduce((a, b) => a + b, 0); }
+  /** Every marked word, counted along the passage. */
+  marks() { const m = new Map<number, Slip>(); for (const x of this.slips) for (let i = 0; i < x.words; i++) { const k = this.offset[x.ayah] + x.word + i; if (!m.get(k)?.sure) m.set(k, x); } return m; }
+  get surah() { return surahOf(this.from).n; }
+}
+
+/** Listens to the silence. Tells a slow reciter, who is still sounding, from one who has stopped. */
+export class Pulse {
+  private floor = 0.25; private loud: number; private moved: number; private far = -1; /** Whether any voice was heard at all. */ voice = false;
+  constructor(private began: number) { this.loud = began; this.moved = began; }
+  level(l: number, now: number) { this.floor = l < this.floor ? this.floor * 0.7 + l * 0.3 : Math.min(0.5, this.floor + 0.0008); if (l > this.floor + 0.2) { this.loud = now; this.voice = true; } }
+  word(far: number, now: number) { if (far !== this.far) { this.far = far; this.moved = now; this.voice = true; } }
+  /** Starts the wait again, after help was given. */ rest(now: number) { this.moved = now; this.loud = now; }
+  state(total: number, now: number): 'on' | 'done' | 'stuck' | 'away' {
+    const quiet = now - this.loud, still = now - this.moved;
+    if (this.far >= total - 1 && (quiet > 900 || still > 3500)) return 'done'; if (total > 2 && this.far === total - 2 && quiet > 2000 && still > 2000) return 'done';
+    if (!this.voice && now - this.began > 25000) return 'away'; if ((quiet > 3200 && still > 4200) || still > 11000) return 'stuck'; return 'on';
+  }
+}

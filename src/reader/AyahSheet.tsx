@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 import { Share, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { play } from '../audio/player';
-import { AYAHS, SURAHS, pageOf, refOf, surahOf } from '../data/quran';
+import { AYAHS, SURAHS, refOf, surahOf, wordCount } from '../data/quran';
 import { translationById, translationSync } from '../data/translations';
 import { Burst } from '../design/Atmosphere';
 import { spring, useTheme } from '../design/theme';
-import { useHifz } from '../state/hifz';
+import { sitting } from '../hifz/schedule';
 import { SAVED, useLibrary } from '../state/library';
 import { useSettings } from '../state/settings';
 import { Button, Choice, IconButton, Row, Stepper, T, styles, thud } from '../ui/kit';
@@ -40,7 +40,7 @@ export function AyahSheet({ ayah, onClose }: { ayah: number | null; onClose: () 
         <Row icon="book" title="Tajweed in this ayah" sub="Every rule, and the word it is on" onPress={() => go(`/ayah?i=${last}&tab=tajweed`)} />
         <Row icon="note" title={draft ? 'Edit note' : 'Write a note'} sub={draft ? draft.slice(0, 60) : undefined} onPress={() => setMode('note')} />
         <Row icon="mic" title="Recite from here" sub="Check your memory" onPress={() => go(`/recite?from=${last}&to=${Math.min(end, last + 9)}`)} />
-        <Row icon="hifz" title="Memorise this page" onPress={() => { let a = last, b = last; while (a > s.first && pageOf(a - 1) === pageOf(last)) a--; while (b < end && pageOf(b + 1) === pageOf(last)) b++; useHifz.getState().addPortion(a, b); go('/hifz'); }} />
+        <Row icon="hifz" title="Memorise from here" sub="It teaches you, and listens" onPress={() => go(`/learn?from=${last}&to=${sitting(last, end, wordCount)}`)} />
         <Row icon="share" title="Share" onPress={() => { Share.share({ message: shareText(last) }).catch(() => {}); }} last />
       </> : mode === 'note' ? <>
         <TextInput multiline autoFocus value={draft} onChangeText={setDraft} placeholder="What do you want to remember about this ayah?" placeholderTextColor={th.faint} style={[styles(th).field, { minHeight: 150, paddingTop: 14, textAlignVertical: 'top', lineHeight: 23 }]} accessibilityLabel="Note" />

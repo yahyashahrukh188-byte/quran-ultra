@@ -4,6 +4,7 @@ import { storage } from './storage';
 import { today } from './library';
 import { divide, newPortion, review, type Grade, type Portion } from '../hifz/schedule';
 import { wordCount } from '../data/quran';
+import type { Track } from '../recite/track';
 
 export interface Plan { id: string; name: string; from: number; to: number; pace: number; queue: [number, number][]; started: string }
 export interface Take { id: string; at: number; from: number; to: number; slips: { ayah: number; word: number; kind: string; words?: number }[]; words: number }
@@ -29,3 +30,7 @@ export const useHifz = create<State & Actions>()(persist((set, get) => ({
   grade: (id, g, weak = []) => set((s) => { const d = today(); return { portions: s.portions.map((p) => (p.id === id ? review(p, g, d, weak) : p)), perDay: { ...s.perDay, [d]: (s.perDay[d] ?? 0) + 1 } }; }),
   addTake: (t) => set((s) => ({ takes: [t, ...s.takes].slice(0, 100) })), removeTake: (id) => set((s) => ({ takes: s.takes.filter((t) => t.id !== id) })),
 }), { name: 'hifz', version: 1, storage }));
+/** What is kept of a recitation: where it slipped, never the sound of it. */
+export const takeOf = (t: Track): Take => ({ id: `${Date.now()}`, at: Date.now(), from: t.from, to: t.to, words: t.far + 1, slips: t.slips.map((x) => ({ ayah: x.ayah, word: x.word, kind: x.error, ...(x.words > 1 ? { words: x.words } : {}) })) });
+/** Whether it is known well enough to be asked for from memory, or should be taught again. */
+export const isKnown = (p: Portion) => p.reviews.length > 0 && p.reviews[p.reviews.length - 1].grade !== 'forgot';

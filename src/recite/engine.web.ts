@@ -12,16 +12,23 @@ const plain = (e: unknown) => {
   const x = e as { reason?: string; message?: string }; if (x.reason === 'denied') return 'The microphone is blocked for this page. Allow it in your browser’s site settings, then try again.'; if (x.reason === 'insecure-context') return 'The microphone only works on a secure (https) address.'; if (x.reason === 'unavailable') return 'No microphone was found on this device.';
   return /fetch|network|import|load|download/i.test(x.message ?? '') ? 'The listening model could not be downloaded. Check your connection and try again.' : x.message || 'Listening could not start.';
 };
+const opened = (mic: ReturnType<Web['prepareMicrophone']>) => mic.stream.catch((e: Error) => { throw Object.assign(new Error(e.message), { reason: /NotAllowed|Security|Permission/.test(e.name) ? 'denied' : 'unavailable' }); });
+let tell: (f: number) => void = () => {};
+const model = (m: Web, onProgress: (f: number) => void) => { tell = onProgress; return (ready ??= m.createTilawa({ telemetry: false, onProgress: (p: { stage: string; fraction: number }) => { if (p.stage === 'model') tell(p.fraction); } }).catch((e) => { ready = null; throw e; })); };
 /** On-device recitation checking in the browser with Tilawa, an open model. Audio never leaves the device. */
 export const reciteEngine: ReciteEngine = {
   available: !PREVIEW,
   warm: () => { if (!PREVIEW) void fetchCode().catch(() => {}); },
+  async ready(onProgress) {
+    let mic = loaded?.prepareMicrophone();
+    try { const m = await fetchCode(); mic ??= m.prepareMicrophone(); await opened(mic); await model(m, onProgress); } catch (e) { throw new Error(plain(e)); } finally { mic?.release(); }
+  },
   async start({ surah, from, to, pronunciation, onEvent, onProgress, onLevel }) {
     // Phones only open the microphone in answer to a touch, so ask before the model has loaded, not after.
     let mic = loaded?.prepareMicrophone();
     try {
-      const m = await fetchCode(); mic ??= m.prepareMicrophone(); await mic.stream.catch((e: Error) => { throw Object.assign(new Error(e.message), { reason: /NotAllowed|Security|Permission/.test(e.name) ? 'denied' : 'unavailable' }); });
-      const t = await (ready ??= m.createTilawa({ telemetry: false, onProgress: (p: { stage: string; fraction: number }) => { if (p.stage === 'model') onProgress(p.fraction); } }).catch((e) => { ready = null; throw e; }));
+      const m = await fetchCode(); mic ??= m.prepareMicrophone(); await opened(mic);
+      const t = await model(m, onProgress);
       const session = t.startMemorization({ surah, fromAyah: from, toAyah: to }, { ...POLICY, pronunciation }); relay(session, indexOf, onEvent);
       const live = await t.listen(session, { prepared: mic, onLevel: (db: number) => onLevel(Math.max(0, Math.min(1, (db + 58) / 42))) });
       return { stop: async () => { await live.stop(); session.dispose(); } };

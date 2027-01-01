@@ -12,6 +12,7 @@ function engine(onProgress: (f: number) => void): Promise<Tilawa> {
 /** On-device recitation checking with Tilawa. Audio never leaves the phone. */
 export const reciteEngine: ReciteEngine = {
   available: true,
+  async ready(onProgress) { await engine(onProgress); },
   async start({ surah, from, to, pronunciation, onEvent, onProgress, onLevel }) {
     const t = await engine(onProgress);
     const session = t.startMemorization({ surah, fromAyah: from, toAyah: to }, { ...POLICY, pronunciation });

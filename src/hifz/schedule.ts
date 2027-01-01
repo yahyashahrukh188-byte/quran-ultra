@@ -24,3 +24,5 @@ export function divide(from: number, to: number, words: (i: number) => number, t
   for (let i = from; i <= to; i++) { n += words(i); if (n >= target || i === to) { out.push([start, i]); start = i + 1; n = 0; } }
   return out;
 }
+/** The last ayah of one good sitting that starts here: about forty words, whole ayahs, and never past `end`. */
+export function sitting(from: number, end: number, words: (i: number) => number, target = 40): number { let to = from, n = words(from); while (to < end && n + words(to + 1) <= target) n += words(++to); return to; }

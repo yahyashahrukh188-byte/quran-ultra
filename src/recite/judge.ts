@@ -5,7 +5,7 @@ import type { ReciteEvent } from './types';
 export interface Slip { id: string; ayah: number; word: number; words: number; error: string; confidence: number | null; sure: boolean }
 type Check = Extract<ReciteEvent, { kind: 'check' }>;
 /** Mistakes of memory, as opposed to how a letter was said. */
-const MEMORY = new Set(['wrong_word', 'omitted_word', 'added_word', 'skipped_passage']);
+export const MEMORY = new Set(['wrong_word', 'omitted_word', 'added_word', 'skipped_passage']);
 /**
  * What to do with one report. The checker calls a different word "uncertain" when it is sure the written word was not said but
  * not what was said instead. That is still a mistake, so it is shown. A doubtful note on pronunciation is not worth a warning.
