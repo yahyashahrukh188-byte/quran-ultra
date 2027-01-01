@@ -2,5 +2,5 @@
 import sys
 from pathlib import Path
 R = Path(__file__).resolve().parent.parent; p = Path(sys.argv[1]); t = p.read_text()
-o = (R / "web/opening.html").read_text().replace("@GRAINS@", (R / "web/grains.txt").read_text())
+o = (R / "web/opening.html").read_text().replace("/*ART*/0", (R / "assets/opening.json").read_text())
 p.write_text(t.replace("<body>", "<body>" + o, 1).replace('<div id="w">Opening Suhuf</div>', ""))

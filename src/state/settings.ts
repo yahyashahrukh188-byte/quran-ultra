@@ -26,5 +26,6 @@ export const useSettings = create<Settings & Actions>()(persist((set) => ({ ...d
   name: 'settings', version: 5, storage,
   // Version 1 opened on the printed page at a smaller size. Everyone moves to the roomier view once, and can change back.
   migrate: (old, v) => { const s = { ...(old as Partial<Settings>) }; if (v < 2) { if (s.readerMode === 'mushaf') s.readerMode = 'flow'; if (s.arabicSize === 28) s.arabicSize = 32; } if (v === 3 && s.theme === 'ivory') s.theme = 'midnight'; /* Tajweed colours became the usual way to read, and the text a little larger. */ if (v < 5) { s.tajweed = true; if (s.arabicSize === 32) s.arabicSize = 34; } return s as Settings & Actions; },
-  partialize: ({ set: _s, ...rest }) => rest, merge: (saved, now) => ({ ...now, ...(saved as object) }),
+  partialize: ({ set: _s, ...rest }) => rest, // Waiting after each ayah is for one sitting. Left on, it would make every recitation sound broken the next day.
+  merge: (saved, now) => ({ ...now, ...(saved as object), gap: 0 }),
 }));

@@ -9,16 +9,16 @@ export { keyFor, missing, stopAll, useDownloads } from './kept';
 
 /** Recitations saved in the browser. A surah is one recording, or a list of ayahs for reciters published that way. */
 interface Kept { whole?: Blob; ayahs?: Blob[] }
-const urls = new Map<string, string[]>();
+const urls = new Map<string, string[]>(); /** Surahs saved as separate ayahs. */ const split = new Set<string>();
 const release = (k: string) => { urls.get(k)?.forEach((u) => URL.revokeObjectURL(u)); urls.delete(k); };
 /** Opens a saved surah so it can be played at once. Forgets it if the browser has cleared it. */
 export async function openKept(reciter: string, surah: number): Promise<void> {
   const k = keyFor(reciter, surah); if (!isKept(reciter, surah) || urls.has(k)) return; const v = await read<Kept>('audio', k).catch(() => undefined); if (!v) { forget(k); return; }
+  if (v.ayahs) split.add(k); else split.delete(k);
   if (urls.size > 4) release(urls.keys().next().value!); urls.set(k, (v.ayahs ?? [v.whole!]).map((b) => URL.createObjectURL(b)));
 }
-const uses = (reciter: string) => { const r = findReciter(reciter); return !!(r.mq || r.whole); };
-export const localSurah = (reciter: string, surah: number): string | null => (uses(reciter) ? urls.get(keyFor(reciter, surah))?.[0] ?? null : null);
-export const localUri = (reciter: string, surah: number, ayah: number): string | null => (uses(reciter) ? null : urls.get(keyFor(reciter, surah))?.[ayah - 1] ?? null);
+export const localSurah = (reciter: string, surah: number): string | null => (split.has(keyFor(reciter, surah)) ? null : urls.get(keyFor(reciter, surah))?.[0] ?? null);
+export const localUri = (reciter: string, surah: number, ayah: number): string | null => (split.has(keyFor(reciter, surah)) ? urls.get(keyFor(reciter, surah))?.[ayah - 1] ?? null : null);
 
 async function get(url: string, on?: (part: number) => void): Promise<Blob> {
   for (let n = 0; ; n++) try {
@@ -30,7 +30,7 @@ export async function downloadSurah(reciter: string, surah: number): Promise<voi
   const k = keyFor(reciter, surah); if (isKept(reciter, surah) || useDownloads.getState().progress[k] !== undefined) return; mark(k, 0); let shown = 0; const show = (p: number) => { if (p - shown > 0.01) { shown = p; mark(k, p); } };
   try {
     await navigator.storage?.persist?.().catch(() => false); const r = findReciter(reciter); let kept: Kept;
-    if (r.mq || r.whole) { const f = r.mq ? await surahFile(r.mq, surah, useSettings.getState().highQuality) : await wholeSurah(r.whole!, surah); if (r.whole && SURAHS[surah - 1].basmalah) await wholeSurah(r.whole, 1).catch(() => {}); kept = { whole: await get(f.url, show) }; }
+    if (r.mq || r.whole) { const f = r.whole ? await wholeSurah(r.whole, surah) : await surahFile(r.mq!, surah, useSettings.getState().highQuality); if (r.whole && SURAHS[surah - 1].basmalah) await wholeSurah(r.whole, 1).catch(() => {}); kept = { whole: await get(f.url, show) }; }
     else { const list = await sourcesFor(reciter, surah); const ayahs: Blob[] = new Array(list.length); let next = 0, done = 0; const work = async () => { while (next < list.length) { const n = next++; ayahs[n] = await get(list[n].url); show(++done / list.length); } }; await Promise.all([work(), work(), work(), work()]); kept = { ayahs }; }
     await write('audio', k, kept); finished(k, (kept.ayahs ?? [kept.whole!]).reduce((n, b) => n + b.size, 0));
   } catch (e) { const full = e instanceof Error && /quota|space/i.test(`${e.name} ${e.message}`); mark(k, undefined, full ? 'There is not enough space on this device.' : e instanceof Error ? e.message : 'The download stopped. Try again.'); }

@@ -29,6 +29,7 @@ import { Button, IconButton, Row, Section, Stepper, T, TAB_SPACE, Tap, TextLink,
 import { PRAYERS, clock, hijri, minuteOf, nextPrayer, skyTimes, timesFor, until } from '../worship/prayer';
 import { Sky } from '../worship/Sky';
 import { Decor, Moving } from './Decor';
+import { useUpNext } from './useUpNext';
 import { useForYou } from '../audio/useForYou';
 import { ForYouCard } from '../ui/ForYou';
 
@@ -39,7 +40,7 @@ function Card({ children, onPress, label, style, accent }: { children: ReactNode
 }
 export function Home({ look }: { look: Look }) {
   const th = useTheme(); const router = useRouter(); const ins = useSafeAreaInsets(); const { width, height } = useWindowDimensions(); const n = columns(width); const pad = n > 1 ? edge(width, 1320) : GUTTER; const playing = usePlayer((s) => s.surah !== null); const still = useReducedMotion(); const [aims, setAims] = useState(false); const s = useSettings();
-  const enter = (i: number) => (still || inStudio || look.arrive === 'none' ? undefined : look.arrive === 'rise' ? FadeInDown.delay(i * 55).duration(420) : FadeIn.delay(i * 40).duration(320)); const you = useForYou(inStudio); const shown = look.home.filter((b) => !b.hidden && (b.type !== 'foryou' || !!you?.picks.length));
+  const enter = (i: number) => (still || inStudio || look.arrive === 'none' ? undefined : look.arrive === 'rise' ? FadeInDown.delay(i * 55).duration(420) : FadeIn.delay(i * 40).duration(320)); const you = useForYou(inStudio); const next = useUpNext(); const shown = look.home.filter((b) => !b.hidden && (b.type !== 'foryou' || !!you?.picks.length || next.length > 0));
   const rows: Block[][] = []; for (const b of shown) { const l = rows[rows.length - 1]; if (b.half && l?.length === 1 && l[0].half) l.push(b); else rows.push([b]); }
   return (
     <View style={{ flex: 1, backgroundColor: th.bg }}>

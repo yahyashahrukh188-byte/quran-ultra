@@ -17,7 +17,9 @@ export function layFiles(clips: Clip[]): { files: string[]; at: number[] } {
   return { files, at };
 }
 /** True when the recording simply runs on from one clip into the next. */
-export const flows = (a: Clip, b: Clip | undefined) => !!b && a.from !== undefined && b.uri === a.uri && b.from !== undefined && b.from >= a.to! - 1 && b.from - a.to! < 4000;
+export const flows = (a: Clip, b: Clip | undefined) => !!b && a.from !== undefined && b.uri === a.uri && b.from !== undefined && b.from > a.from && (b.ayah === (a.ayah ?? NaN) + 1 || (a.ayah === null && b.ayah !== null) || (b.from >= a.to! - 1 && b.from - a.to! < 4000));
+/** Published timings leave small holes and overlaps between ayahs. Here each one lasts until the next begins, so the recording is never jumped about in. */
+export const unbroken = <T extends { from: number; to: number }>(l: readonly T[]): T[] => l.map((a, i) => (l[i + 1] && l[i + 1].from > a.from ? { ...a, to: l[i + 1].from } : a));
 /** Which clip is sounding, given the file and the time in it. Looks near the current one first, since repeats look alike. */
 export function clipAt(clips: Clip[], at: number[], file: number, ms: number, near: number): number {
   const here = clips[near]; if (at[near] === file && (here.from === undefined || (ms >= here.from - 60 && ms < here.to!))) return near;

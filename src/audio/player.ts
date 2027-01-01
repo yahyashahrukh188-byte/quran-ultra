@@ -9,7 +9,7 @@ import { SURAHS, refOf, surahOf } from '../data/quran';
 import { findReciter, surahFile } from './catalogue';
 import { sourcesFor } from './sources';
 import { localSurah, localUri, openKept } from './downloads';
-import { clipAt, flows, gapFor, layFiles, withRepeats, wordRangeAt, type Clip } from './queue';
+import { clipAt, flows, gapFor, layFiles, unbroken, withRepeats, wordRangeAt, type Clip } from './queue';
 import { useLibrary } from '../state/library';
 import { wholeSurah } from '../data/quranCom';
 
@@ -54,7 +54,7 @@ function expectSound() {
 }
 /** The recording will not load. Uses the reciter's separate ayahs when there are any, and otherwise says so plainly. */
 function noSound() {
-  const s = get(); const r = findReciter(s.reciter); aim = null; if (r.whole && !broken.has(r.id) && s.surah) { broken.add(r.id); void play(s.ayah ?? SURAHS[s.surah - 1].first, { reciter: r.id, loop: s.loopSurah, steady, ...(s.range ?? {}) }); return; }
+  const s = get(); const r = findReciter(s.reciter); aim = null; const one = s.clips[s.index]?.from !== undefined; const key = r.whole && !broken.has(r.id) ? r.id : `mq:${r.id}`; if (one && s.surah && !broken.has(key) && (key === r.id ? r.mq || r.dirs || r.timed : r.dirs || r.timed)) { broken.add(key); void play(s.ayah ?? SURAHS[s.surah - 1].first, { reciter: r.id, loop: s.loopSurah, steady, ...(s.range ?? {}) }); return; }
   list?.pause(); put({ loading: false, playing: false, error: 'This stopped loading. Tap play to carry on.' });
 }
 const get = usePlayer.getState; const put = usePlayer.setState; /** Set when something else decides what follows each ayah, such as a lesson. */ let steady = false; const gap = () => (steady ? 0 : useSettings.getState().gap);
@@ -64,15 +64,15 @@ const broken = new Set<string>();
 const online = () => (globalThis.navigator as { onLine?: boolean } | undefined)?.onLine !== false;
 async function clipsFor(reciter: string, surah: number, from: number, to: number): Promise<Clip[]> {
   const s = SURAHS[surah - 1]; const r = findReciter(reciter); await openKept(reciter, surah);
-  if (r.mq) {
-    const f = await surahFile(r.mq, surah, useSettings.getState().highQuality); const uri = localSurah(reciter, surah) ?? f.url;
-    return f.ayahs.filter((a) => (a.ayah === null ? from === s.first : a.ayah >= from && a.ayah <= to)).map((a) => ({ ayah: a.ayah, surah, reciter, uri, segments: a.segments, from: a.from, to: a.to }));
-  }
   const mine = r.whole ? localSurah(reciter, surah) : null; if (r.whole && (mine || !broken.has(reciter))) try {
     const f = await wholeSurah(r.whole, surah); const out: Clip[] = f.ayahs.filter((a) => (a.ayah === null ? from === s.first : a.ayah >= from && a.ayah <= to)).map((a) => ({ ayah: a.ayah, surah, reciter, uri: mine ?? f.url, segments: a.segments, from: a.from, to: a.to }));
     if (from === s.first && s.basmalah && out[0].ayah !== null) { await openKept(reciter, 1); const lead = localSurah(reciter, 1); if (!mine || lead || online()) try { const b = await wholeSurah(r.whole, 1); const a = b.ayahs.find((x) => x.ayah === 0)!; out.unshift({ ayah: null, surah, reciter, uri: lead ?? b.url, segments: [], from: a.from, to: a.to }); } catch { /* begin with the first ayah */ } }
     return out;
-  } catch { /* fall back to a file for each ayah */ }
+  } catch { /* try the next recording of the same voice */ }
+  if (r.mq && (!broken.has(`mq:${r.id}`) || !(r.dirs || r.timed))) try {
+    const f = await surahFile(r.mq, surah, useSettings.getState().highQuality); const uri = (r.whole ? null : localSurah(reciter, surah)) ?? f.url;
+    return unbroken(f.ayahs).filter((a) => (a.ayah === null ? from === s.first : a.ayah >= from && a.ayah <= to)).map((a) => ({ ayah: a.ayah, surah, reciter, uri, segments: a.segments, from: a.from, to: a.to }));
+  } catch (e) { if (!r.dirs && !r.timed) throw e; /* fall back to a file for each ayah */ }
   const src = await sourcesFor(reciter, surah); const uri = (n: number) => localUri(reciter, surah, n + 1) ?? src[n].url; const out: Clip[] = [];
   for (let i = from; i <= to; i++) out.push({ ayah: i, surah, reciter, uri: uri(i - s.first), segments: src[i - s.first].segments });
   if (from === s.first && s.basmalah) { try { const b = (await sourcesFor(reciter, 1))[0]; out.unshift({ ayah: null, surah, reciter, uri: localUri(reciter, 1, 1) ?? b.url, segments: [] }); } catch { /* offline: begin with the first ayah */ } }

@@ -28,18 +28,21 @@ let running: Promise<void> | null = null;
 export function loadCatalogue(): Promise<void> {
   if (useCatalogue.getState().state === 'ready') return Promise.resolve();
   return (running ??= (async () => {
-    const saved = await getJSON<Saved>('reciters-v1'); if (saved?.list.length) useCatalogue.setState({ list: saved.list, state: 'ready' });
+    const saved = await getJSON<Saved>('reciters-v1'); if (saved?.list.length) useCatalogue.setState({ list: others(saved.list), state: 'ready' });
     if (saved && Date.now() - saved.at < 7 * 86400000) return;
     if (!saved) useCatalogue.setState({ state: 'loading', error: '' });
     try {
       const list: Reciter[] = []; let next: string | null = '/v4/recitations?locale=en&riwayah=hafs_an_asim&has=ayah_timings';
       for (let n = 0; next && n < 30; n++) { const page: { data: Rec[]; links?: { next?: string | null } } = await get(next); for (const r of page.data) { const x = toReciter(r); if (x) list.push(x); } next = page.links?.next ? page.links.next.replace(API, '') : null; }
-      list.sort((a, b) => a.name.localeCompare(b.name)); if (list.length) { useCatalogue.setState({ list, state: 'ready', error: '' }); await setJSON('reciters-v1', { at: Date.now(), list }); }
+      list.sort((a, b) => a.name.localeCompare(b.name)); if (list.length) { useCatalogue.setState({ list: others(list), state: 'ready', error: '' }); await setJSON('reciters-v1', { at: Date.now(), list }); }
     } catch (e) { if (!saved) useCatalogue.setState({ state: 'failed', error: e instanceof Error ? e.message : 'The list could not be loaded.' }); }
   })().finally(() => { running = null; }));
 }
 /** Someone chosen earlier is remembered, so their name shows before the full list has loaded. */
-export const findReciter = (id: string): Reciter => RECITERS.find((r) => r.id === id) ?? useCatalogue.getState().list.find((r) => r.id === id) ?? (id.startsWith('mq:') ? { id, name: id.slice(3).split('/')[0].split('-').map((w) => w[0]?.toUpperCase() + w.slice(1)).join(' '), ar: '', style: '', about: '', mq: id.slice(3) } : RECITERS[0]);
+const own = new Map(RECITERS.filter((r) => r.mq).map((r) => [`mq:${r.mq}`, r]));
+/** The same recordings as the ones listed first are not listed twice. */
+const others = (l: Reciter[]) => l.filter((r) => !own.has(r.id));
+export const findReciter = (id: string): Reciter => (own.has(id) ? { ...own.get(id)!, id, whole: undefined, dirs: undefined, timed: undefined } : undefined) ?? RECITERS.find((r) => r.id === id) ?? useCatalogue.getState().list.find((r) => r.id === id) ?? (id.startsWith('mq:') ? { id, name: id.slice(3).split('/')[0].split('-').map((w) => w[0]?.toUpperCase() + w.slice(1)).join(' '), ar: '', style: '', about: '', mq: id.slice(3) } : RECITERS[0]);
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f'’ʿʾ-]/g, ' ').toLowerCase().replace(/\b(al|as|ash|ar|ad|at|el|abdul|abdel|abd)\b/g, ' ').replace(/[^a-z\u0600-\u06ff ]/g, '').replace(/\s+/g, ' ').trim();
 const loose = (s: string) => plain(s).replace(/([a-z])\1+/g, '$1').replace(/[aeiou]/g, '').replace(/ /g, '');
 export function searchReciters(q: string): Reciter[] {

@@ -1,36 +1,27 @@
-import { Canvas, Fill, ImageShader, Shader, useImage } from '@shopify/react-native-skia';
-import { useEffect, useRef } from 'react';
+import { Canvas, Circle, Group, LinearGradient, Path, RadialGradient, Skia, vec } from '@shopify/react-native-skia';
+import { useEffect, useMemo, useRef } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
-import Animated, { Easing, cancelAnimation, useAnimatedStyle, useDerivedValue, useFrameCallback, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, cancelAnimation, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { splashEffect } from './shaders';
+import art from '../../assets/opening.json';
 
-const MASK_W = 1200, MASK_H = 1200;
-/** Darkness, then gold dust gathers into the name, rests, and drifts away to reveal the app. A tap skips it. */
+const star = (n: number, step: number, r: number, turn = 0) => { let d = ''; for (let i = 0; i < n; i++) { const p = (k: number) => { const a = (2 * Math.PI * k) / n + turn; return `${r * Math.sin(a)} ${-r * Math.cos(a)}`; }; d += `M${p(i)}L${p((i + step) % n)}`; } return d; };
+const HOLE = 27.2; const GOLD = '#D2B072';
+/** A star inside a circle is drawn, the name is written inside it as a hand would, and it fades away. The web has the same opening in web/opening.html. A tap skips it. */
 export function Splash({ onReady, onDone }: { onReady: () => void; onDone: () => void }) {
-  const { width, height } = useWindowDimensions(); const reduced = useReducedMotion();
-  const mask = useImage(require('../../assets/splash-mask.png'));
-  const t = useSharedValue(0); const form = useSharedValue(0); const away = useSharedValue(0); const veil = useSharedValue(1); const done = useRef(false);
-  const finish = () => { if (!done.current) { done.current = true; onDone(); } };
-  useFrameCallback((f) => { t.value += Math.min(0.05, (f.timeSincePreviousFrame ?? 16) / 1000); });
+  const { width, height } = useWindowDimensions(); const reduced = useReducedMotion(); const draw = useSharedValue(0); const pen = useSharedValue(0); const veil = useSharedValue(1); const done = useRef(false); const finish = () => { if (!done.current) { done.current = true; onDone(); } };
+  const shapes = useMemo(() => { const made = (d: string) => Skia.Path.MakeFromSVGString(d)!; const ring = made(`M0 ${-HOLE}A${HOLE} ${HOLE} 0 1 1 -0.01 ${-HOLE}`); return { ring, rings: [made(star(16, 5, 44)), made(star(16, 7, 43.4, Math.PI / 16)), made(star(8, 3, 40.6)), made(star(16, 1, 44))], outline: made(art.outline), pen: made(art.strokes.map((s) => `M${s.map((p) => `${p[0]} ${p[1]}`).join('L')}`).join('')) }; }, []);
   useEffect(() => {
-    if (!mask) return; onReady();
-    if (reduced) { form.value = 1; t.value = 1.6; veil.value = withDelay(900, withTiming(0, { duration: 350 }, (ok) => { if (ok) scheduleOnRN(finish); })); return; }
-    form.value = withTiming(1, { duration: 2100, easing: Easing.bezier(0.3, 0.05, 0.25, 1) });
-    away.value = withDelay(2950, withTiming(1, { duration: 1500, easing: Easing.bezier(0.45, 0, 0.5, 1) }));
-    veil.value = withDelay(3850, withTiming(0, { duration: 650, easing: Easing.inOut(Easing.quad) }, (ok) => { if (ok) scheduleOnRN(finish); }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mask, reduced]);
-  useEffect(() => { const id = setTimeout(() => { if (!mask) { onReady(); finish(); } }, 2500); return () => clearTimeout(id); /* never hold the app back */ });
-  const w = Math.min(width * 0.92, height * 0.62, 600); const h = (w * MASK_H) / MASK_W;
-  const uniforms = useDerivedValue(() => ({ res: [width, height], px: 1, t: t.value, form: form.value, away: away.value, box: [(width - w) / 2, height * 0.47 - h / 2, w, h], maskSize: [MASK_W, MASK_H] }));
-  const fade = useAnimatedStyle(() => ({ opacity: veil.value }));
+    onReady(); const end = (after: number) => { veil.value = withDelay(after, withTiming(0, { duration: reduced ? 350 : 750, easing: Easing.inOut(Easing.quad) }, (ok) => { if (ok) scheduleOnRN(finish); })); };
+    if (reduced) { draw.value = 1; pen.value = 1; end(900); return; } draw.value = withTiming(1, { duration: 1500, easing: Easing.out(Easing.cubic) }); pen.value = withDelay(1000, withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.quad) })); end(3450);
+  }, [reduced]); // eslint-disable-line react-hooks/exhaustive-deps
+  const S = Math.min(width * 0.94, height * 0.62, 620); const [x0, y0, x1, y1] = art.box; const s = (S * 0.445) / (x1 - x0); const cx = width / 2, cy = height * 0.47; const k = S / 100; const fade = useAnimatedStyle(() => ({ opacity: veil.value })); const grow = useDerivedValue(() => [{ translateX: cx }, { translateY: cy }, { scale: k * (0.965 + 0.035 * draw.value + 0.03 * (1 - veil.value)) }, { rotate: (1 - draw.value) * -0.16 }]);
   const skip = () => { cancelAnimation(veil); veil.value = withTiming(0, { duration: 260 }, (ok) => { if (ok) scheduleOnRN(finish); }); };
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#050506', zIndex: 100 }, fade]}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={skip} accessibilityRole="button" accessibilityLabel="Suhuf. Tap to continue.">
-        {mask ? <Canvas style={StyleSheet.absoluteFill} pointerEvents="none"><Fill><Shader source={splashEffect()} uniforms={uniforms}><ImageShader image={mask} fit="none" x={0} y={0} width={MASK_W} height={MASK_H} /></Shader></Fill></Canvas> : null}
-      </Pressable>
-    </Animated.View>
+    <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#06100E', zIndex: 100 }, fade]}><Pressable style={StyleSheet.absoluteFill} onPress={skip} accessibilityRole="button" accessibilityLabel="Suhuf. Tap to continue.">
+      <Canvas style={StyleSheet.absoluteFill} pointerEvents="none"><Circle cx={cx} cy={cy} r={S * 0.85} opacity={draw}><RadialGradient c={vec(cx, cy)} r={S * 0.85} colors={['rgba(24,92,70,0.62)', 'rgba(14,58,46,0.34)', 'rgba(6,16,14,0)']} positions={[0, 0.45, 1]} /></Circle>
+        <Group transform={grow}><Group clip={shapes.ring} invertClip>{([0.42, 0.24, 0.55, 0.5] as const).map((w, i) => <Path key={i} path={shapes.rings[i]} style="stroke" strokeWidth={w} color={GOLD} opacity={i === 1 ? 0.5 : 0.9} end={draw} />)}</Group><Path path={shapes.ring} style="stroke" strokeWidth={0.7} color="#DDBE82" end={draw} /></Group>
+        <Group transform={[{ translateX: cx - (x0 + (x1 - x0) / 2) * s }, { translateY: cy - (y0 + (y1 - y0) * 0.56) * s }, { scale: s }]} clip={shapes.outline}><Path path={shapes.pen} style="stroke" strokeWidth={66} strokeCap="round" strokeJoin="round" end={pen}><LinearGradient start={vec(0, y0)} end={vec(0, y1)} colors={['#FFF4D6', '#EBCF95', '#C79F5A', '#A67C3C']} positions={[0, 0.35, 0.7, 1]} /></Path></Group>
+      </Canvas></Pressable></Animated.View>
   );
 }

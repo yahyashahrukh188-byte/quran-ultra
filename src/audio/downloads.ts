@@ -26,7 +26,7 @@ export async function downloadSurah(reciter: string, surah: number) {
     const dir = dirOf(reciter); if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
     const r = findReciter(reciter);
     if (r.mq || r.whole) {
-      const { url } = r.mq ? await surahFile(r.mq, surah, useSettings.getState().highQuality) : await wholeSurah(r.whole!, surah); const tmp = new File(dir, `${whole(surah)}.part`); if (tmp.exists) tmp.delete();
+      const { url } = r.whole ? await wholeSurah(r.whole, surah) : await surahFile(r.mq!, surah, useSettings.getState().highQuality); const tmp = new File(dir, `${whole(surah)}.part`); if (tmp.exists) tmp.delete();
       await File.downloadFileAsync(url, tmp, { onProgress: (p) => mark(key, p.totalBytes > 0 ? p.bytesWritten / p.totalBytes : 0) }); const f = new File(dir, whole(surah)); if (f.exists) f.delete(); if (!new File(tmp.uri).size) throw new Error('The file arrived empty.'); await tmp.move(f);
       finished(key, new File(dir, whole(surah)).size ?? 0); return;
     }
