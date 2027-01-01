@@ -4,11 +4,12 @@ set -e
 BASE=${1:-/quran-ultra}
 # The listener runs on threads of its own, with only the small engine it needs.
 npx esbuild web/recite.worker.ts --bundle --format=esm --minify --target=es2022 --resolve-extensions=.worker.ts,.ts,.tsx,.js,.json --outfile=public/recite-worker.js --log-level=warning
-cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm public/ort.wasm
+cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm public/ort.wasm; export EXPO_PUBLIC_ORT=$(md5sum public/ort.wasm | cut -c1-8)
 export EXPO_PUBLIC_BUILD=${EXPO_PUBLIC_BUILD:-$(date -u +%Y%m%d%H%M)}
 WEB_BASE=$BASE npx expo export -c -p web --output-dir dist-pages
 cp assets/icon.png dist-pages/icon.png; touch dist-pages/.nojekyll
 rm -f dist-pages/canvaskit.wasm # browsers show finished pictures, so the drawing engine stays home
+mkdir -p dist-pages/listen; cp -r web/models/. dist-pages/listen/ # our own copy of the listening models
 mkdir -p dist-pages/data; cp assets/data/*.json dist-pages/data/
 sed "s/@BUILD@/$(date +%s)/" web/sw.js > dist-pages/sw.js
 python3 - "$BASE" <<'P'

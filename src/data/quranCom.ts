@@ -1,3 +1,4 @@
+import { ask } from './net';
 import { getJSON, setJSON } from './files';
 import { SURAHS, indexOfKey, wordCount } from './quran';
 
@@ -8,7 +9,7 @@ const API = 'https://api.quran.com/api/v4';
 async function get<T>(path: string, api = API): Promise<T> {
   if (PREVIEW) throw new Error(PREVIEW_NOTE);
   let res: Response;
-  try { res = await fetch(api + path); } catch { throw new Error('No connection. This needs the internet the first time; after that it stays on your device.'); }
+  try { res = await ask(api + path); } catch { throw new Error('No connection. This needs the internet the first time; after that it stays on your device.'); }
   if (!res.ok) throw new Error(`Quran.com answered ${res.status}. Try again in a moment.`);
   return res.json() as Promise<T>;
 }

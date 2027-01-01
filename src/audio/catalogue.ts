@@ -1,3 +1,4 @@
+import { ask } from '../data/net';
 import { create } from 'zustand';
 import { getJSON, setJSON } from '../data/files';
 import { SURAHS, wordCount } from '../data/quran';
@@ -15,7 +16,7 @@ const styles: Record<string, string> = { murattal: 'Murattal', mujawwad: 'Mujaww
 
 async function get<T>(path: string): Promise<T> {
   if (PREVIEW) throw new Error(PREVIEW_NOTE);
-  let r: Response; try { r = await fetch(API + path); } catch { throw new Error('No connection. This recitation needs the internet to stream.'); }
+  let r: Response; try { r = await ask(API + path); } catch { throw new Error('No connection. This recitation needs the internet to stream.'); }
   if (!r.ok) throw new Error(r.status === 404 ? 'This reciter has not recorded this surah.' : `MP3Quran answered ${r.status}. Try again in a moment.`);
   return r.json() as Promise<T>;
 }

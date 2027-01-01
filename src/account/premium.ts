@@ -1,3 +1,4 @@
+import { ask } from '../data/net';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -12,7 +13,7 @@ export const usePlan = create<S>()(persist(() => ({ plan: { locked: false, month
 /** Asks what the owner has set in the studio, and whether this account has Premium. */
 export async function refreshPremium() {
   if (!accountsOn) return;
-  try { const r = await fetch(`${ACCOUNT_URL}/rest/v1/premium_plan?select=locked,monthly,yearly,note`, { headers: { apikey: ACCOUNT_KEY } }); if (r.ok) { const [plan] = (await r.json()) as Plan[]; if (plan) usePlan.setState({ plan, at: Date.now() }); } } catch { /* offline: keep what we knew */ }
+  try { const r = await ask(`${ACCOUNT_URL}/rest/v1/premium_plan?select=locked,monthly,yearly,note`, { headers: { apikey: ACCOUNT_KEY } }); if (r.ok) { const [plan] = (await r.json()) as Plan[]; if (plan) usePlan.setState({ plan, at: Date.now() }); } } catch { /* offline: keep what we knew */ }
   if (!useAccount.getState().me) { if (useAccount.getState().ready) usePlan.setState({ until: null }); return; }
   try { const { data, error } = await db().from('premium').select('until').maybeSingle(); if (!error) usePlan.setState({ until: (data?.until as string) ?? null }); } catch { /* offline */ }
 }

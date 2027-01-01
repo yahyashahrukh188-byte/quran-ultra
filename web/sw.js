@@ -8,6 +8,8 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method === 'GET' && u.pathname.includes('/storage/v1/object/public/themes/') && !e.request.headers.has('range')) { e.respondWith((async () => { const c = await caches.open('designs-1'); const hit = await c.match(e.request.url); if (hit) return hit; const r = await fetch(e.request.url, { mode: 'cors', credentials: 'omit' }); if (r.ok) { c.put(e.request.url, r.clone()).catch(() => {}); const k = await c.keys(); if (k.length > 60) await c.delete(k[0]); } return r; })()); return; }
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope) || u.pathname.includes('/studio')) return;
   if (e.request.mode === 'navigate') { e.respondWith((async () => { const c = await caches.open(NAME); try { const r = await Promise.race([fetch(e.request), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 4000))]); if (r.ok) { c.put(HOME, r.clone()); return r; } throw new Error('missing'); } catch { return (await c.match(HOME)) || fetch(e.request); } })()); return; }
-  if (e.request.headers.has('range')) return;
+  if (e.request.headers.has('range') || u.pathname.includes('/listen/')) return;
+  // The engine that runs the listening model is large and rarely changes, so it outlives updates of the app.
+  if (u.pathname.endsWith('/ort.wasm')) { e.respondWith((async () => { const c = await caches.open('engine-1'); const hit = await c.match(e.request); if (hit) return hit; const r = await fetch(e.request); if (r.ok) { const copy = r.clone(); void (async () => { for (const k of await c.keys()) await c.delete(k); await c.put(e.request, copy); })().catch(() => {}); } return r; })()); return; }
   e.respondWith((async () => { const c = await caches.open(NAME); const hit = await c.match(e.request); if (hit) return hit; const r = await fetch(e.request); if (r.ok && r.type === 'basic') c.put(e.request, r.clone()).catch(() => {}); return r; })());
 });

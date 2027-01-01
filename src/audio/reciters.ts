@@ -29,7 +29,7 @@ export const RECITERS: Reciter[] = [
   { id: 'juhaynee', name: 'Abdullah Awad al-Juhany', ar: 'عبد الله الجهني', style: 'Murattal', about: 'Imam of the Grand Mosque in Makkah.', dirs: ea([128, 'Abdullaah_3awwaad_Al-Juhaynee_128kbps']), mq: 'abdullah-juhani/r1' },
   { id: 'qasim', name: 'Abdul Muhsin al-Qasim', ar: 'عبد المحسن القاسم', style: 'Murattal', about: 'Imam of the Prophet’s Mosque in Madinah.', dirs: ea([192, 'Muhsin_Al_Qasim_192kbps']), mq: 'abdulmohsen-qasim/r1' },
   { id: 'bukhatir', name: 'Salah Bukhatir', ar: 'صلاح بو خاطر', style: 'Murattal', about: 'Emirati reciter from Sharjah.', dirs: ea([128, 'Salaah_AbdulRahman_Bukhatir_128kbps']), mq: 'salah-bukhatir/r1' },
-  { id: 'akhdar', name: 'Ibrahim al-Akhdar', ar: 'إبراهيم الأخضر', style: 'Murattal', about: 'Teacher of recitation in Madinah.', dirs: ea([64, 'Ibrahim_Akhdar_64kbps']), mq: 'ibrahim-akhdar/r1' },
+  { id: 'akhdar', name: 'Ibrahim al-Akhdar', ar: 'إبراهيم الأخضر', style: 'Murattal', about: 'Teacher of recitation in Madinah.', mq: 'ibrahim-akhdar/r1' },
   { id: 'husary-mujawwad', name: 'Mahmoud Khalil al-Husary', ar: 'محمود خليل الحصري', style: 'Mujawwad', about: 'His melodic recitation.', dirs: ea([128, 'Husary_128kbps_Mujawwad']), mq: 'mahmoud-husary/r2' },
   { id: 'neana', name: 'Ahmed Neana', ar: 'أحمد نعينع', style: 'Murattal', about: 'Egyptian reciter.', dirs: ea([128, 'Ahmed_Neana_128kbps']), mq: 'ahmad-naina/r1' },
   { id: 'suesy', name: 'Ali Hajjaj as-Suesy', ar: 'علي حجاج السويسي', style: 'Murattal', about: 'Egyptian reciter.', dirs: ea([128, 'Ali_Hajjaj_AlSuesy_128kbps']), mq: 'ali-souissi/r1' },

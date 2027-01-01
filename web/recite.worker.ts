@@ -25,10 +25,19 @@ type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const say = (m: object, move: Transferable[] = []) => (self as unknown as Worker).postMessage(m, move); const registry = withBase(MODEL_REGISTRY, DEFAULTS.assetBase) as Any; const lite = registry.tiers[0]; const M = lite.manifest; const STEP = (M.stride10ms * 16000) / 100;
 const HEADS = ['stream_phonemes', 'vad_probs', 'prosody_holds', 'signal_quality'] as const; type Heads = Record<(typeof HEADS)[number], Float32Array>;
 let engine: Any = null; let role: 'ears' | 'judge' = 'ears'; let link: MessagePort | null = null; let run = 0; let loading: Promise<void> | null = null;
+/** A download that goes silent is dropped after a while, so the next place can be tried. */
+async function pull(u: string): Promise<Response> {
+  const stop = new AbortController(); let timer = setTimeout(() => stop.abort(), 15000); const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 15000); };
+  let r: Response; try { r = await fetch(u, { signal: stop.signal }); } catch (e) { clearTimeout(timer); throw e; } if (!r.ok || !r.body) { clearTimeout(timer); return r; } const from = r.body.getReader(); alive();
+  return new Response(new ReadableStream({ async pull(c) { try { const { done, value } = await from.read(); if (done) { clearTimeout(timer); c.close(); } else { alive(); c.enqueue(value); } } catch (e) { clearTimeout(timer); c.error(e); } }, cancel: (x) => { clearTimeout(timer); return from.cancel(x); } }), { status: r.status, headers: r.headers });
+}
+/** The models are kept in two places: with their makers, and next to the app. Either is enough, and each file is checked against its fingerprint. */
+async function either<T>(places: string[], get: (base: string) => Promise<T>): Promise<T> { let last: unknown; for (const b of places) try { return await get(b); } catch (e) { last = e; } throw last; }
 async function load(wasm: string) {
-  const storage = cacheStorage(DEFAULTS.cacheName); const ctx = { assetBase: DEFAULTS.assetBase, registry, fetch: (u: string) => fetch(u), progress: () => {} }; ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false;
-  const bin = fetch(wasm).then(async (r) => { if (!r.ok) throw new Error(`download ${r.status}`); return r.arrayBuffer(); }); const ref = fetchReference(ctx as Any, storage as Any, REFERENCE as Any); const onProgress = (n: number) => say({ t: 'bytes', n });
-  const got = role === 'ears' ? fetchModel({ tier: 'lite', registry, storage, fetch: ctx.fetch, onProgress } as Any) : fetchV6Verifier({ verifier: registry.verifier, storage, fetch: ctx.fetch, onProgress } as Any); const [binary, bytes] = await Promise.all([bin, got]); say({ t: 'bytes', n: (bytes as Any).bytes.length });
+  const storage = cacheStorage(DEFAULTS.cacheName); ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false; const own = new URL('listen/', wasm).href; const places = [DEFAULTS.assetBase, own, DEFAULTS.assetBase];
+  const again = async () => { for (let n = 0; ; n++) try { const r = await pull(wasm); if (!r.ok) throw new Error(`download ${r.status}`); return await r.arrayBuffer(); } catch (e) { if (n >= 2) throw e; } }; const bin = again(); const onProgress = (n: number) => say({ t: 'bytes', n });
+  const ref = either([own, DEFAULTS.assetBase], (assetBase) => fetchReference({ assetBase, registry, fetch: pull, progress: () => {} } as Any, storage as Any, REFERENCE as Any)); ref.catch(() => {});
+  const got = either<Any>(places, (base) => { const registry = withBase(MODEL_REGISTRY, base) as Any; return role === 'ears' ? fetchModel({ tier: 'lite', registry, storage, fetch: pull, onProgress } as Any) : fetchV6Verifier({ verifier: registry.verifier, storage, fetch: pull, onProgress } as Any); }); const [binary, bytes] = await Promise.all([bin, got]); say({ t: 'bytes', n: (bytes as Any).bytes.length });
   ort.env.wasm.wasmBinary = binary; const raw = (await ortBackend(ort as Any, (bytes as Any).bytes, 'wasm', { executionProviders: ['wasm'] })) as Any; const back = { ...raw, run: (f: Any) => pace(() => raw.run(f)) }; let model: Any;
   if (role === 'ears') { await warmupV6Stream(back, M); model = { manifest: M, backend: { ...back, run: async (f: Any) => { const out = await back.run(f); hand(out); return out; } }, supported: lite.supported, shift10ms: M.shift10ms }; }
   // The judge is given the sounds instead of working them out. What it takes for the memory of the model is only the number of the step.

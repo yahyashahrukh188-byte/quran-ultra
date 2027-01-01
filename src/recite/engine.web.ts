@@ -17,7 +17,7 @@ function listeners(): Pair {
   if (pair) return pair; const ears = new Worker(file(`recite-worker.js?v=${V}`), { type: 'module' }), judge = new Worker(file(`recite-worker.js?v=${V}`), { type: 'module' }); const { port1, port2 } = new MessageChannel(); const got = { ears: 0, judge: 0 };
   const one = (w: Worker, role: 'ears' | 'judge', port: MessagePort) => new Promise<void>((ok, no) => {
     w.onmessage = (e) => { const m = e.data as { t: string; n?: number; why?: string }; if (m.t === 'ready') ok(); else if (m.t === 'failed') no(new Error(m.why)); else if (m.t === 'bytes') { got[role] = Math.max(got[role], m.n!); progress(Math.min(1, (got.ears + got.judge) / SIZE)); } else p.on?.(role, m); };
-    w.onerror = (e) => { e.preventDefault(); const t = e.message || 'The listener could not load.'; no(new Error(t)); p.on?.(role, { t: 'broke', why: t }); if (pair === p) { pair = null; ears.terminate(); judge.terminate(); } }; w.postMessage({ t: 'init', role, port, wasm: file('ort.wasm') }, [port]);
+    w.onerror = (e) => { e.preventDefault(); const t = e.message || 'The listener could not load.'; no(new Error(t)); p.on?.(role, { t: 'broke', why: t }); if (pair === p) { pair = null; ears.terminate(); judge.terminate(); } }; w.postMessage({ t: 'init', role, port, wasm: file(`ort.wasm?v=${process.env.EXPO_PUBLIC_ORT ?? '0'}`) }, [port]);
   });
   const p: Pair = { ears, judge, ready: Promise.resolve(), on: null }; pair = p; p.ready = Promise.all([one(ears, 'ears', port1), one(judge, 'judge', port2)]).then(() => {}, (e) => { if (pair === p) pair = null; ears.terminate(); judge.terminate(); throw e; }); p.ready.catch(() => {}); return p;
 }

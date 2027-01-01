@@ -5,10 +5,16 @@ import { joined } from './follow';
 import { newTape } from './tape';
 import { POLICY, loudness, type ReciteEngine } from './types';
 
+/** Our own copy of the models, for when their makers' site does not answer. */
+const SPARE = 'https://yahyashahrukh188-byte.github.io/quran-ultra/listen/';
 let ready: Promise<Tilawa> | null = null;
 function engine(onProgress: (f: number) => void): Promise<Tilawa> {
   const storage = createFileStorage();
-  return (ready ??= createTilawa({ storage, pathOf: storage.pathOf, telemetry: false, reference: require('@tilawa/core/assets/ref-v6-45.json'), onProgress: (p) => { if (p.stage === 'model') onProgress(p.fraction); } } as Parameters<typeof createTilawa>[0]).catch((e) => { ready = null; throw e; }));
+  const from = (assetBase?: string) => {
+    const stop = new AbortController(); let timer = setTimeout(() => stop.abort(), 240000);
+    return createTilawa({ storage, pathOf: storage.pathOf, telemetry: false, ...(assetBase ? { assetBase } : {}), signal: stop.signal, reference: require('@tilawa/core/assets/ref-v6-45.json'), onProgress: (p) => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 60000); if (p.stage === 'model') onProgress(p.fraction); } } as Parameters<typeof createTilawa>[0]).finally(() => clearTimeout(timer));
+  };
+  return (ready ??= from().catch(() => from(SPARE)).catch((e) => { ready = null; throw e; }));
 }
 /** On-device recitation checking with Tilawa. Audio never leaves the phone. */
 export const reciteEngine: ReciteEngine = {

@@ -1,3 +1,4 @@
+import { ask } from './net';
 import { fetchPack, have, take, type PackName } from './pack';
 import { getJSON, setJSON, remove } from './files';
 import { PREVIEW, PREVIEW_NOTE } from './quranCom';
@@ -48,7 +49,7 @@ export async function downloadTranslation(id: string, onProgress: (f: number) =>
   const worker = async () => {
     while (next < SURAHS.length) {
       const s = SURAHS[next++];
-      const res = await fetch(`https://quranenc.com/api/v1/translation/sura/${t.encKey}/${s.n}`);
+      const res = await ask(`https://quranenc.com/api/v1/translation/sura/${t.encKey}/${s.n}`);
       if (!res.ok) throw new Error(`QuranEnc answered ${res.status}. Try again in a moment.`);
       const rows = ((await res.json()) as { result: { aya: string; translation: string; footnotes?: string }[] }).result;
       if (rows.length !== s.count) throw new Error(`Surah ${s.n} arrived incomplete. Nothing was saved.`);

@@ -76,7 +76,7 @@ jobs:
       - name: Build for the simulator
         run: |
           set -o pipefail
-          xcodebuild -workspace ios/*.xcworkspace -scheme QuranUltra -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS=arm64 | tail -n 60
+          xcodebuild -workspace ios/*.xcworkspace -scheme Suhuf -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS=arm64 | tail -n 60
       - run: bash scripts/ios-screens.sh
       - uses: actions/upload-artifact@v4
         if: always()
