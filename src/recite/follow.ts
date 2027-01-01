@@ -5,6 +5,8 @@ import { relay, type ReciteEvent } from './types';
 
 interface Engine { startFreeRecitation: (p?: SessionPolicy) => TilawaSession; startMemorization: (p: { from: { surah: number; ayah: number }; to: { surah: number; ayah: number } }, policy?: SessionPolicy) => TilawaSession }
 interface Store { readonly ms: number; add: (pcm: Float32Array, at: number) => void; cut: (from: number, to: number) => Float32Array }
+/** While the place is being looked for, letters are not judged. All of it is heard again once the place is known. */
+const LOOSE: SessionPolicy = { pronunciation: false };
 const RATE = 16000; const STEP = RATE / 2;
 function to16(x: Float32Array, rate: number) { if (rate === RATE) return x; const n = Math.floor((x.length * RATE) / rate), out = new Float32Array(n), k = rate / RATE; for (let i = 0; i < n; i++) { const p = i * k, a = Math.floor(p); out[i] = x[a] + ((x[Math.min(x.length - 1, a + 1)] ?? 0) - x[a]) * (p - a); } return out; }
 
@@ -13,12 +15,12 @@ function to16(x: Float32Array, rate: number) { if (rate === RATE) return x; cons
  * as many mistakes. So the place is found first, and then the same recording is heard again from its start as a known passage, a few
  * times faster than it was said, and followed from there. When the reading moves elsewhere the place is looked for again.
  */
-export function follow(t: Engine, o: { span?: [number, number]; policy: SessionPolicy; /** Only looks for the place. */ find?: boolean; store: Store; tell: (e: ReciteEvent) => void }) {
+export function follow(t: Engine, o: { span?: [number, number]; policy: SessionPolicy; /** Only looks for the place. */ find?: boolean; /** A new start may only fall on these steps, in ms. */ grid?: number; /** Called with the place in the recording where a hearing starts. */ onStart?: (ms: number) => void; store: Store; tell: (e: ReciteEvent) => void }) {
   let cur: TilawaSession; let base = 0; let catching: Promise<unknown> | null = null; let total = 0; let over = false;
   let finder = new Finder(); let span: [number, number] | null = null; let out: { ms: number; key: number }[] = []; const words = new Set<number>(); /** What was said before this belongs to the passage that was left. */ let since = 0; let turned = -1e9;
   const begin = (next: [number, number] | null, from: number, /** Ayahs before the place found, in case the reading began there unnoticed. */ early = 0) => {
-    const old = cur as TilawaSession | undefined; span = next; base = from; finder = new Finder(); out = []; words.clear();
-    const s = next ? t.startMemorization({ from: refOf(next[0] - early), to: refOf(next[1]) }, o.policy) : t.startFreeRecitation(o.policy); cur = s;
+    if (o.grid) from = Math.floor(from / o.grid) * o.grid; o.onStart?.(from); const old = cur as TilawaSession | undefined; span = next; base = from; finder = new Finder(); out = []; words.clear();
+    const s = next ? t.startMemorization({ from: refOf(next[0] - early), to: refOf(next[1]) }, o.policy) : t.startFreeRecitation({ ...o.policy, ...LOOSE }); cur = s;
     // What is said again is kept back until it has caught up, so the page does not run through it a second time.
     let held: ReciteEvent[] | null = null; const at = from;
     relay(s, indexOf, (e) => { if (cur !== s) return; const x = 'ms' in e && e.ms !== undefined ? { ...e, ms: e.ms + at } : e; if ((x.kind === 'at' || x.kind === 'check') && x.ms !== undefined && x.ms < since && (!next || x.ayah < next[0] || x.ayah > next[1])) return; if (held) held.push(x); else { o.tell(x); watch(x); } });

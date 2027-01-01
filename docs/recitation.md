@@ -46,3 +46,20 @@ Starting anywhere found the right place in all 80 takes for normal, soft, and bo
 Tried and left out because they did not help: removing noise first (DeepFilterNet3: 40% instead of 70%), hearing each moment twice with the background turned down (58 to 62%), making it louder or quieter (62 to 70%), the older 68 MB model (65%), and judging more cautiously in noise (63%).
 
 What was wrong was not the hearing but the check for whether someone is still reciting, which took a soft voice for silence (`Pulse` in `src/recite/track.ts`).
+
+## Speed
+
+Measured on 1 January 2027 in Chrome with the model made to run four times slower, about the pace of an ordinary phone. The same recordings, played in real time.
+
+| | Before | After |
+|---|---|---|
+| A word appears after it is said, start anywhere (middle / slowest tenth) | 7.1 s / 8.8 s | 0.5 s / 0.6 s |
+| A word appears after it is said, passage chosen | 0.6 s / 1.1 s | 0.5 s / 0.6 s |
+| Longest time the screen stood still | 9.1 s | 0.03 s |
+
+Before, one thread drew the page, listened and judged, and when the place was found it heard the whole recording a second time while everything waited. Now (`web/recite.worker.ts`):
+1. `ears` runs the large model and follows the voice. Its words are shown at once (`Track.hear`).
+2. `judge` is handed the sounds `ears` worked out, so they are never worked out twice. It finds the mistakes and may fall behind without holding the words back (`Finder.weigh`).
+3. Both use the small WASM build of the runtime, served with the app, and are made ready when the page opens for anyone who already has the model.
+
+On six recordings (a skipped ayah, a wrong word, a near twin, a crowd, a jump to another surah) the mistakes of memory were the same before and after. One recording gained a note on pronunciation. "Before" was slowed by the browser and "after" by stretching each run of the model, so the two are close but not identical tests. Neither was a real phone.

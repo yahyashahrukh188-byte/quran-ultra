@@ -67,7 +67,7 @@ export class Coach {
   }
   private async attempt(step: Step): Promise<Result | 'again' | null> {
     const track = new Track(step.from, step.to); let pulse: Pulse | null = null; let skipped = false, redo = false, over = false; this.put({ track });
-    const ok = await this.sure(async () => { this.put({ phase: 'open', error: '' }); this.mic = await this.t.listen(step.from, step.to, (e) => { const s = track.on(e); pulse?.word(track.far, this.now()); if (s) { this.t.slip(); this.put({ last: s }); } else this.put({}); }, (l) => pulse?.level(l, this.now())); });
+    const ok = await this.sure(async () => { this.put({ phase: 'open', error: '' }); this.mic = await this.t.listen(step.from, step.to, (e) => { const s = track.on(e); pulse?.word(track.go, this.now()); if (s) { this.t.slip(); this.put({ last: s }); } else this.put({}); }, (l) => pulse?.level(l, this.now())); });
     if (!ok) return null; if (this.closed) { await this.mic?.stop().catch(() => {}); return null; } pulse = new Pulse(this.now()); this.t.turn(); this.put({ phase: 'turn' }); let helps = 0;
     const hint = () => { helps++; track.help(helps > 1 ? 3 : 1); pulse!.rest(this.now()); this.put({}); };
     while (!over && !this.closed) {
@@ -76,9 +76,9 @@ export class Coach {
       if (pulse.noisy !== !!this.view.noisy) this.put({ noisy: pulse.noisy }); const st = pulse.state(track.total, this.now()); if (st === 'done') over = true;
       if (st === 'away') { await this.hang(); if (this.closed) return null; this.put({ phase: 'paused' }); const n = await this.nudged(); if (n === 'skip') return null; return 'again'; }
       // Looking at the page, nobody needs a word whispered. From memory, after four whispers the reciter is heard again.
-      if (st === 'stuck') { if (step.kind === 'read') { if (track.far >= 0) over = true; else pulse.rest(this.now()); } else if (helps >= 4) over = true; else hint(); }
+      if (st === 'stuck') { if (step.kind === 'read') { if (track.go >= 0) over = true; else pulse.rest(this.now()); } else if (helps >= 4) over = true; else hint(); }
     }
-    this.ask = null; await this.hang(); if (this.closed) return null; if (redo) return 'again';
+    this.ask = null; await this.hang(); track.settle(); if (this.closed) return null; if (redo) return 'again';
     const complete = track.far >= track.total - 2 || track.total <= 2 && track.far >= 0; if (step.kind === 'whole' && !skipped) this.all = track; // A mistake put right without help counts as one whispered word, no more.
     const helps2 = { ...track.helped }; for (const x of track.slips) if (x.fixed) helps2[x.ayah] = (helps2[x.ayah] ?? 0) + 1; return { wrong: track.wrong, helps: helps2, complete, skipped };
   }

@@ -2,7 +2,9 @@
 # Builds the web app into dist-pages for the folder it is served from: bash scripts/web.sh [/quran-ultra]
 set -e
 BASE=${1:-/quran-ultra}
-npx esbuild web/recite.entry.js --bundle --format=esm --minify --target=es2022 --outfile=public/recite.js --log-level=warning
+# The listener runs on threads of its own, with only the small engine it needs.
+npx esbuild web/recite.worker.ts --bundle --format=esm --minify --target=es2022 --resolve-extensions=.worker.ts,.ts,.tsx,.js,.json --outfile=public/recite-worker.js --log-level=warning
+cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm public/ort.wasm
 export EXPO_PUBLIC_BUILD=${EXPO_PUBLIC_BUILD:-$(date -u +%Y%m%d%H%M)}
 WEB_BASE=$BASE npx expo export -c -p web --output-dir dist-pages
 cp assets/icon.png dist-pages/icon.png; touch dist-pages/.nojekyll

@@ -9,5 +9,7 @@ dist/
 expo-env.d.ts
 dist-pages/
 public/recite.js
+public/recite-worker.js
+public/ort.wasm
 dist-studio
 *.whl

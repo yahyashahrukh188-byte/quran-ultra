@@ -56,7 +56,7 @@ const BAR: Record<string, [number, number]> = { wrong_word: [0.8, 0.93], changed
  */
 export function verdict(e: Pick<Check, 'state' | 'error' | 'confidence' | 'due'>, /** How many words this is from where the reciter is now. */ away = 0): 'red' | 'amber' | 'clear' | 'wait' {
   const c = e.confidence ?? 0;
-  if (e.state === 'resolved') return 'clear'; if (e.state === 'confirmed') return e.error === 'changed_word' ? (c >= 0.7 ? 'red' : c >= 0.45 ? 'amber' : 'clear') : MEMORY.has(e.error) || c >= 0.6 ? 'red' : 'amber'; if (e.state === 'suspected') return e.due ? 'red' : 'wait';
+  if (e.state === 'resolved') return 'clear'; if (e.state === 'confirmed') return e.error === 'changed_word' ? (c >= 0.7 ? 'red' : c >= 0.45 ? 'amber' : 'clear') : MEMORY.has(e.error) ? 'red' : /* How a letter was said is a softer judgement, and sometimes wrong, so it is a quiet note and never an alarm. */ c >= 0.6 ? 'amber' : 'clear'; if (e.state === 'suspected') return e.due ? 'red' : 'wait';
   // Ahead of the reciter, an uncertain report means the checker lost its way, not that the reciter did.
   const bar = BAR[e.error]; if (!bar || away > 2) return 'clear'; return c >= bar[1] ? 'red' : c >= bar[0] ? 'amber' : 'clear';
 }
