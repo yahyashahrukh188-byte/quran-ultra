@@ -1,5 +1,6 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { useRouter } from '../src/ui/go';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';

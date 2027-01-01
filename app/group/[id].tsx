@@ -1,4 +1,5 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useRouter } from '../../src/ui/go';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Share, View } from 'react-native';
 import { checkIn, cheer, endGroup, example, openGroup, removeMember, report, type CheckIn, type Circle } from '../../src/account/groups';

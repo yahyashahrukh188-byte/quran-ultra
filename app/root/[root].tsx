@@ -1,4 +1,5 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { useRouter } from '../../src/ui/go';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { keyOf, refOf, surahOf } from '../../src/data/quran';

@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter } from './go';
 import { deleteSurah, downloadSurah, keyFor, useDownloads } from '../audio/downloads';
 import { enqueue, playFrom, useListening } from '../audio/player';
 import { SURAHS } from '../data/quran';

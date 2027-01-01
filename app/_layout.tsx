@@ -15,6 +15,7 @@ import { Splash } from '../src/design/Splash';
 import { THEMES, ThemeContext } from '../src/design/theme';
 import { loadCatalogue } from '../src/audio/catalogue';
 import { PortalHost } from '../src/ui/Portal';
+import { startTouch } from '../src/ui/go';
 import { FlightLayer } from '../src/ui/Flight';
 import { useSettings } from '../src/state/settings';
 import { useNature } from '../src/audio/nature';
@@ -22,7 +23,7 @@ import { dress, startLook, useLook, useStudioMode } from '../src/design/live';
 import { startAccount } from '../src/account/session';
 import { refreshAlerts } from '../src/worship/alerts';
 
-SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.preventAutoHideAsync().catch(() => {}); startTouch();
 let opened = false;
 export default function Root() {
   const [ok, failed] = useFonts({
@@ -44,6 +45,7 @@ export default function Root() {
   useEffect(() => { void refreshAlerts(); startAccount(); startLook(); if (useSettings.getState().reciter.startsWith('mq:')) void loadCatalogue(); }, []);
   // On the web the opening is drawn by the page itself, from the very first frame. Tell it when the app is ready behind it.
   useEffect(() => { if (ready && Platform.OS === 'web') { const id = setTimeout(() => (globalThis as { __ready?: () => void }).__ready?.(), 60); return () => clearTimeout(id); } }, [ready]);
+  useEffect(() => { if (Platform.OS === 'web') document.body.dataset.tone = theme.dark ? 'dark' : 'light'; }, [theme.dark]);
   const slide = { animation: 'slide_from_right' as const };
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.bg }}>

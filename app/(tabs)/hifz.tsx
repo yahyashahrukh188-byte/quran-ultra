@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter } from '../../src/ui/go';
 import { useMemo, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { JUZ, SURAHS, matchSurahs, pageOf, refOf, surahOf, wordCount } from '../../src/data/quran';

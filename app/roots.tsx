@@ -1,5 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
-import { useRouter } from 'expo-router';
+import { useRouter } from '../src/ui/go';
 import { useMemo, useState } from 'react';
 import { TextInput, View, useWindowDimensions } from 'react-native';
 import { foldArabic } from '../src/data/quran';

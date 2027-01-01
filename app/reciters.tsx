@@ -1,5 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
-import { useRouter } from 'expo-router';
+import { useRouter } from '../src/ui/go';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, TextInput, View, useWindowDimensions } from 'react-native';
 import { loadCatalogue, searchReciters, useCatalogue } from '../src/audio/catalogue';

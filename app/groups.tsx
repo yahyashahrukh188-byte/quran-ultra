@@ -1,4 +1,5 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
+import { useRouter } from '../src/ui/go';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, TextInput, View } from 'react-native';
 import { createGroup, joinGroup, myGroups, type Group } from '../src/account/groups';

@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter } from '../ui/go';
 import { Fragment, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { View, useWindowDimensions, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
@@ -94,7 +94,7 @@ function Prayer() {
 /** A soft shadow under words that lie straight on the sky. */
 const over = (dark: boolean) => (dark ? { textShadow: '0px 1px 3px rgba(6,18,40,0.45), 0px 2px 18px rgba(6,18,40,0.6)' } : {}) as TextStyle;
 function Today({ onPress }: { onPress: () => void }) { const th = useTheme(); const goals = useToday(); return <Card onPress={onPress} label={`Today. ${goals.map((g) => `${g.name}, ${g.text}`).join('. ')}. Change your aims`} style={{ flexDirection: 'row', alignItems: 'center', gap: 22 }}><Rings goals={goals} size={112} /><View style={{ flex: 1, gap: 10 }}>{goals.map((g, i) => <View key={g.id} style={{ flexDirection: 'row', gap: 11, alignItems: 'center' }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ringColors(th.dark)[i] }} /><View><T v="label">{g.name}</T><T v="meta" tone="soft">{g.text}</T></View></View>)}</View></Card>; }
-export function Bar({ value }: { value: number }) { const th = useTheme(); return <View style={{ height: 6, borderRadius: 3, backgroundColor: th.line, overflow: 'hidden' }}><View style={{ height: 6, borderRadius: 3, width: `${Math.min(100, Math.max(0, value * 100))}%`, backgroundColor: th.green }} /></View>; }
+export function Bar({ value }: { value: number }) { const th = useTheme(); return <View style={{ height: 6, borderRadius: 3, backgroundColor: th.line, overflow: 'hidden' }}><Animated.View style={{ height: 6, borderRadius: 3, width: `${Math.min(100, Math.max(0, value * 100))}%`, backgroundColor: th.green, transitionProperty: 'width', transitionDuration: '600ms', transitionTimingFunction: 'ease-out' }} /></View>; }
 function Khatm() { const router = useRouter(); const th = useTheme(); const k = useKhatmPlan(); return <Card onPress={() => router.push('/khatm')} label={k ? `Finish the Quran. ${k.read} of 604 pages` : 'Plan to finish the Quran'} style={{ gap: 12 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Icon name="book" size={24} color={th.gold} /><View style={{ flex: 1 }}><T v="strong" style={{ fontSize: 17 }}>{k ? (k.done ? 'You finished the Quran' : `${Math.max(0, k.goal - k.todayDone)} pages left today`) : 'Finish the Quran'}</T><T v="meta" tone="soft">{k ? `Day ${k.dayNo}. ${k.read} of 604 pages` : 'Choose how many days, and get a daily aim'}</T></View><Icon name="forward" size={16} color={th.faint} /></View>{k ? <Bar value={k.read / 604} /> : null}</Card>; }
 /** Suhoor ends at Fajr and the fast at Maghrib. Counts down to whichever comes next. */
 function Ramadan() {

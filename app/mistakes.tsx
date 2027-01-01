@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter } from '../src/ui/go';
 import { useMemo } from 'react';
 import { Platform, Text, View } from 'react-native';
 import { similar } from '../src/data/similar';

@@ -1,4 +1,5 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { useRouter } from '../src/ui/go';
 import { useState } from 'react';
 import { ActivityIndicator, TextInput, View, type TextInputProps } from 'react-native';
 import { NOT_YET, SHARED_NOTE, accountsOn, sharedAddress } from '../src/account/config';

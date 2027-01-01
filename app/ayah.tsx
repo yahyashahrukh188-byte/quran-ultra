@@ -1,4 +1,5 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { useRouter } from '../src/ui/go';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Share, Text, View } from 'react-native';
 import { play } from '../src/audio/player';

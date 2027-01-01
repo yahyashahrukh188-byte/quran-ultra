@@ -1,11 +1,11 @@
 import { BlurView } from 'expo-blur';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
-import { Children, type ReactNode, useEffect } from 'react';
+import { Children, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle, useWindowDimensions } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { TURNS, soften, useRouter } from './go';
 import { useSettings } from '../state/settings';
 import { F, sp, spring, useTheme, type Theme, edge, WIDE } from '../design/theme';
 import { Icon, type IconName } from './Icon';
@@ -39,6 +39,8 @@ const AP = Animated.createAnimatedComponent(Pressable);
 export function Tap({ style, scale = 0.97, onPressIn, onPressOut, ...p }: Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; scale?: number }) {
   const k = useSharedValue(0);
   const a = useAnimatedStyle(() => ({ transform: [{ scale: 1 - k.value * (1 - scale) }], opacity: 1 - 0.12 * k.value }));
+  // In the browser this is done for everything at once, in go.web.ts.
+  if (Platform.OS === 'web') return <Pressable accessibilityRole="button" {...p} onPressIn={onPressIn} onPressOut={onPressOut} style={style} />;
   return <AP accessibilityRole="button" {...p} onPressIn={(e) => { k.value = withSpring(1, spring.tap); onPressIn?.(e); }} onPressOut={(e) => { k.value = withSpring(0, spring.tap); onPressOut?.(e); }} style={[style, a]} />;
 }
 
@@ -53,9 +55,15 @@ export function Button({ title, onPress, kind = 'primary', icon, busy, disabled,
     </Tap>
   );
 }
+const POP = { animationName: { from: { opacity: 0.2, transform: [{ scale: 0.55 }] }, '60%': { opacity: 1, transform: [{ scale: 1.14 }] }, to: { opacity: 1, transform: [{ scale: 1 }] } }, animationDuration: '340ms', animationTimingFunction: 'ease-out' } as object;
+/** A drawing that gives a small jump when it turns into another, or fills in. */
+export function LiveIcon({ name, filled, ...p }: { name: IconName; size?: number; color: string; filled?: boolean }) {
+  const what = `${name}${filled ? 1 : 0}`; const [first] = useState(what); const moved = useRef(false); if (what !== first) moved.current = true;
+  return <Animated.View key={what} style={moved.current ? POP : undefined}><Icon name={name} filled={filled} {...p} /></Animated.View>;
+}
 export function IconButton({ name, label, onPress, size = 22, color, filled, style, disabled }: { name: IconName; label: string; onPress: () => void; size?: number; color?: string; filled?: boolean; style?: StyleProp<ViewStyle>; disabled?: boolean }) {
   const th = useTheme();
-  return <Tap onPress={onPress} disabled={disabled} accessibilityLabel={label} hitSlop={6} scale={0.9} style={[{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.35 : 1 }, style]}><Icon name={name} size={size} color={color ?? th.ink} filled={filled} /></Tap>;
+  return <Tap onPress={onPress} disabled={disabled} accessibilityLabel={label} hitSlop={6} scale={0.9} style={[{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.35 : 1 }, style]}><LiveIcon name={name} size={size} color={color ?? th.ink} filled={filled} /></Tap>;
 }
 
 const liquid = Platform.OS === 'ios' && isLiquidGlassAvailable();
@@ -99,7 +107,7 @@ export function Row({ title, sub, right, icon, onPress, last, label }: { title: 
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   const th = useTheme(); const k = useSharedValue(on ? 1 : 0); useEffect(() => { k.value = withSpring(on ? 1 : 0, spring.tap); }, [on, k]);
   const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(k.value, [0, 1], [th.dark ? '#34383A' : '#CFCDC2', th.green]) }));
-  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: 2 + 20 * k.value }] }));
+  const knob = useAnimatedStyle(() => ({ width: 24 + 7 * Math.sin(Math.PI * Math.min(1, Math.max(0, k.value))), transform: [{ translateX: 2 + 20 * k.value - 7 * Math.sin(Math.PI * Math.min(1, Math.max(0, k.value))) * k.value }] }));
   return <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} hitSlop={8} onPress={() => { tick(); onChange(!on); }}><Animated.View style={[{ width: 48, height: 28, borderRadius: 14, justifyContent: 'center' }, track]}><Animated.View style={[{ width: 24, height: 24, borderRadius: 12, backgroundColor: th.dark ? '#FBF7EC' : '#FFFFFF' }, knob]} /></Animated.View></Pressable>;
 }
 /** A row of choices with a gold line that slides to the current one. */
@@ -114,7 +122,7 @@ export function Tabs<K extends string>({ items, value, onChange, style }: { item
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 3 }}>
         <Animated.View style={[{ position: 'absolute', top: 3, bottom: 3, left: 0, borderRadius: 20, backgroundColor: th.greenWash, boxShadow: rim(th) }, bar]} />
         {items.map((it) => { const on = it.key === value; return (
-          <Pressable key={it.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { tick(); onChange(it.key); }} style={{ minHeight: 40, paddingHorizontal: 17, justifyContent: 'center' }}
+          <Pressable key={it.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { tick(); if (!on) soften(() => onChange(it.key)); }} style={{ minHeight: 40, paddingHorizontal: 17, justifyContent: 'center' }}
             onLayout={(e) => { const { x: lx, width } = e.nativeEvent.layout; layouts.value = { ...layouts.value, [it.key]: [lx, width] }; if (on) { x.value = lx; w.value = width; seen.value = 1; } }}>
             <T v="label" tone={on ? 'ink' : 'soft'}>{it.label}</T>
           </Pressable>); })}
@@ -125,7 +133,7 @@ export function Tabs<K extends string>({ items, value, onChange, style }: { item
 export function Choice<K extends string | number>({ items, value, onChange }: { items: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
   const th = useTheme();
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{items.map((it) => { const on = it.key === value; return (
-    <Tap key={String(it.key)} accessibilityState={{ selected: on }} accessibilityLabel={it.label} onPress={() => { tick(); onChange(it.key); }} style={{ minHeight: 42, paddingHorizontal: 16, justifyContent: 'center', ...pane(th, 21), ...(on ? { borderColor: th.green, backgroundColor: th.greenWash } : {}) }}><T v="label" tone={on ? 'ink' : 'soft'}>{it.label}</T></Tap>); })}</View>;
+    <Tap key={String(it.key)} accessibilityState={{ selected: on }} accessibilityLabel={it.label} onPress={() => { tick(); soften(() => onChange(it.key)); }} style={{ minHeight: 42, paddingHorizontal: 16, justifyContent: 'center', ...pane(th, 21), ...(on ? { borderColor: th.green, backgroundColor: th.greenWash } : {}) }}><T v="label" tone={on ? 'ink' : 'soft'}>{it.label}</T></Tap>); })}</View>;
 }
 export function Stepper({ value, onChange, min, max, step = 1, label, format = String }: { value: number; onChange: (n: number) => void; min: number; max: number; step?: number; label: string; format?: (n: number) => string }) {
   const go = (d: number) => { const n = Math.min(max, Math.max(min, +(value + d).toFixed(2))); if (n !== value) { tick(); onChange(n); } };
@@ -139,7 +147,7 @@ export function TextLink({ title, onPress }: { title: string; onPress: () => voi
 
 export const TAB_SPACE = 104;
 /** A page settles into place as it opens. If the movement cannot run, the page is simply there. */
-const ARRIVE = (Platform.OS === 'web' && typeof matchMedia !== 'undefined' && !matchMedia('(prefers-reduced-motion: reduce)').matches ? { animationName: { from: { opacity: 0, transform: [{ translateY: 18 }, { scale: 0.985 }] }, to: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] } }, animationDuration: '420ms', animationTimingFunction: 'ease-out' } : null) as object | null;
+const ARRIVE = (Platform.OS === 'web' && !TURNS && typeof matchMedia !== 'undefined' && !matchMedia('(prefers-reduced-motion: reduce)').matches ? { animationName: { from: { opacity: 0, transform: [{ translateY: 18 }, { scale: 0.985 }] }, to: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] } }, animationDuration: '420ms', animationTimingFunction: 'ease-out' } : null) as object | null;
 export function Page({ children, title, back, right, atmosphere, scroll = true, refSpace = TAB_SPACE, header }: { children: ReactNode; title?: string; back?: boolean; right?: ReactNode; atmosphere?: ReactNode; scroll?: boolean; refSpace?: number; header?: ReactNode }) {
   const th = useTheme(); const ins = useSafeAreaInsets(); const router = useRouter(); const { width } = useWindowDimensions();
   const pad = edge(width);

@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spring, useTheme } from '../design/theme';
 import { Icon, type IconName } from './Icon';
 import { Glass, T, rim, tick } from './kit';
+import { soften } from './go';
+import { Lift } from './Lift';
 import { inStudio } from '../design/live';
 import { MiniPlayer } from './MiniPlayer';
 
@@ -27,8 +29,8 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: P) {
         <View style={{ flexDirection: 'row', flex: 1 }} accessibilityRole="tablist">
           {state.routes.map((r, i) => { const on = i === state.index; const title = descriptors[r.key].options.title ?? r.name; return (
             <Pressable key={r.key} accessibilityRole="tab" accessibilityLabel={title} accessibilityState={{ selected: on }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 }}
-              onPress={() => { const e = emitter.emit({ type: 'tabPress', target: r.key, canPreventDefault: true }); if (!on && !e.defaultPrevented) { tick(); navigateToTab(r.key); } }}>
-              <Icon name={ICONS[r.name] ?? 'today'} size={22} color={on ? th.gold : th.soft} />
+              onPress={() => { const e = emitter.emit({ type: 'tabPress', target: r.key, canPreventDefault: true }); if (!on && !e.defaultPrevented) { tick(); soften(() => navigateToTab(r.key)); } }}>
+              <Lift on={on}><Icon name={ICONS[r.name] ?? 'today'} size={22} color={on ? th.gold : th.soft} /></Lift>
               <T v="meta" maxFontSizeMultiplier={1.15} style={{ fontSize: 11, lineHeight: 14 }} tone={on ? 'ink' : 'soft'}>{title}</T>
             </Pressable>); })}
         </View>

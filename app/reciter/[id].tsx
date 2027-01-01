@@ -1,4 +1,5 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { useRouter } from '../../src/ui/go';
 import { useEffect, useState } from 'react';
 import { FlatList, View, useWindowDimensions } from 'react-native';
 import { downloadAll, downloadSurah, keyFor, missing, stopAll, useDownloads } from '../../src/audio/downloads';

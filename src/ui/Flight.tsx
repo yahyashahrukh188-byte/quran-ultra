@@ -2,13 +2,14 @@ import { type ComponentRef, type RefObject, useEffect, useState } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, { Easing, ReduceMotion, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { TURNS } from './go';
 import { F, spring, useTheme } from '../design/theme';
 
 /** Carries a name from the row it was tapped on to its place in the next screen, so the eye never loses it. */
 interface Plan { text: string; x: number; y: number; w: number; h: number; size: number; toY: number; toSize: number; font: string; id: number }
 let send: ((p: Plan) => void) | null = null;
 export function fly(ref: RefObject<ComponentRef<typeof View> | null>, text: string, o: { size: number; toY: number; toSize: number; font?: string }, go: () => void) {
-  const node = ref.current; if (!node || !send) { go(); return; }
+  const node = ref.current; if (TURNS || !node || !send) { go(); return; }
   node.measureInWindow((x, y, w, h) => { if (w > 0) send?.({ text, x, y, w, h, id: Date.now(), font: o.font ?? F.quran, ...o }); go(); });
 }
 export function FlightLayer() {

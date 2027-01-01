@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter } from '../src/ui/go';
 import { View } from 'react-native';
 import { firstAyahOfPage } from '../src/data/quran';
 import { Bar } from '../src/home/Home';

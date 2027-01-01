@@ -1,5 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
-import { useRouter } from 'expo-router';
+import { useRouter } from '../../src/ui/go';
 import { memo, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { TextInput, View, useWindowDimensions } from 'react-native';
 import { HIZB, JUZ, SURAHS, keyOf, matchSurahs, pageOf, parseReference, refOf, surahOf, type Surah } from '../../src/data/quran';

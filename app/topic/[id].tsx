@@ -1,4 +1,5 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { useRouter } from '../../src/ui/go';
 import { indexOfKey } from '../../src/data/quran';
 import { TOPICS } from '../../src/data/topics';
 import { Atmosphere } from '../../src/design/Atmosphere';

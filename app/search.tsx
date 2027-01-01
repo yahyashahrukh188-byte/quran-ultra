@@ -1,5 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { useRouter } from '../src/ui/go';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { matchSurahs, parseReference, refOf, surahOf } from '../src/data/quran';

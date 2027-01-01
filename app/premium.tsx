@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter } from '../src/ui/go';
 import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { backUp, lastBackup, restore } from '../src/account/backup';

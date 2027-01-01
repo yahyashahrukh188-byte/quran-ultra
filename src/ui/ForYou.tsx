@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter } from './go';
 import { ScrollView, View } from 'react-native';
 import { likeReciter, play, playFrom } from '../audio/player';
 import { samePerson, type ForYou, type Pick } from '../audio/foryou';

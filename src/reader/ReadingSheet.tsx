@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter } from '../ui/go';
 import { View } from 'react-native';
 import { AYAHS } from '../data/quran';
 import { COLOURS } from '../data/tajweed';

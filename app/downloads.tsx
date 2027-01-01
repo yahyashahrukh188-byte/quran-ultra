@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter } from '../src/ui/go';
 import { View } from 'react-native';
 import { deleteSurah, stopAll, useDownloads } from '../src/audio/downloads';
 import { play } from '../src/audio/player';
