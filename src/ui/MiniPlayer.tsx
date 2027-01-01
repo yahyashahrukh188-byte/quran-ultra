@@ -17,7 +17,7 @@ export function MiniPlayer({ width }: { width?: number }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 16, height: 56 }}>
           <Tap style={{ flex: 1 }} onPress={() => router.push('/player')} accessibilityLabel={`Now playing ${s.name}, ${reciterById(reciter).name}. Open player`}>
             <T v="label" numberOfLines={1}>{s.name}{ayah !== null ? `, ayah ${refOf(ayah).ayah}` : ''}</T>
-            <T v="meta" tone={error ? 'error' : 'soft'} numberOfLines={1}>{error ?? (loading ? 'Loading' : reciterById(reciter).name)}</T>
+            <T v="meta" tone={error ? 'error' : 'soft'} numberOfLines={error ? 2 : 1}>{error ?? (loading ? 'Loading' : reciterById(reciter).name)}</T>
           </Tap>
           <IconButton name={playing ? 'pause' : 'play'} label={playing ? 'Pause' : 'Play'} onPress={toggle} />
           <IconButton name="close" label="Stop listening" size={17} color={th.soft} onPress={stop} />

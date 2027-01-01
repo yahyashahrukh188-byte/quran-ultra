@@ -1,3 +1,4 @@
+import { ask } from '../data/net';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Image, Platform } from 'react-native';
 import { create } from 'zustand';
@@ -36,9 +37,9 @@ const ready = (names: string[]) => Promise.race([Promise.all(names.filter((n) =>
 export async function refreshLook(soon = false) {
   if (!accountsOn || inStudio || busy) return; if (!soon && Date.now() - useLive.getState().asked < 45000) return; busy = true;
   try {
-    const head = { apikey: ACCOUNT_KEY }; const v = await fetch(`${ACCOUNT_URL}/rest/v1/live?select=version`, { headers: head, cache: 'no-store' }); if (!v.ok) throw new Error(String(v.status)); const [top] = (await v.json()) as { version: number }[]; const now = useLive.getState(); useLive.setState({ asked: Date.now() }); again = 0;
+    const head = { apikey: ACCOUNT_KEY }; const v = await ask(`${ACCOUNT_URL}/rest/v1/live?select=version`, { headers: head, cache: 'no-store' }, 1, 15000); if (!v.ok) throw new Error(String(v.status)); const [top] = (await v.json()) as { version: number }[]; const now = useLive.getState(); useLive.setState({ asked: Date.now() }); again = 0;
     if (top && top.version !== now.version && top.version !== now.bad) {
-      const r = await fetch(`${ACCOUNT_URL}/rest/v1/live?select=doc,until,version`, { headers: head, cache: 'no-store' }); if (!r.ok) throw new Error(String(r.status)); const [row] = (await r.json()) as { doc: unknown; until: string | null; version: number }[]; const look = row.doc ? normalise(row.doc) : null; if (look) await ready(assetsOf(look));
+      const r = await ask(`${ACCOUNT_URL}/rest/v1/live?select=doc,until,version`, { headers: head, cache: 'no-store' }, 1, 15000); if (!r.ok) throw new Error(String(r.status)); const [row] = (await r.json()) as { doc: unknown; until: string | null; version: number }[]; const look = row.doc ? normalise(row.doc) : null; if (look) await ready(assetsOf(look));
       const put = () => { if (QUIET.test(useWhere.getState().path)) { clearTimeout(waiting); waiting = setTimeout(put, 4000) as unknown as number; return; } const old = useLive.getState(); const go = () => useLive.setState({ look, until: row.until, version: row.version, good: { look: old.look, version: old.version } }); melt(go); void tell(row.version); }; put();
     } else void tell(now.version);
   } catch { if (again < 6) { again++; setTimeout(() => { busy = false; void refreshLook(true); }, Math.min(60000, 1500 * 2 ** again)); } } finally { busy = false; }

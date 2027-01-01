@@ -9,8 +9,8 @@ const API = 'https://api.quran.com/api/v4';
 async function get<T>(path: string, api = API): Promise<T> {
   if (PREVIEW) throw new Error(PREVIEW_NOTE);
   let res: Response;
-  try { res = await ask(api + path); } catch { throw new Error('No connection. This needs the internet the first time; after that it stays on your device.'); }
-  if (!res.ok) throw new Error(`Quran.com answered ${res.status}. Try again in a moment.`);
+  try { res = await ask(api + path); } catch { throw new Error('No connection. This needs the internet the first time.'); }
+  if (!res.ok) throw new Error("Quran.com is not answering right now. Try again in a moment.");
   return res.json() as Promise<T>;
 }
 async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {

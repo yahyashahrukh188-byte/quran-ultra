@@ -50,7 +50,7 @@ export async function downloadTranslation(id: string, onProgress: (f: number) =>
     while (next < SURAHS.length) {
       const s = SURAHS[next++];
       const res = await ask(`https://quranenc.com/api/v1/translation/sura/${t.encKey}/${s.n}`);
-      if (!res.ok) throw new Error(`QuranEnc answered ${res.status}. Try again in a moment.`);
+      if (!res.ok) throw new Error("QuranEnc is not answering right now. Try again in a moment.");
       const rows = ((await res.json()) as { result: { aya: string; translation: string; footnotes?: string }[] }).result;
       if (rows.length !== s.count) throw new Error(`Surah ${s.n} arrived incomplete. Nothing was saved.`);
       for (const r of rows) { const i = s.first + Number(r.aya) - 1; text[i] = r.translation; if (r.footnotes) notes[i] = r.footnotes; }

@@ -1,0 +1,24 @@
+name: Daily check
+# Every morning: is the app up, are its files whole, and do the recitation and translation sites answer? GitHub emails the owner when this fails.
+on:
+  schedule: [{ cron: '23 3 * * *' }]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/check-live.mjs
+  sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/check-sources.mjs

@@ -16,8 +16,8 @@ const styles: Record<string, string> = { murattal: 'Murattal', mujawwad: 'Mujaww
 
 async function get<T>(path: string): Promise<T> {
   if (PREVIEW) throw new Error(PREVIEW_NOTE);
-  let r: Response; try { r = await ask(API + path); } catch { throw new Error('No connection. This recitation needs the internet to stream.'); }
-  if (!r.ok) throw new Error(r.status === 404 ? 'This reciter has not recorded this surah.' : `MP3Quran answered ${r.status}. Try again in a moment.`);
+  let r: Response; try { r = await ask(API + path); } catch { throw new Error('No connection. Tap play to try again.'); }
+  if (!r.ok) throw new Error(r.status === 404 ? 'This reciter has not recorded this surah.' : "The recitation site is not answering right now. Try again in a moment, or choose another reciter.");
   return r.json() as Promise<T>;
 }
 export function toReciter(r: Rec): Reciter | null {

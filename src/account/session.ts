@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { ask } from '../data/net';
 import { create } from 'zustand';
 import { useSettings } from '../state/settings';
 import { ACCOUNT_KEY, ACCOUNT_URL, NOT_YET, accountsOn, sharedAddress } from './config';
@@ -7,7 +8,7 @@ import { vault } from './vault';
 interface Me { id: string; email: string; name: string }
 export const useAccount = create<{ me: Me | null; ready: boolean; /** Arrived from a link to choose a new password. */ recovering: boolean }>()(() => ({ me: null, ready: !accountsOn, recovering: false }));
 let client: SupabaseClient | null = null;
-export function db(): SupabaseClient { if (!accountsOn) throw new Error(NOT_YET); return (client ??= createClient(ACCOUNT_URL, ACCOUNT_KEY, { auth: { ...(vault ? { storage: vault } : {}), persistSession: !sharedAddress, autoRefreshToken: true, detectSessionInUrl: !vault } })); }
+export function db(): SupabaseClient { if (!accountsOn) throw new Error(NOT_YET); return (client ??= createClient(ACCOUNT_URL, ACCOUNT_KEY, { global: { fetch: (u: RequestInfo | URL, o?: RequestInit) => (typeof u === 'string' && !o?.signal ? ask(u, o, 1, 20000) : fetch(u, o)) }, auth: { ...(vault ? { storage: vault } : {}), persistSession: !sharedAddress, autoRefreshToken: true, detectSessionInUrl: !vault } })); }
 export async function token(): Promise<string | null> { if (!accountsOn) return null; try { return (await db().auth.getSession()).data.session?.access_token ?? null; } catch { return null; } }
 /** Turns the server's wording into something a person can act on. */
 export function plain(e: unknown): string {
