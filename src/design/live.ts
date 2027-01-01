@@ -27,10 +27,10 @@ export const useWhere = create<{ path: string }>()(() => ({ path: '/' })); const
 export const assetUrl = (name: string) => useDraft.getState().urls[name] ?? `${ACCOUNT_URL}/storage/v1/object/public/themes/${name}`;
 export const isFilm = (name: string) => /\.(mp4|webm)$/i.test(name);
 
-let busy = false, again = 0, waiting = 0;
+let busy = false, again = 0, waiting = 0; /** The address the app was opened with. The studio adds `check` when it wants to hear which version is shown. */ const started = Platform.OS === 'web' && typeof location !== 'undefined' ? location.search : '';
 const host = () => (Platform.OS === 'web' ? `${location.host}${(process.env.EXPO_BASE_URL ?? '').replace(/\/$/, '')}`.toLowerCase() : Platform.OS);
 /** Tells the owner which version this copy of the app is showing. Nothing about the reader is sent. */
-async function tell(version: number) { const what = `${version}.${ENGINE}`; if (inStudio || useLive.getState().told === what) return; try { const r = await fetch(`${ACCOUNT_URL}/rest/v1/rpc/seen_theme`, { method: 'POST', headers: { apikey: ACCOUNT_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ host: host(), version, engine: ENGINE, build: process.env.EXPO_PUBLIC_BUILD ?? '' }) }); if (r.ok) useLive.setState({ told: what }); } catch { /* it will be told next time */ } }
+async function tell(version: number) { const what = `${version}.${ENGINE}`; const asked = Platform.OS === 'web' && /[?&]check=/.test(started); if (inStudio || (!asked && useLive.getState().told === what)) return; try { const r = await fetch(`${ACCOUNT_URL}/rest/v1/rpc/seen_theme`, { method: 'POST', headers: { apikey: ACCOUNT_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ host: host(), version, engine: ENGINE, build: process.env.EXPO_PUBLIC_BUILD ?? '' }) }); if (r.ok) useLive.setState({ told: what }); } catch { /* it will be told next time */ } }
 const ready = (names: string[]) => Promise.race([Promise.all(names.filter((n) => !isFilm(n)).map((n) => Image.prefetch(assetUrl(n)).catch(() => false))), new Promise((r) => setTimeout(r, 7000))]);
 /** Fetches the published design. It is checked, its pictures are loaded, and then it takes the place of the old one in one step. */
 export async function refreshLook(soon = false) {
