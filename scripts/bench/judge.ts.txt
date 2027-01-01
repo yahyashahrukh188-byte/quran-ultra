@@ -1,0 +1,8 @@
+import fs from 'node:fs';import {Track,Finder} from 'RECITE/track';import {SURAHS,refOf,indexOf} from '/home/claude/quran-ultra/src/data/quran';
+const [,,out,notes,...files]=process.argv;const w:string[]=[];
+for(const f of files)for(const l of fs.readFileSync(f,'utf8').trim().split('\n')){const o=JSON.parse(l);const a=indexOf(o.surah,o.from)!,b=indexOf(o.surah,o.to)!;const free=o.mode!=='span';const t:any=new Track(a,b);t.notes=notes!=='0';const F:any=new (Finder as any)(false,notes!=='0');
+for(const e of o.rec){if(notes==='0'&&process.env.OLD&&e.kind==='check'&&!['wrong_word','omitted_word','added_word','skipped_passage'].includes(e.error))continue;if(free)F.on(e);else t.on(e)}
+const ts=free?[...F.past,...(F.track?[F.track]:[])]:[t];
+const ev=ts.flatMap((t:any)=>t.slips.flatMap((s:any)=>Array.from({length:s.words},(_,i)=>{let n=t.offset[s.ayah]+s.word+i;const y=t.ayahAt(n);const r=refOf(y);return [s.sure?'red':'amber',s.error,r.surah*1e6+r.ayah*1000+n-t.offset[y]+1,s.confidence??0,'','',s.words,!!s.fixed]})));
+const k=ts.at(-1);delete o.rec;w.push(JSON.stringify({...o,found:!!k&&k.far>=0&&refOf(k.from).surah===o.surah,parts:ts.length,start:k?refOf(k.from).ayah:0,ev}))}
+fs.writeFileSync(out,w.join('\n'));

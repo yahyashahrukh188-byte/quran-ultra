@@ -1,5 +1,5 @@
 import { surahOf, wordCount } from '../data/quran';
-import { MEMORY, possible, reach, verdict, type Slip } from './judge';
+import { MEMORY, possible, reach, sense, verdict, type Slip } from './judge';
 import type { ReciteEvent } from './types';
 
 /** Follows one recitation of a passage: how far it has come, which words were heard, and what slipped. Nothing here touches the screen or the microphone. */
@@ -7,19 +7,29 @@ export class Track {
   readonly list: number[]; readonly offset: Record<number, number> = {}; readonly starts: number[] = []; readonly total: number;
   far = -1; here: { ayah: number; word: number } | null = null; lost = false; slips: Slip[] = [];
   /** Words shown because the reciter was stuck. */ shown = -1; /** Each ayah that needed help, and how often. */ helped: Record<number, number> = {};
-  private heard = new Set<number>(); private last = -1; /** When each word was first said, in ms. */ readonly times = new Map<number, number>();
+  private heard = new Set<number>(); /** Words the checker took back a mistake on, although they were never heard in their place. */ private doubts = new Map<number, string>(); private last = -1; /** When each word was first said, in ms. */ readonly times = new Map<number, number>();
   /** Waits at a mistake until it is said right, when asked to. */ strict = false;
+  /** Also marks how letters were said, not only the words. */ notes = true;
   constructor(readonly from: number, readonly to: number) { this.list = Array.from({ length: to - from + 1 }, (_, i) => from + i); let n = 0; for (const a of this.list) { this.offset[a] = n; this.starts.push(n); n += wordCount(a); } this.total = n; }
   /** Takes in one report. Gives back a mistake only when it has just become certain. */
   on(e: ReciteEvent): Slip | null {
-    if (e.kind === 'searching') { this.lost = true; return null; } if (e.kind === 'maybe') return null;
+    if (e.kind === 'searching') { this.lost = true; return null; } if (e.kind === 'maybe' || e.kind === 'known') return null;
     if (e.ayah < this.from || e.ayah > this.to) { if (e.kind === 'at') this.lost = false; return null; }
-    if (e.kind === 'at') { this.lost = false; this.here = { ayah: e.ayah, word: e.word }; const n = this.offset[e.ayah] + e.word; this.heard.add(n); if (e.ms !== undefined && !this.times.has(n)) this.times.set(n, e.ms); if (n > this.far) this.far = n; this.mend(n); this.last = n; return null; }
-    const word = Math.min(Math.max(0, e.word), wordCount(e.ayah) - 1); if (!possible(e.error, e.ayah, word)) return null;
-    const at = this.offset[e.ayah] + word; const v = verdict(e, this.far < 0 ? 99 : at - this.far); if (v === 'wait') return null; const old = this.slips.find((x) => x.id === e.id);
+    if (e.kind === 'at') { this.lost = false; this.here = { ayah: e.ayah, word: e.word }; const n = this.offset[e.ayah] + e.word; this.heard.add(n); if (this.doubts.has(n)) { this.slips = this.slips.filter((x) => x.id !== this.doubts.get(n)); this.doubts.delete(n); } if (e.ms !== undefined && !this.times.has(n)) this.times.set(n, e.ms); if (n > this.far) this.far = n; this.mend(n); this.last = n; return null; }
+    const word = Math.min(Math.max(0, e.word), wordCount(e.ayah) - 1); const error = sense(e); const shut = () => { this.slips = this.slips.filter((x) => x.id !== e.id); return null; };
+    if (!error || (!this.notes && !MEMORY.has(error) && e.state !== 'resolved')) return shut(); if (!possible(error, e.ayah, word)) return null;
+    const at = this.offset[e.ayah] + word; const beside = [at - 1, at + 1, at + 2].some((k) => this.heard.has(k));
+    // Two words said the wrong way round, or another word in its place, are taken back once the reading goes on. Unless the word itself is then heard, the mistake stands.
+    if (e.state === 'resolved' && e.error !== 'skipped_passage' && MEMORY.has(e.error) && (e.confidence ?? 0) >= 0.85 && !this.heard.has(at) && at <= this.far + 1) {
+      const was = this.slips.find((x) => x.id === e.id); this.doubts.set(at, e.id); const slip: Slip = { id: e.id, ayah: e.ayah, word, words: 1, error: e.error === 'omitted_word' ? 'moved_word' : 'wrong_word', confidence: e.confidence, sure: !!was?.sure || (e.confidence ?? 0) >= 0.93, ms: was?.ms ?? this.times.get(at) ?? e.ms };
+      this.slips = [...this.slips.filter((x) => x.id !== e.id), slip]; return slip.sure && !was?.sure ? slip : null;
+    }
+    const v = verdict({ ...e, error }, this.far < 0 || !beside ? 99 : at - this.far); if (v === 'wait') return null; const old = this.slips.find((x) => x.id === e.id);
     if (v === 'clear') { if (old) this.slips = this.slips.filter((x) => x.id !== e.id); return null; }
-    const slip: Slip = { id: e.id, ayah: e.ayah, word, words: old?.words ?? reach(e.error, at, this.far, this.heard, this.starts), error: e.error, confidence: e.confidence, sure: v === 'red', ms: old?.ms ?? this.times.get(at) ?? e.ms, fixed: old?.fixed, left: old?.left, back: old?.back };
-    this.slips = [...this.slips.filter((x) => x.id !== e.id && !(this.offset[x.ayah] + x.word === at && x.error === e.error)), slip]; return slip.sure && !old?.sure ? slip : null;
+    // A doubtful report never softens one that was certain.
+    if (v === 'amber' && this.slips.some((x) => x.id !== e.id && x.sure && !x.fixed && MEMORY.has(x.error) && this.offset[x.ayah] + x.word === at)) return shut();
+    const slip: Slip = { id: e.id, ayah: e.ayah, word, words: old?.words ?? reach(error, at, this.far, this.heard, this.starts), error, confidence: e.confidence, sure: v === 'red', ms: old?.ms ?? this.times.get(at) ?? e.ms, fixed: old?.fixed, left: old?.left, back: old?.back };
+    this.slips = [...this.slips.filter((x) => x.id !== e.id && !(this.offset[x.ayah] + x.word === at && x.error === error)), slip]; return slip.sure && !old?.sure ? slip : null;
   }
   private span(x: Slip): [number, number] { const a = this.offset[x.ayah] + x.word; return [a, a + x.words - 1]; }
   /** Going back over a mistake and saying it right puts it right. */
@@ -46,9 +56,11 @@ export class Track {
 /** Follows someone who starts anywhere. It works out the place, opens a track there, and opens another when the reading moves elsewhere. */
 export class Finder {
   track: Track | null = null; places: { ayah: number; word: number; confidence: number }[] = []; readonly past: Track[] = []; private seen = new Set<number>(); private away: number[] = [];
-  constructor(readonly strict = false) {}
+  constructor(readonly strict = false, readonly notes = true) {}
+  private open(from: number, to: number) { const t = new Track(from, to); t.strict = this.strict; t.notes = this.notes; return t; } private known = false;
   on(e: ReciteEvent): { slip: Slip | null; moved: boolean } {
     if (e.kind === 'maybe') { this.places = e.places; for (const p of e.places) if (p.confidence >= 0.12) this.seen.add(p.ayah); return { slip: null, moved: false }; }
+    if (e.kind === 'known') { if (this.track && this.track.far >= 0 && (this.known || surahOf(this.track.from).n !== surahOf(e.from).n)) this.past.push(this.track); this.track = this.open(e.from, e.to); this.known = true; this.away = []; this.seen.clear(); return { slip: null, moved: true }; }
     if (e.kind === 'searching') { this.track?.on(e); return { slip: null, moved: false }; }
     if (e.kind === 'check') return { slip: this.track?.on(e) ?? null, moved: false };
     const t = this.track; if (t && e.ayah >= t.from && e.ayah <= t.to) { this.away = []; t.on(e); return { slip: null, moved: false }; }
@@ -56,7 +68,7 @@ export class Finder {
     if (e.ayah === 0) { this.away = [0]; return { slip: null, moved: false }; }
     this.away = [...this.away.filter((a) => a === 0 || surahOf(a).n === surahOf(e.ayah).n), e.ayah]; if (t && this.away.filter((a) => a !== 0).length < 2) return { slip: null, moved: false };
     let from = Math.min(...this.away.filter((a) => a !== 0)); const first = surahOf(from).first, near = from - 3; while (from > first && from > near && (this.seen.has(from - 1) || (from === 1 && this.away.includes(0)))) from--;
-    if (t && t.far >= 0) this.past.push(t); const s = surahOf(from); this.track = new Track(from, s.first + s.count - 1); this.track.strict = this.strict; this.away = []; this.seen.clear(); this.track.on(e); return { slip: null, moved: true };
+    if (t && t.far >= 0) this.past.push(t); const s = surahOf(from); this.track = this.open(from, s.first + s.count - 1); this.known = false; this.away = []; this.seen.clear(); this.track.on(e); return { slip: null, moved: true };
   }
 }
 

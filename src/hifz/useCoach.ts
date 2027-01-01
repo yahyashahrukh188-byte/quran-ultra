@@ -22,7 +22,7 @@ export function useCoach(from: number, to: number, known: boolean, times: number
   const t = useRef(times); t.current = times; const [view, setView] = useState<View | null>(null);
   const coach = useMemo(() => new Coach(from, to, known, {
     words: wordCount, play: (a, b) => recital(a, b, t.current), hush: () => { if (usePlayer.getState().range) stop(); }, ready: (f) => reciteEngine.ready(f),
-    listen: async (a, b, onEvent, hear) => { const m = await reciteEngine.start({ span: [a, b], pronunciation: true, onEvent, onProgress: () => {}, onLevel: (l) => { level.value = withSpring(l, spring.soft); hear(l); } }); return { stop: async () => { level.value = withSpring(0, spring.soft); await m.stop(); } }; },
+    listen: async (a, b, onEvent, hear) => { const m = await reciteEngine.start({ span: [a, b], onEvent, onProgress: () => {}, onLevel: (l) => { level.value = withSpring(l, spring.soft); hear(l); } }); return { stop: async () => { level.value = withSpring(0, spring.soft); await m.stop(); } }; },
     turn: yourTurn, slip: buzz, well: wellDone,
     finish: (g, weak, all) => { const h = useHifz.getState(); h.addPortion(from, to); h.grade(`${from}-${to}`, g, weak); if (all && all.far >= 0) h.addTake(takeOf(all)); },
   // A lesson is made once for a passage. Finishing it changes what is known, and must not begin it again.

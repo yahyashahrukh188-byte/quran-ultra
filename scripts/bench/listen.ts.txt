@@ -1,0 +1,8 @@
+import fs from 'node:fs';import {Track,Finder} from '/home/claude/quran-ultra/src/recite/track';import {relay,POLICY} from '/home/claude/quran-ultra/src/recite/types';import {follow} from '/home/claude/quran-ultra/src/recite/follow';import {newTape} from '/home/claude/quran-ultra/src/recite/tape';import {SURAHS,indexOf} from '/home/claude/quran-ultra/src/data/quran';
+const [,,list,out,mode]=process.argv;const idx=(s:number,a:number)=>indexOf(s,a)!;const u='/tmp/v1/r3.1.0/node_modules/@tilawa/core/dist/node.js';
+const main=async()=>{const {createTilawa,readWav}=await import(u);const t=await createTilawa({modelDir:'/tmp/mod/dir',telemetry:false,threads:1});const w=fs.createWriteStream(out);const T0=Date.now();let au=0;
+for(const l of fs.readFileSync(list,'utf8').trim().split('\n')){const o=JSON.parse(l);const a=idx(o.surah,o.from),b=idx(o.surah,o.to);const rec:any[]=[];const tell=(e:any)=>rec.push(e);
+const {samples,sampleRate}=await readWav(o.wav);au+=samples.length/sampleRate;let push:any,end:any;
+if(mode==='oldfree'){const s=t.startFreeRecitation({...POLICY,pronunciation:false});relay(s,indexOf,tell);push=(x:any)=>s.pushAudio(x,sampleRate);end=()=>s.end()}else{const f=follow(t,{span:mode==='span'?[a,b]:undefined,policy:POLICY,store:newTape(),tell});push=(x:any)=>f.push(x,sampleRate);end=()=>f.end()}
+for(let i=0;i<samples.length;i+=4800)await push(samples.subarray(i,i+4800));await end();w.write(JSON.stringify({...o,mode,rec})+'\n')}
+console.log(list,mode,'x',(au*1000/(Date.now()-T0)).toFixed(1))};main();
