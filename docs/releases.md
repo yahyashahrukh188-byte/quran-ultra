@@ -1,0 +1,22 @@
+# Releases, backups and what to do when something breaks
+
+**Release:** `bash scripts/release.sh <folder> <app address> <branch>` for `gh-pages` and `mirror`. If the build fails, nothing is published. The release people were using is kept as `<branch>-last`. Add a line below after each one: that also starts the live check.
+
+**Undo:** `bash scripts/undo.sh gh-pages` puts the one before back in about a minute.
+
+**Checks:** `.github/workflows/daily.yml` visits the live app each morning and compares the Quran text and listening models with their fingerprints. `build.yml` builds both phone apps on every change and plays a recitation on an Android phone. GitHub emails the owner when either fails. GitHub stops daily checks after 60 days without a change to the project; open Actions and press Enable to start them again.
+
+| If this stops | What readers see |
+|---|---|
+| quran.com audio | The same reciter plays from mp3quran.net, then everyayah.com where he has separate ayahs |
+| tilawa.dev (listening model) | Our own copy, in `web/models`, served beside the app under `listen/` |
+| Supabase | The last design stays. Reading, listening, memorising and reciting work. Signing in, groups and publishing wait |
+| No internet | The mushaf, bundled translations, memorisation and saved recitations work after the first visit |
+| GitHub Pages | The phone apps keep working. On the web, anyone who has opened the app keeps their saved copy |
+
+**Database:** `safe.take()` copies every table at 01:17 UTC and keeps 14 nights. To undo a deletion: `select safe.bring_back('2027-01-02', 'looks');`. It adds what is missing and changes nothing else. These copies are inside the same project, so they do not help if the project itself is lost. For that, the owner presses **More, Backup, Download my backup** in the studio, which has designs and settings but nothing about readers. Full outside backups need the paid Supabase plan.
+
+**Phone apps:** `patches/expo-audio+58.0.12.patch` fixes a crash on Android when the next surah was added to the queue. Keep it until expo-audio passes every player event on itself.
+
+## Log
+- 2027-01-02: nightly copies, two homes for the listening models, timeouts everywhere, Android crash fixed.

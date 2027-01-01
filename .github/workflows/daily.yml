@@ -3,6 +3,9 @@ name: Daily check
 on:
   schedule: [{ cron: '23 3 * * *' }]
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/daily.yml, scripts/check-live.mjs, scripts/release.sh, docs/releases.md]
 permissions:
   contents: read
 jobs:
