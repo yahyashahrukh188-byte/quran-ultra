@@ -1,7 +1,7 @@
 import type { Tilawa } from '@tilawa/core';
 import { createTilawa } from '@tilawa/core/react-native';
 import { MicrophoneError, createFileStorage, listen, type Listening } from 'react-native-tilawa';
-import { indexOf } from '../data/quran';
+import { indexOf, refOf } from '../data/quran';
 import { POLICY, relay, type ReciteEngine } from './types';
 
 let ready: Promise<Tilawa> | null = null;
@@ -13,11 +13,11 @@ function engine(onProgress: (f: number) => void): Promise<Tilawa> {
 export const reciteEngine: ReciteEngine = {
   available: true,
   async ready(onProgress) { await engine(onProgress); },
-  async start({ surah, from, to, pronunciation, onEvent, onProgress, onLevel }) {
+  async start({ span, pronunciation, onEvent, onProgress, onLevel }) {
     const t = await engine(onProgress);
-    const session = t.startMemorization({ surah, fromAyah: from, toAyah: to }, { ...POLICY, pronunciation });
+    const policy = { ...POLICY, pronunciation }; const session = span ? t.startMemorization({ from: refOf(span[0]), to: refOf(span[1]) }, policy) : t.startFreeRecitation(policy);
     relay(session, indexOf, onEvent);
     let mic: Listening; try { mic = await listen(session, { onLevel: (db) => onLevel(Math.max(0, Math.min(1, (db + 58) / 42))) }); } catch (e) { session.dispose(); if (e instanceof MicrophoneError && e.reason === 'denied') throw new Error('The microphone is off for Suhuf. Turn it on in your phone settings to recite.'); throw e; }
-    return { stop: async () => { await mic.stop(); session.dispose(); } };
+    return { tape: null, stop: async () => { await mic.stop(); session.dispose(); } };
   },
 };

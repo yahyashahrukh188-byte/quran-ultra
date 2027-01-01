@@ -7,7 +7,7 @@ import { wordCount } from '../data/quran';
 import type { Track } from '../recite/track';
 
 export interface Plan { id: string; name: string; from: number; to: number; pace: number; queue: [number, number][]; started: string }
-export interface Take { id: string; at: number; from: number; to: number; slips: { ayah: number; word: number; kind: string; words?: number }[]; words: number }
+export interface Take { id: string; at: number; from: number; to: number; slips: { ayah: number; word: number; kind: string; words?: number; /** Said right on going back. */ fixed?: boolean }[]; words: number; /** How long it took, in ms. */ ms?: number }
 interface State { portions: Portion[]; plans: Plan[]; takes: Take[]; perDay: Record<string, number> }
 interface Actions {
   addPlan: (name: string, from: number, to: number, pace: number) => void; removePlan: (id: string) => void;
@@ -28,9 +28,9 @@ export const useHifz = create<State & Actions>()(persist((set, get) => ({
   addPortion: (from, to) => set((s) => (s.portions.some((p) => p.id === `${from}-${to}`) ? s : { portions: [...s.portions, newPortion(from, to, today())] })),
   removePortion: (id) => set((s) => ({ portions: s.portions.filter((p) => p.id !== id) })),
   grade: (id, g, weak = []) => set((s) => { const d = today(); return { portions: s.portions.map((p) => (p.id === id ? review(p, g, d, weak) : p)), perDay: { ...s.perDay, [d]: (s.perDay[d] ?? 0) + 1 } }; }),
-  addTake: (t) => set((s) => ({ takes: [t, ...s.takes].slice(0, 100) })), removeTake: (id) => set((s) => ({ takes: s.takes.filter((t) => t.id !== id) })),
+  addTake: (t) => set((s) => ({ takes: [t, ...s.takes].slice(0, 400) })), removeTake: (id) => set((s) => ({ takes: s.takes.filter((t) => t.id !== id) })),
 }), { name: 'hifz', version: 1, storage }));
 /** What is kept of a recitation: where it slipped, never the sound of it. */
-export const takeOf = (t: Track): Take => ({ id: `${Date.now()}`, at: Date.now(), from: t.from, to: t.to, words: t.far + 1, slips: t.slips.map((x) => ({ ayah: x.ayah, word: x.word, kind: x.error, ...(x.words > 1 ? { words: x.words } : {}) })) });
+export const takeOf = (t: Track, ms?: number, to = t.to): Take => ({ id: `${Date.now()}-${t.from}`, at: Date.now(), ...(ms ? { ms: Math.round(ms) } : {}), from: t.from, to, words: t.far + 1, slips: t.slips.map((x) => ({ ayah: x.ayah, word: x.word, kind: x.error, ...(x.words > 1 ? { words: x.words } : {}), ...(x.fixed ? { fixed: true } : {}) })) });
 /** Whether it is known well enough to be asked for from memory, or should be taught again. */
 export const isKnown = (p: Portion) => p.reviews.length > 0 && p.reviews[p.reviews.length - 1].grade !== 'forgot';

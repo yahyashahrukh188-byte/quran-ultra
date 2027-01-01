@@ -7,28 +7,57 @@ export class Track {
   readonly list: number[]; readonly offset: Record<number, number> = {}; readonly starts: number[] = []; readonly total: number;
   far = -1; here: { ayah: number; word: number } | null = null; lost = false; slips: Slip[] = [];
   /** Words shown because the reciter was stuck. */ shown = -1; /** Each ayah that needed help, and how often. */ helped: Record<number, number> = {};
-  private heard = new Set<number>();
+  private heard = new Set<number>(); private last = -1; /** When each word was first said, in ms. */ readonly times = new Map<number, number>();
+  /** Waits at a mistake until it is said right, when asked to. */ strict = false;
   constructor(readonly from: number, readonly to: number) { this.list = Array.from({ length: to - from + 1 }, (_, i) => from + i); let n = 0; for (const a of this.list) { this.offset[a] = n; this.starts.push(n); n += wordCount(a); } this.total = n; }
   /** Takes in one report. Gives back a mistake only when it has just become certain. */
   on(e: ReciteEvent): Slip | null {
-    if (e.kind === 'searching') { this.lost = true; return null; }
+    if (e.kind === 'searching') { this.lost = true; return null; } if (e.kind === 'maybe') return null;
     if (e.ayah < this.from || e.ayah > this.to) { if (e.kind === 'at') this.lost = false; return null; }
-    if (e.kind === 'at') { this.lost = false; this.here = { ayah: e.ayah, word: e.word }; const n = this.offset[e.ayah] + e.word; this.heard.add(n); if (n > this.far) this.far = n; return null; }
+    if (e.kind === 'at') { this.lost = false; this.here = { ayah: e.ayah, word: e.word }; const n = this.offset[e.ayah] + e.word; this.heard.add(n); if (e.ms !== undefined && !this.times.has(n)) this.times.set(n, e.ms); if (n > this.far) this.far = n; this.mend(n); this.last = n; return null; }
     const word = Math.min(Math.max(0, e.word), wordCount(e.ayah) - 1); if (!possible(e.error, e.ayah, word)) return null;
     const at = this.offset[e.ayah] + word; const v = verdict(e, this.far < 0 ? 99 : at - this.far); if (v === 'wait') return null; const old = this.slips.find((x) => x.id === e.id);
     if (v === 'clear') { if (old) this.slips = this.slips.filter((x) => x.id !== e.id); return null; }
-    const slip: Slip = { id: e.id, ayah: e.ayah, word, words: old?.words ?? reach(e.error, at, this.far, this.heard, this.starts), error: e.error, confidence: e.confidence, sure: v === 'red' };
+    const slip: Slip = { id: e.id, ayah: e.ayah, word, words: old?.words ?? reach(e.error, at, this.far, this.heard, this.starts), error: e.error, confidence: e.confidence, sure: v === 'red', ms: old?.ms ?? this.times.get(at) ?? e.ms, fixed: old?.fixed, left: old?.left, back: old?.back };
     this.slips = [...this.slips.filter((x) => x.id !== e.id && !(this.offset[x.ayah] + x.word === at && x.error === e.error)), slip]; return slip.sure && !old?.sure ? slip : null;
   }
+  private span(x: Slip): [number, number] { const a = this.offset[x.ayah] + x.word; return [a, a + x.words - 1]; }
+  /** Going back over a mistake and saying it right puts it right. */
+  private mend(n: number) { if (!this.slips.some((x) => x.sure && !x.fixed && MEMORY.has(x.error))) return; this.slips = this.slips.map((x) => { if (!x.sure || x.fixed || !MEMORY.has(x.error)) return x; const [a, b] = this.span(x); const back = x.back || (this.last > b && n <= b); return back && n === b ? { ...x, fixed: true, back: false } : back !== !!x.back && n >= a - 12 ? { ...x, back } : x; }); }
+  /** The mistake being waited at. */
+  get gate(): Slip | null { if (!this.strict) return null; let g: Slip | null = null; for (const x of this.slips) if (x.sure && !x.fixed && !x.left && MEMORY.has(x.error) && (!g || this.span(x)[0] < this.span(g)[0])) g = x; return g; }
+  /** The last word to show as said. */
+  get front() { const g = this.gate; return g ? Math.min(this.far, this.span(g)[0] - 1) : this.far; }
+  leave() { const g = this.gate; if (g) this.slips = this.slips.map((x) => (x.id === g.id ? { ...x, left: true } : x)); }
+  /** The ayah reached so far. */ get reached() { return this.far < 0 ? this.from : this.ayahAt(this.far); }
+  /** Words said rightly, out of the words said, from 0 to 1. */
+  get right() { const said = this.far + 1; if (said <= 0) return 0; const bad = new Set<number>(); for (const x of this.slips) if (x.sure && !x.fixed && MEMORY.has(x.error)) { const [a, b] = this.span(x); for (let k = a; k <= b; k++) bad.add(k); } return Math.max(0, 1 - bad.size / said); }
   /** Shows the next word or two, the way a teacher whispers them. */
   help(words = 1) { const k = Math.min(this.total - 1, Math.max(this.far, this.shown) + words); if (k <= this.shown) return; this.shown = k; const a = this.ayahAt(Math.min(this.total - 1, this.far + 1)); this.helped[a] = (this.helped[a] ?? 0) + 1; }
   ayahAt(k: number) { let a = this.from; for (const x of this.list) if (this.offset[x] <= k) a = x; return a; }
   /** Ayahs with a word wrong, missing or added, as opposed to a letter said differently. */
-  get wrong() { return [...new Set(this.slips.filter((x) => x.sure && MEMORY.has(x.error)).map((x) => x.ayah))]; }
+  get wrong() { return [...new Set(this.slips.filter((x) => x.sure && !x.fixed && MEMORY.has(x.error)).map((x) => x.ayah))]; }
   get helps() { return Object.values(this.helped).reduce((a, b) => a + b, 0); }
   /** Every marked word, counted along the passage. */
   marks() { const m = new Map<number, Slip>(); for (const x of this.slips) for (let i = 0; i < x.words; i++) { const k = this.offset[x.ayah] + x.word + i; if (!m.get(k)?.sure) m.set(k, x); } return m; }
   get surah() { return surahOf(this.from).n; }
+}
+
+/** Follows someone who starts anywhere. It works out the place, opens a track there, and opens another when the reading moves elsewhere. */
+export class Finder {
+  track: Track | null = null; places: { ayah: number; word: number; confidence: number }[] = []; readonly past: Track[] = []; private seen = new Set<number>(); private away: number[] = [];
+  constructor(readonly strict = false) {}
+  on(e: ReciteEvent): { slip: Slip | null; moved: boolean } {
+    if (e.kind === 'maybe') { this.places = e.places; for (const p of e.places) if (p.confidence >= 0.12) this.seen.add(p.ayah); return { slip: null, moved: false }; }
+    if (e.kind === 'searching') { this.track?.on(e); return { slip: null, moved: false }; }
+    if (e.kind === 'check') return { slip: this.track?.on(e) ?? null, moved: false };
+    const t = this.track; if (t && e.ayah >= t.from && e.ayah <= t.to) { this.away = []; t.on(e); return { slip: null, moved: false }; }
+    // The Basmalah opens every surah, so by itself it does not mean Al-Fatihah.
+    if (e.ayah === 0) { this.away = [0]; return { slip: null, moved: false }; }
+    this.away = [...this.away.filter((a) => a === 0 || surahOf(a).n === surahOf(e.ayah).n), e.ayah]; if (t && this.away.filter((a) => a !== 0).length < 2) return { slip: null, moved: false };
+    let from = Math.min(...this.away.filter((a) => a !== 0)); const first = surahOf(from).first, near = from - 3; while (from > first && from > near && (this.seen.has(from - 1) || (from === 1 && this.away.includes(0)))) from--;
+    if (t && t.far >= 0) this.past.push(t); const s = surahOf(from); this.track = new Track(from, s.first + s.count - 1); this.track.strict = this.strict; this.away = []; this.seen.clear(); this.track.on(e); return { slip: null, moved: true };
+  }
 }
 
 /** Listens to the silence. Tells a slow reciter, who is still sounding, from one who has stopped. */

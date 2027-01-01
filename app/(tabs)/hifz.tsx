@@ -5,6 +5,7 @@ import { JUZ, SURAHS, matchSurahs, pageOf, refOf, surahOf, wordCount } from '../
 import { Atmosphere } from '../../src/design/Atmosphere';
 import { useTheme } from '../../src/design/theme';
 import { addDays, divide, isDue, type Portion } from '../../src/hifz/schedule';
+import { accuracy, mistakes } from '../../src/hifz/mistakes';
 import { isKnown, useHifz } from '../../src/state/hifz';
 import { today } from '../../src/state/library';
 import { GildedEdge } from '../../src/ui/GildedEdge';
@@ -18,12 +19,13 @@ export default function Hifz() {
   const th = useTheme(); const router = useRouter(); const h = useHifz(); const d = today(); const [plan, setPlan] = useState(false); const due = h.portions.filter((p) => isDue(p, d)); const later = h.portions.filter((p) => !isDue(p, d)).sort((a, b) => (a.due < b.due ? -1 : 1));
   const held = useMemo(() => { const m: Record<number, true> = {}; for (const p of h.portions) if (p.stage === 'review') for (let i = p.from; i <= p.to; i++) m[pageOf(i)] = true; return m; }, [h.portions]);
   const weak = useMemo(() => h.portions.flatMap((p) => Object.entries(p.weak).map(([a, n]) => ({ a: Number(a), n }))).sort((x, y) => y.n - x.n).slice(0, 5), [h.portions]); const ayahs = h.portions.filter((p) => p.stage === 'review').reduce((n, p) => n + p.to - p.from + 1, 0);
+  const wrong = useMemo(() => mistakes(h.takes).length, [h.takes]);
   const whole = SURAHS.filter((s) => { let c = 0; for (const p of h.portions) if (p.stage === 'review') c += Math.max(0, Math.min(p.to, s.first + s.count - 1) - Math.max(p.from, s.first) + 1); return c >= s.count; });
   return (
     <View style={{ flex: 1 }}><Page title="Memorise" atmosphere={<Atmosphere scene="desert" height={440} light={[0.85, 0.1]} density={0.45} pattern={0.8} />} refSpace={180}>
       <View style={{ marginTop: 10, ...pane(th), padding: 20 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Icon name="mic" size={26} color={th.green} /><View style={{ flex: 1 }}><T v="title">Learn with me</T><T v="meta" tone="soft">{due[0] ? spanName(due[0].from, due[0].to) : 'A teacher that listens'}</T></View></View>
         <T tone="soft" style={{ marginTop: 12 }}>{due[0] && isKnown(due[0]) ? 'Recite it from memory. Only what slips is taught again.' : 'You hear a few words, repeat them, then say them from memory. It listens, helps when you are stuck, and goes back over what slips.'}</T><Button title={due[0] ? 'Start today’s lesson' : 'Start a lesson'} style={{ marginTop: 16 }} onPress={() => router.push(due[0] ? `/learn?from=${due[0].from}&to=${due[0].to}` : '/learn')} /></View>
-      <Row icon="mic" title="Just recite" sub="Any passage, and the app marks mistakes" onPress={() => router.push('/recite')} last />
+      <View style={{ marginTop: 4 }}><Row icon="mic" title="Just recite" sub="Start from any ayah. It finds your place and marks mistakes" onPress={() => router.push('/recite')} last={!wrong} />{wrong ? <Row icon="repeat" title="Your mistakes" sub={wrong === 1 ? 'One word to put right' : `${wrong} words to put right`} onPress={() => router.push('/mistakes')} last /> : null}</View>
       {!h.portions.length && !h.plans.length ? <View style={{ paddingTop: 26 }}><T v="display">Carry it with you</T><T tone="soft" style={{ marginTop: 10 }}>Choose what you want to learn. It is divided into small portions, and each one comes back just before you would forget it.</T><Button title="Choose a passage" style={{ alignSelf: 'flex-start', marginTop: 22 }} onPress={() => setPlan(true)} />
         </View>
         : <>
@@ -35,7 +37,7 @@ export default function Hifz() {
           {later.length ? <Section title="Coming back later">{later.slice(0, 20).map((p) => <PortionRow key={p.id} p={p} d={d} />)}</Section> : null}
           <View style={{ marginTop: 28, flexDirection: 'row', gap: 26 }}><TextLink title="Choose another passage" onPress={() => setPlan(true)} /></View></>}
       <Section slab title="Together"><Row icon="people" title="Memorisation groups" sub="Share your progress with family, friends or a teacher" onPress={() => router.push('/groups')} last /></Section>
-      {h.takes.length ? <Section slab title="Earlier recitations">{h.takes.slice(0, 4).map((t, i, a) => <Row key={t.id} title={spanName(t.from, t.to)} sub={`${new Date(t.at).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}, ${t.slips.length === 0 ? 'nothing marked' : t.slips.length === 1 ? '1 place marked' : `${t.slips.length} places marked`}`} onPress={() => router.push(`/recite?take=${t.id}`)} last={i === a.length - 1} />)}</Section> : null}
+      {h.takes.length ? <Section slab title="Earlier recitations">{h.takes.slice(0, 4).map((t, i, a) => <Row key={t.id} title={spanName(t.from, t.to)} sub={`${new Date(t.at).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}, ${`${Math.floor(accuracy(t) * 100)}% right`}`} onPress={() => router.push(`/recite?take=${t.id}`)} last={i === a.length - 1} />)}</Section> : null}
     </Page><PlanSheet open={plan} onClose={() => setPlan(false)} /></View>
   );
 }

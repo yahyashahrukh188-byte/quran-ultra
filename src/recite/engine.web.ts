@@ -1,6 +1,7 @@
 import type { Tilawa, TilawaSession } from '@tilawa/core';
-import { indexOf } from '../data/quran';
+import { indexOf, refOf } from '../data/quran';
 import { PREVIEW } from '../data/quranCom';
+import { newTape } from './tape';
 import { POLICY, relay, type ReciteEngine } from './types';
 
 interface Web { createTilawa: (o: object) => Promise<Tilawa & { listen: (s: TilawaSession, o: object) => Promise<{ stop: () => Promise<unknown> }> }>; prepareMicrophone: () => { stream: Promise<MediaStream>; release: () => void } }
@@ -23,15 +24,15 @@ export const reciteEngine: ReciteEngine = {
     let mic = loaded?.prepareMicrophone();
     try { const m = await fetchCode(); mic ??= m.prepareMicrophone(); await opened(mic); await model(m, onProgress); } catch (e) { throw new Error(plain(e)); } finally { mic?.release(); }
   },
-  async start({ surah, from, to, pronunciation, onEvent, onProgress, onLevel }) {
+  async start({ span, pronunciation, onEvent, onProgress, onLevel }) {
     // Phones only open the microphone in answer to a touch, so ask before the model has loaded, not after.
     let mic = loaded?.prepareMicrophone();
     try {
       const m = await fetchCode(); mic ??= m.prepareMicrophone(); await opened(mic);
       const t = await model(m, onProgress);
-      const session = t.startMemorization({ surah, fromAyah: from, toAyah: to }, { ...POLICY, pronunciation }); relay(session, indexOf, onEvent);
+      const policy = { ...POLICY, pronunciation }; const session = span ? t.startMemorization({ from: refOf(span[0]), to: refOf(span[1]) }, policy) : t.startFreeRecitation(policy); const tape = newTape(); session.onAudio((pcm, at) => tape.add(pcm, at)); relay(session, indexOf, onEvent);
       const live = await t.listen(session, { prepared: mic, onLevel: (db: number) => onLevel(Math.max(0, Math.min(1, (db + 58) / 42))) });
-      return { stop: async () => { await live.stop(); session.dispose(); } };
+      return { tape, stop: async () => { await live.stop(); session.dispose(); } };
     } catch (e) { mic?.release(); throw new Error(plain(e)); }
   },
 };

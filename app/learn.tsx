@@ -53,7 +53,7 @@ export default function Learn() {
               : v.track ? <Recited track={v.track} beat={v.beat} show={step?.kind === 'read' ? 'faint' : v.phase === 'after' ? 'all' : 'heard'} size={size} live={v.phase === 'turn'} onTop={(a, y) => { tops.current[a] = y; }} /> : null}
       </ScrollView></Page>
       <SurahPicker open={choosing} onClose={() => setChoosing(false)} current={s.n} onPick={(f) => { const x = surahOf(f); setSpan([f, sitting(f, x.first + x.count - 1, wordCount)]); }} />
-      <Glass radius={24} style={{ position: 'absolute', left: 12, right: 12, bottom: Math.max(ins.bottom, 12), maxWidth: 560, width: width - 24, alignSelf: 'center' }}><View style={{ padding: 16, gap: 12 }}>
+      <Glass radius={24} style={{ position: 'absolute', left: Math.max(12, (width - 560) / 2), bottom: Math.max(ins.bottom, 12), width: Math.min(560, width - 24) }}><View style={{ padding: 16, gap: 12 }}>
         {v.error && v.phase !== 'error' ? <T tone="error">{v.error}</T> : null}
         {v.phase === 'idle' ? <Button title={known ? 'Start reciting' : 'Start the lesson'} icon="mic" onPress={start} disabled={!reciteEngine.available} />
           : v.phase === 'loading' ? <View style={{ gap: 10 }}><T center tone="soft">{v.pct > 0 && v.pct < 1 ? `Getting ready for the first time, ${Math.round(v.pct * 100)}%` : 'Getting ready'}</T><View style={{ height: 2, backgroundColor: th.line }}><View style={{ height: 2, width: `${v.pct * 100}%`, backgroundColor: th.gold }} /></View></View>

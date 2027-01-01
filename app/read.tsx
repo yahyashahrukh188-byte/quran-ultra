@@ -17,6 +17,7 @@ import { Pager, justSwiped } from '../src/reader/Pager';
 import { SurahBar } from '../src/reader/SurahBar';
 import { SurahPicker } from '../src/reader/SurahPicker';
 import { StudyList, SurahPreview, type StudyHandle } from '../src/reader/StudyList';
+import { sitting } from '../src/hifz/schedule';
 import { useLibrary } from '../src/state/library';
 import { useSettings } from '../src/state/settings';
 import { Icon } from '../src/ui/Icon';
@@ -77,7 +78,7 @@ export default function Read() {
         <Glass radius={20} style={{ height: 52, maxWidth: 1080, width: '100%', alignSelf: 'center' }}><View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}>
           <IconButton name="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
           <Tap onPress={() => setPicker(true)} accessibilityLabel={`${s.name}, page ${page}. Choose another surah`} style={{ flex: 1, height: 48, justifyContent: 'center' }}><T v="label" center numberOfLines={1}>{s.name}</T><T v="meta" tone="soft" center numberOfLines={1} style={{ lineHeight: 16 }}>Page {page}, juz {juzOf(ayah)}</T></Tap>
-          <IconButton name="search" label="Search" size={20} onPress={() => router.push('/search')} /><IconButton name="text" label="Reading settings" onPress={() => setPrefs(true)} />
+          <IconButton name="mic" label="Recite from here" size={20} onPress={() => { const a = mode === 'mushaf' ? firstAyahOfPage(page) : ayah; const e = surahOf(a).first + surahOf(a).count - 1; let b = a; while (b < e && pageOf(b + 1) === pageOf(a)) b++; if (mode !== 'mushaf') b = Math.max(b, sitting(a, e, wordCount)); router.push(`/recite?from=${a}&to=${b}`); }} /><IconButton name="search" label="Search" size={20} onPress={() => router.push('/search')} /><IconButton name="text" label="Reading settings" onPress={() => setPrefs(true)} />
         </View></Glass>
       </Animated.View>
       {active && !turn && !follow && playing ? <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOutDown.duration(140)} pointerEvents="box-none" style={{ position: 'absolute', bottom: Math.max(ins.bottom, 10) + 84, left: 0, right: 0, alignItems: 'center' }}>{<Glass radius={22}><Tap onPress={rejoin} accessibilityLabel="Follow the reciter" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, height: 44 }}><Icon name="listen" size={17} color={th.gold} /><T v="label">Follow the reciter</T></Tap></Glass>}</Animated.View> : null}

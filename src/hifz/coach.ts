@@ -79,7 +79,8 @@ export class Coach {
       if (st === 'stuck') { if (step.kind === 'read') { if (track.far >= 0) over = true; else pulse.rest(this.now()); } else if (helps >= 4) over = true; else hint(); }
     }
     this.ask = null; await this.hang(); if (this.closed) return null; if (redo) return 'again';
-    const complete = track.far >= track.total - 2 || track.total <= 2 && track.far >= 0; if (step.kind === 'whole' && !skipped) this.all = track; return { wrong: track.wrong, helps: { ...track.helped }, complete, skipped };
+    const complete = track.far >= track.total - 2 || track.total <= 2 && track.far >= 0; if (step.kind === 'whole' && !skipped) this.all = track; // A mistake put right without help counts as one whispered word, no more.
+    const helps2 = { ...track.helped }; for (const x of track.slips) if (x.fixed) helps2[x.ayah] = (helps2[x.ayah] ?? 0) + 1; return { wrong: track.wrong, helps: helps2, complete, skipped };
   }
   private async hang() { const m = this.mic; this.mic = null; if (!this.closed) this.put({ phase: 'check' }); await m?.stop().catch(() => {}); }
 }

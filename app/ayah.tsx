@@ -1,31 +1,32 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Fragment, useEffect, useState } from 'react';
-import { ActivityIndicator, Share, View } from 'react-native';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Share, Text, View } from 'react-native';
 import { play } from '../src/audio/player';
 import { RECITERS } from '../src/audio/reciters';
-import { AYAHS, indexOfKey, keyOf, refOf, surahOf } from '../src/data/quran';
+import { AYAHS, indexOfKey, keyOf, refOf, surahOf, wordsOf } from '../src/data/quran';
+import { similar } from '../src/data/similar';
 import { TAFSIRS, chapterWords, tafsir, type Gloss, type Passage } from '../src/data/quranCom';
 import { usePack } from '../src/data/usePack';
 import { rootEntry, inline, rootOf } from '../src/data/roots';
 import { relatedAyahs, searchReady } from '../src/data/search';
 import { RULES, tajweedColour, tajweedSpans } from '../src/data/tajweed';
 import { CATALOG, footnote, loadTranslation, translationSync } from '../src/data/translations';
-import { useTheme } from '../src/design/theme';
+import { F, useTheme } from '../src/design/theme';
 import { BookmarkButton, shareText } from '../src/reader/AyahSheet';
 import { QuranText, TajweedWord, wordSlices } from '../src/reader/QuranText';
 import { plainTranslit } from '../src/reader/StudyList';
 import { useSettings } from '../src/state/settings';
 import { Button, Choice, IconButton, Page, Row, T, Tabs, Tap, TextLink } from '../src/ui/kit';
 
-type Tab = 'tafsir' | 'words' | 'translations' | 'tajweed' | 'reciters' | 'related';
+type Tab = 'tafsir' | 'words' | 'translations' | 'tajweed' | 'reciters' | 'similar' | 'related';
 export default function Ayah() {
   const q = useLocalSearchParams<{ i?: string; key?: string; tab?: Tab }>(); const router = useRouter(); const i = q.key ? indexOfKey(q.key) ?? 0 : Math.max(0, Math.min(6235, Number(q.i) || 0)); const s = surahOf(i); const r = refOf(i); const [tab, setTab] = useState<Tab>(q.tab ?? 'tafsir'); const go = (n: number) => router.replace(`/ayah?i=${n}&tab=${tab}`);
   return (
     <Page back title={`${s.name} ${r.surah}:${r.ayah}`} refSpace={40} right={<View style={{ flexDirection: 'row', marginRight: -10 }}><BookmarkButton ayah={i} size={21} /><IconButton name="share" size={20} label="Share" onPress={() => { Share.share({ message: shareText(i) }).catch(() => {}); }} /></View>}>
       <QuranText ayah={i} size={29} tajweed={tab === 'tajweed' || undefined} style={{ marginTop: 6 }} />
       <View style={{ flexDirection: 'row', gap: 22, marginTop: 14, marginBottom: 16, alignItems: 'center' }}><TextLink title="Listen" onPress={() => void play(i, { from: i, to: i })} /><TextLink title="Open in the mushaf" onPress={() => router.push(`/read?ayah=${i}`)} /><View style={{ flex: 1 }} /><IconButton name="back" size={18} label="Previous ayah" disabled={i === 0} onPress={() => go(i - 1)} /><IconButton name="forward" size={18} label="Next ayah" disabled={i === 6235} onPress={() => go(i + 1)} style={{ marginRight: -12, marginLeft: -14 }} /></View>
-      <Tabs items={[{ key: 'tafsir', label: 'Tafsir' }, { key: 'words', label: 'Words' }, { key: 'translations', label: 'Translations' }, { key: 'tajweed', label: 'Tajweed' }, { key: 'reciters', label: 'Compare reciters' }, { key: 'related', label: 'Related' }]} value={tab} onChange={setTab} />
-      <View style={{ paddingTop: 18 }}>{tab === 'tafsir' ? <Tafsir i={i} /> : tab === 'words' ? <Words i={i} /> : tab === 'translations' ? <Compare i={i} /> : tab === 'tajweed' ? <Tajweed i={i} /> : tab === 'reciters' ? <Reciters i={i} /> : <Related i={i} />}</View>
+      <Tabs items={[{ key: 'tafsir', label: 'Tafsir' }, { key: 'words', label: 'Words' }, { key: 'translations', label: 'Translations' }, { key: 'tajweed', label: 'Tajweed' }, { key: 'reciters', label: 'Compare reciters' }, { key: 'similar', label: 'Similar' }, { key: 'related', label: 'Related' }]} value={tab} onChange={setTab} />
+      <View style={{ paddingTop: 18 }}>{tab === 'tafsir' ? <Tafsir i={i} /> : tab === 'words' ? <Words i={i} /> : tab === 'translations' ? <Compare i={i} /> : tab === 'tajweed' ? <Tajweed i={i} /> : tab === 'reciters' ? <Reciters i={i} /> : tab === 'similar' ? <Alike i={i} /> : <Related i={i} />}</View>
     </Page>
   );
 }
@@ -64,5 +65,10 @@ function Reciters({ i }: { i: number }) { return <View><T tone="soft" style={{ m
 function Related({ i }: { i: number }) {
   const router = useRouter(); const th = useTheme(); const [h, setH] = useState<number[] | null>(null); useEffect(() => { let gone = false; const id = setTimeout(async () => { await searchReady().catch(() => {}); if (!gone) setH(relatedAyahs(i).map((x) => x.ayah)); }, 60); return () => { gone = true; clearTimeout(id); }; }, [i]);
   if (!h) return <ActivityIndicator color={th.gold} />; return <View><T v="meta" tone="faint" style={{ marginBottom: 6 }}>Ayahs whose translations read closest in meaning. Matched on your device, not by a scholar.</T>{h.map((a) => <AyahCard key={a} ayah={a} onPress={() => router.push(`/ayah?i=${a}`)} />)}</View>;
+}
+/** Ayahs with the same run of words, the ones a memoriser slips between. What they share is plain and what differs is gold. */
+function Alike({ i }: { i: number }) {
+  const th = useTheme(); const router = useRouter(); const list = useMemo(() => similar(i), [i]); if (!list.length) return <T tone="soft">No other ayah shares a long run of words with this one.</T>;
+  return <View><T v="meta" tone="faint" style={{ marginBottom: 6 }}>Ayahs that share a run of words with this one, and are easy to mix up when reciting. What differs is in gold.</T>{list.map((x) => <Tap key={x.ayah} scale={0.99} onPress={() => router.push(`/ayah?i=${x.ayah}&tab=similar`)} accessibilityLabel={`${surahOf(x.ayah).name} ${refOf(x.ayah).ayah}`} style={{ paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: th.line }}><T v="meta" tone="gold">{surahOf(x.ayah).name} {keyOf(x.ayah)}. {x.words} words the same</T><Text accessibilityLanguage="ar" style={{ fontFamily: F.quran, fontSize: 25, lineHeight: 62, color: th.gold, textAlign: 'right', writingDirection: 'rtl', marginTop: 4 }}>{wordsOf(x.ayah).map((w, n) => <Text key={n} style={n >= x.there && n < x.there + x.words ? { color: th.quran } : undefined}>{w} </Text>)}</Text></Tap>)}</View>;
 }
 export function AyahCard({ ayah, onPress }: { ayah: number; onPress: () => void }) { const th = useTheme(); const r = refOf(ayah); return <Tap scale={0.99} onPress={onPress} accessibilityLabel={`${surahOf(ayah).name} ${r.ayah}`} style={{ paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: th.line }}><T v="meta" tone="gold">{surahOf(ayah).name} {r.surah}:{r.ayah}</T><QuranText ayah={ayah} size={24} mark={false} style={{ marginTop: 4 }} /><T v="read" tone="soft" style={{ marginTop: 8, fontSize: 16, lineHeight: 24.5 }}>{translationSync('hilali')![ayah]}</T></Tap>; }

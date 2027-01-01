@@ -1,15 +1,17 @@
 import type { TilawaSession } from '@tilawa/core';
-export type ReciteEvent = { kind: 'at'; ayah: number; word: number; confidence: number } | { kind: 'searching' } | { kind: 'check'; id: string; state: 'suspected' | 'confirmed' | 'resolved' | 'uncertain'; error: string; confidence: number | null; /** A skipped word that has been read past: worth showing now. */ due?: boolean; ayah: number; word: number };
-export interface ReciteOptions { surah: number; from: number; to: number; pronunciation: boolean; onEvent: (e: ReciteEvent) => void; onProgress: (f: number) => void; onLevel: (l: number) => void }
-export interface ReciteEngine { available: boolean; /** Fetches what it can before the button is pressed. */ warm?: () => void; /** Asks for the microphone and loads the model, so a lesson can run without another touch. */ ready: (onProgress: (f: number) => void) => Promise<void>; start: (o: ReciteOptions) => Promise<{ stop: () => Promise<void> }> }
+export type ReciteEvent = { kind: 'at'; ayah: number; word: number; confidence: number; /** When it was said, in ms from the start. */ ms?: number } | { kind: 'searching' } | { kind: 'maybe'; /** Where this could be, likeliest first. */ places: { ayah: number; word: number; confidence: number }[] } | { kind: 'check'; id: string; state: 'suspected' | 'confirmed' | 'resolved' | 'uncertain'; error: string; confidence: number | null; /** A skipped word that has been read past: worth showing now. */ due?: boolean; ayah: number; word: number; ms?: number };
+/** The recitation as it was heard. It lives in memory and is gone when the page closes. */
+export interface Tape { readonly ms: number; play: (from: number, to: number, tell?: (ms: number | null) => void) => () => void }
+export interface ReciteOptions { /** The passage, as positions in the whole Quran. Left out, it finds the place by itself and follows anywhere. */ span?: [number, number]; pronunciation: boolean; onEvent: (e: ReciteEvent) => void; onProgress: (f: number) => void; onLevel: (l: number) => void }
+export interface ReciteEngine { available: boolean; /** Fetches what it can before the button is pressed. */ warm?: () => void; /** Asks for the microphone and loads the model, so a lesson can run without another touch. */ ready: (onProgress: (f: number) => void) => Promise<void>; start: (o: ReciteOptions) => Promise<{ stop: () => Promise<void>; tape: Tape | null }> }
 /** A wrong word is decided as the next one begins, and a skipped word once two more have been read, instead of two ayahs later. */
 export const POLICY = { confirm: { after: 'next-word' as const }, confirmOmission: { afterWords: 2 }, minConfidence: 0.5 };
 /** Passes on what the checker reports, in the app's own terms. */
 export function relay(session: TilawaSession, indexOf: (s: number, a: number) => number | null, tell: (e: ReciteEvent) => void) {
   const pos = (l: { surah: number; ayah: number; word: number }) => ({ ayah: indexOf(l.surah, l.ayah) ?? 0, word: l.word - 1 });
   session.subscribe((e) => {
-    if (e.type === 'position') { const o = e.observed[0]; tell(o && e.state === 'locked' ? { kind: 'at', ...pos(o.word), confidence: o.confidence } : { kind: 'searching' }); }
-    if (e.type === 'checker') tell({ kind: 'check', id: e.id, state: e.state, error: e.errorClass, confidence: (e as { confidence?: number }).confidence ?? null, due: !!(e as { due?: true }).due, ...pos(e.location as { surah: number; ayah: number; word: number }) });
+    if (e.type === 'position') { const o = e.observed[0]; if (o && e.state === 'locked') tell({ kind: 'at', ...pos(o.word), confidence: o.confidence, ms: e.timeMs }); else { tell({ kind: 'searching' }); if (e.observed.length) tell({ kind: 'maybe', places: e.observed.slice(0, 4).map((x) => ({ ...pos(x.word), confidence: x.confidence })) }); } }
+    if (e.type === 'checker') tell({ kind: 'check', id: e.id, state: e.state, error: e.errorClass, confidence: (e as { confidence?: number }).confidence ?? null, due: !!(e as { due?: true }).due, ms: e.timeMs, ...pos(e.location as { surah: number; ayah: number; word: number }) });
   });
 }
 /** What each kind of slip means, in plain words. */

@@ -2,7 +2,7 @@ import { AYAHS } from '../data/quran';
 import { rulesIn } from '../data/tajweed';
 import type { ReciteEvent } from './types';
 /** One mistake on the page: where it starts, how many words it covers, and whether it is sure enough to be red. */
-export interface Slip { id: string; ayah: number; word: number; words: number; error: string; confidence: number | null; sure: boolean }
+export interface Slip { id: string; ayah: number; word: number; words: number; error: string; confidence: number | null; sure: boolean; /** When it was said, in ms. */ ms?: number; /** The reciter went back and said it right. */ fixed?: boolean; /** Left as it is, by choice. */ left?: boolean; /** The reciter has gone back to it. */ back?: boolean }
 type Check = Extract<ReciteEvent, { kind: 'check' }>;
 /** Mistakes of memory, as opposed to how a letter was said. */
 export const MEMORY = new Set(['wrong_word', 'omitted_word', 'added_word', 'skipped_passage']);

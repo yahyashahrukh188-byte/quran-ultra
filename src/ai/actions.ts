@@ -14,7 +14,7 @@ export interface Done { text: string; failed?: boolean; /** Set when something w
 type In = Record<string, unknown>;
 const THEMES: Record<string, ThemeId> = { midnight: 'midnight', dark: 'midnight', obsidian: 'obsidian', ivory: 'ivory', light: 'ivory', classic: 'classic', paper: 'classic' };
 const NAMES: Record<ThemeId, string> = { midnight: 'Midnight, the dark theme', obsidian: 'Obsidian, the softer dark theme', ivory: 'Ivory, the light theme', classic: 'Classic, the paper theme' };
-const SCREENS: Record<string, string> = { today: '/', home: '/', quran: '/quran', listen: '/listen', reciters: '/reciters', memorise: '/hifz', study: '/study', search: '/search', bookmarks: '/saved', prayer: '/worship', qibla: '/worship', settings: '/settings', translations: '/translations', downloads: '/downloads', roots: '/roots', recite: '/recite', player: '/player', groups: '/groups', progress: '/insights', finish_plan: '/khatm' };
+const SCREENS: Record<string, string> = { today: '/', home: '/', quran: '/quran', listen: '/listen', reciters: '/reciters', memorise: '/hifz', study: '/study', search: '/search', bookmarks: '/saved', prayer: '/worship', qibla: '/worship', settings: '/settings', translations: '/translations', downloads: '/downloads', roots: '/roots', recite: '/recite', find_by_reciting: '/recite?find=1', mistakes: '/mistakes', player: '/player', groups: '/groups', progress: '/insights', finish_plan: '/khatm' };
 
 export const ACTION_TOOLS = [
   { name: 'change_settings', description: 'Change how the app looks or behaves. Only when the reader asks for it. Give only what should change.', input_schema: { type: 'object', properties: {
