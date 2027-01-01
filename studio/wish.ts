@@ -1,4 +1,5 @@
-import { BUILT_IN, CUSTOM, EID, PLAIN, RAMADAN, suit, type Block, type BlockType, type Colours, type Decor, type Glass, type Look } from '../src/design/look';
+import { THEMES_READY } from '../src/design/themes';
+import { BUILT_IN, CUSTOM, PLAIN, suit, type Block, type BlockType, type Colours, type Decor, type Glass, type Look } from '../src/design/look';
 import { SCENES, type Scene } from '../src/design/sceneList';
 
 /** Understands everyday requests at once, without asking an AI. Whatever it does not understand is left for the AI. */
@@ -20,14 +21,16 @@ const PARTS: [RegExp, BlockType][] = [
 function part(t: string, look: Look): Block | null { const own = look.home.find((b) => b.type in CUSTOM && b.title && t.includes(b.title.toLowerCase())); if (own) return own; const f = PARTS.map(([r, k]) => [t.search(r), k] as const).filter(([n]) => n >= 0).sort((x, y) => x[0] - y[0])[0]; return f ? look.home.find((b) => b.type === f[1]) ?? null : null; }
 export const nameOf = (b: Block) => (b.type in BUILT_IN ? BUILT_IN[b.type as keyof typeof BUILT_IN] : b.title || CUSTOM[b.type as keyof typeof CUSTOM]);
 /** Changes colours for both dark and light, each shifted so it can be read. */
-export function recolour(look: Look, want: Partial<Colours>) { look.dark = suit('dark', { ...look.dark, ...want }); look.light = suit('light', { ...look.light, ...want }); if (want.bg) look.scene = 'plain'; }
+export function recolour(look: Look, want: Partial<Colours>) { look.dark = suit('dark', { ...look.dark, ...want }); look.light = suit('light', { ...look.light, ...want }); if (want.bg) { look.scene = 'plain'; if (look.layers) delete look.layers; } }
 const AREAS: [RegExp, keyof Colours, string][] = [[/\b(background|backdrop|bg)\b/, 'bg', 'background'], [/\b(cards?|boxes|box|panels?)\b/, 'card', 'cards'], [/\b(small (words|text|writing)|subtitles?)\b/, 'soft', 'small words'], [/\b(words|text|writing|letters|font)\b/, 'text', 'words'], [/\b(second(ary)?( colou?r)?|progress|toggles?)\b/, 'second', 'second colour'], [/\b(buttons?|highlights?|icons?|accent|main colou?r)\b/, 'accent', 'buttons and highlights']];
 
+/** Another design in place of this one. The calendar stays as it was. */
+function wear(look: Look, by: Look) { const season = look.season; for (const k of Object.keys(look)) delete (look as unknown as Record<string, unknown>)[k]; Object.assign(look, JSON.parse(JSON.stringify(by)), season ? { season } : {}); }
 /** Does one clause of a request to the design. Returns what it did, or null when it is not sure. */
 function one(t: string, look: Look, chosen?: string | null): string | null {
   const l = ` ${t.toLowerCase().trim()} `; let m: RegExpMatchArray | null;
-  if (/\b(start over|reset( everything| it| the design)?|everyday design|original design|default)\b/.test(l)) { Object.assign(look, JSON.parse(JSON.stringify(PLAIN))); return 'went back to the everyday design'; }
-  if (/\b(ramadan|eid)\b/.test(l) && !/\btimes?\b|iftar/.test(l) && /\b(design|look|theme|style|like|make|for)\b/.test(l)) { const r = /ramadan/.test(l) ? RAMADAN : EID; Object.assign(look, JSON.parse(JSON.stringify(r))); return `used the ${r.name} design`; }
+  if (/\b(start over|reset( everything| it| the design)?|everyday design|original design|default)\b/.test(l)) { wear(look, PLAIN); return 'went back to the everyday design'; }
+  if (/\b(ramadan|eid)\b/.test(l) && !/\btimes?\b|iftar/.test(l) && /\b(design|look|theme|style|like|make|for)\b/.test(l)) { const r = /ramadan/.test(l) ? THEMES_READY.lunar.look : THEMES_READY.eid.look; wear(look, r); return `used the ${r.name} design`; }
   // A mood is not a setting. It deserves whole choices, so the AI makes them.
   if (/\b(feel(s|ing)?|mood|vibe|elegant|cos?y|luxur\w*|royal(?! blue)|beautiful|modern|classic|calm(?!er)(?!.*glass)|laylat|al-?qadr|hajj|umrah|arafah?|muharram|inspired)\b/.test(l)) return null;
   if (/\b(glass|glassy|see.?through|transparent|frosted)\b/.test(l)) { const g: Glass = /\b(no|without|remove|off|solid|zero|stop)\b/.test(l) ? 'solid' : /\b(less|too|calm|reduce|lower|soft(er)?)\b/.test(l) ? (look.glass === 'clear' ? 'calm' : 'solid') : 'clear'; look.glass = g; return g === 'solid' ? 'made the cards solid' : g === 'calm' ? 'made the glass calmer' : 'made the glass clearer'; }
@@ -36,7 +39,7 @@ function one(t: string, look: Look, chosen?: string | null): string | null {
   if (/\b(decorations?)\b/.test(l) && /\b(no|remove|without|hide)\b/.test(l)) { look.decor = 'none'; return 'took the decoration away'; }
   const p = part(l, look) ?? (chosen && /\b(it|this|that|this one|the selected)\b/.test(l) ? look.home.find((b) => b.id === chosen) ?? null : null); const c = hue(l); const area = AREAS.find(([r]) => r.test(l));
   const scene: Scene | undefined = /\b(live|real|realistic) sky\b/.test(l) ? 'auto' : /\b(a mix|mixed|usual) (of )?(background|picture)?s?\b/.test(l) ? 'mix' : /\b(mosque|night)\b/.test(l) ? 'night' : /\b(desert|dunes?)\b/.test(l) ? 'desert' : /\b(aurora|northern lights|emerald sky)\b/.test(l) ? 'aurora' : /\b(water|sea|ocean|waves?)\b/.test(l) ? 'water' : /\bmarble\b/.test(l) ? 'marble' : /\bplain\b/.test(l) ? 'plain' : undefined;
-  if (scene && !p && (area?.[1] === 'bg' || /\b(scene|picture|wallpaper|behind)\b/.test(l) || l.trim().split(/\s+/).length <= 3)) { look.scene = scene; return `set the ${scene === 'auto' ? 'live sky' : SCENES.find((x) => x.id === scene)!.name.toLowerCase()} background`; }
+  if (scene && !p && (area?.[1] === 'bg' || /\b(scene|picture|wallpaper|behind)\b/.test(l) || l.trim().split(/\s+/).length <= 3)) { look.scene = scene; delete look.layers; return `set the ${scene === 'auto' ? 'live sky' : SCENES.find((x) => x.id === scene)!.name.toLowerCase()} background`; }
   if (p && /\b(hide|remove|delete|get rid of|take (away|out)|don'?t show)\b/.test(l)) { if (p.type === 'continue') return null; if (p.type in CUSTOM) look.home = look.home.filter((x) => x !== p); else p.hidden = true; return `removed ${nameOf(p)}`; }
   if (p && /\b(move|put|bring|place|drag)\b/.test(l)) {
     const rest = l.replace(PARTS.find(([, k]) => k === p.type)?.[0] ?? '', ' '); const near = /\b(above|before|below|under|after|over)\b/.test(rest) ? part(rest.slice(rest.search(/\b(above|before|below|under|after|over)\b/)), look) : null; const a = look.home.indexOf(p); look.home.splice(a, 1); delete p.hidden; const vis = look.home.filter((x) => !x.hidden);

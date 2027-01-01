@@ -13,14 +13,14 @@ export interface Settings {
   reciter: string; rate: number; highQuality: boolean; continuous: boolean; /** Silence left after each ayah so it can be repeated, as a multiple of its length. 0 is off. */ gap: number; dailyMinutes: number; name: string;
   method: string; methodChosen: boolean; hanafiAsr: boolean; adjust: Record<string, number>; hijriOffset: number; place: Place | null; prayerAlerts: Record<string, boolean>;
   dailyPages: number; reminder: string | null; trackWorship: boolean;
-  seasonal: boolean; sound: string; soundLevel: number; tafsir: number; welcomed: boolean; /** May the assistant use the second free service, which can keep questions? */ wideAI: boolean; swiped: boolean;
+  seasonal: boolean; /** A published design the reader picked. Empty follows the calendar. */ design: string; sound: string; soundLevel: number; tafsir: number; welcomed: boolean; /** May the assistant use the second free service, which can keep questions? */ wideAI: boolean; swiped: boolean;
 }
 interface Actions { set: (p: Partial<Settings>) => void }
 export const defaults: Settings = {
   theme: 'midnight', scene: 'auto', sceneInReader: true, readerMode: 'flow', arabicSize: 34, spacing: 'roomy', translationSize: 16, translations: ['hilali'], showTranslation: true, wordByWord: false, tajweed: true, learn: true,
   dust: 'full', splash: true, haptics: true, hideWords: true, waitAtSlip: false, checkLetters: true, reciter: 'alafasy', rate: 1, highQuality: true, continuous: true, gap: 0, dailyMinutes: 15, name: '',
   method: 'MuslimWorldLeague', methodChosen: false, hanafiAsr: false, adjust: {}, hijriOffset: 0, place: null, prayerAlerts: {}, dailyPages: 4, reminder: null, trackWorship: false,
-  seasonal: true, sound: 'off', soundLevel: 0.35, tafsir: 169, welcomed: false, wideAI: true, swiped: false,
+  seasonal: true, design: '', sound: 'off', soundLevel: 0.35, tafsir: 169, welcomed: false, wideAI: true, swiped: false,
 };
 export const useSettings = create<Settings & Actions>()(persist((set) => ({ ...defaults, set: (p) => set(p) }), {
   name: 'settings', version: 5, storage,

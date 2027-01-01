@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHOTS, USUAL as t, darkAt, lights, moonAt, placeAt, sunAt } from '../src/worship/sky';
+import { SHOTS, USUAL as t, darkAt, lights, moonAt, placeAt, sunAt } from '../src/worship/daylight';
 describe('the sky over the prayer times', () => {
   it('raises the sun at sunrise and sets it at Maghrib', () => { expect(sunAt(t.sunrise, t)).toBe(0); expect(sunAt(t.maghrib, t)).toBe(1); expect(sunAt(t.dhuhr, t)).toBeCloseTo(0.5, 1); });
   it('carries the moon through midnight without a jump', () => { expect(moonAt(t.maghrib, t)).toBe(0); expect(moonAt(t.sunrise, t)).toBe(1); expect(moonAt(0, t) - moonAt(1439, t)).toBeLessThan(0.01); });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EID, PLAIN, contrast, normalise } from '../src/design/look';
+import { PLAIN, contrast, normalise } from '../src/design/look';
 import { hue, wish } from '../studio/wish';
 const go = (t: string) => { const r = wish(t, PLAIN); return { ...r, look: normalise(r.look) }; }; const order = (l: typeof PLAIN) => l.home.filter((b) => !b.hidden).map((b) => b.type);
 describe('asking for a design in plain words', () => {
@@ -11,7 +11,7 @@ describe('asking for a design in plain words', () => {
   it('does several things at once', () => { const { look, did, left } = go('hide the circles, rounder corners and add lanterns'); expect(left).toEqual([]); expect(did.length).toBe(3); expect(order(look)).not.toContain('rings'); expect(look.decor).toBe('lanterns'); expect(look.round).toBeGreaterThan(20); });
   it('makes it less glassy', () => { expect(go('it is too glassy').look.glass).toBe('calm'); });
   it('adds a card with the right words', () => { const c = go('add a card saying Read Al-Kahf today').look.home.find((b) => b.type === 'card'); expect(c?.title).toBe('Read Al-Kahf today'); });
-  it('uses a ready design', () => { expect(go('make it like eid').look.name).toBe(EID.name); });
+  it('uses a ready design', () => { expect(go('make it like eid').look.name).toBe('Eid Celebration'); });
   it('leaves what it does not understand for the AI', () => { expect(go('make it feel like a calm garden after rain').left.length).toBe(1); expect(go('a calm Laylat al-Qadr night').left.length).toBe(1); expect(go('desert background').look.scene).toBe('desert'); });
   it('never removes continue reading', () => { expect(go('remove continue reading').left.length).toBe(1); });
   it('keeps every colour readable, whatever is asked', () => { for (const c of ['yellow', 'white', 'black', 'red', 'navy', 'pink']) for (const a of ['background', 'buttons', 'cards', 'text']) { const n: string[] = []; normalise(wish(`${c} ${a}`, PLAIN).look, n); expect(n, `${c} ${a}`).toEqual([]); } });

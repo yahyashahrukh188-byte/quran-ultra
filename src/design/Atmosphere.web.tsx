@@ -1,3 +1,5 @@
+import { Layers } from '../widgets/Layers';
+import { useSheets } from './LookContext';
 import { memo } from 'react';
 import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
@@ -11,7 +13,7 @@ import { useTheme } from './theme';
 
 interface Props { height?: number; light?: [number, number]; reach?: number; pattern?: number; density?: number; still?: boolean; scene?: Exclude<Scene, 'auto' | 'mix'>; veil?: number; /** Shows the sky itself, to be looked at. */ clear?: boolean; /** Quieter, behind the Quran text. */ deep?: boolean }
 /** In a browser every background is a finished picture. Nothing is drawn while you scroll, so the page stays smooth and the phone stays cool. */
-export const Atmosphere = memo(function Atmosphere({ light = [0.72, 0.12], scene = 'light', veil = 0, clear, deep }: Props) {
+const Scenery = memo(function Scenery({ light = [0.72, 0.12], scene = 'light', veil = 0, clear, deep }: Props) {
   const th = useTheme(); const pick = chosenScene(useSettings((s) => s.scene), th.scene, inStudio); const n = sceneNumber(pick, scene); const { width, height } = useWindowDimensions(); const p = PICTURES[n];
   if (pick === 'auto') return <LiveSky clear={clear} deep={deep} />; if (pick === 'plain') return null;
   if (p) return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} aria-hidden><Image source={p[(th.dark ? 0 : 1) + (width > height ? 2 : width >= 700 ? 4 : 0)]} resizeMode="cover" fadeDuration={0} style={{ width: '100%', height: '100%', opacity: 1 - veil }} />{deep ? null : <Alive n={n} veil={veil} clear={clear} />}</View>;
@@ -23,3 +25,5 @@ export function Burst({ k, size = 84 }: { k: { value: number }; size?: number })
   const th = useTheme(); const a = useAnimatedStyle(() => ({ opacity: k.value > 0 && k.value < 1 ? 0.8 * (1 - k.value) : 0, transform: [{ scale: 0.35 + 0.75 * (1 - (1 - k.value) ** 3) }] }));
   return <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: size, height: size, left: '50%', top: '50%', marginLeft: -size / 2, marginTop: -size / 2, borderRadius: size, borderWidth: 1.5, borderColor: th.goldBright, boxShadow: `0px 0px 14px ${th.gold}` }, a]} />;
 }
+/** The background of a page: the one a design made, or the app's own. */
+export function Atmosphere(p: Props) { const sheets = useSheets(); return sheets ? <Layers list={sheets} quiet={p.deep} /> : <Scenery {...p} />; }

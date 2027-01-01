@@ -26,9 +26,10 @@ const V: Record<Variant, TextStyle> = {
   figure: { fontFamily: F.display, fontSize: 30, lineHeight: 36, fontVariant: ['lining-nums'] },
 };
 type Tone = 'ink' | 'soft' | 'faint' | 'gold' | 'error' | 'quran';
+const sized = (st: StyleProp<TextStyle>, k: number, face?: string): TextStyle => { const q = (StyleSheet.flatten(st) ?? {}) as TextStyle; return { ...q, ...(k !== 1 ? { fontSize: (q.fontSize ?? 16) * k, lineHeight: q.lineHeight ? q.lineHeight * k : undefined } : {}), ...(face && q.fontFamily !== F.quran ? { fontFamily: face } : {}) }; };
 export function T({ v = 'body', tone = 'ink', style, center, ...p }: TextProps & { v?: Variant; tone?: Tone; center?: boolean }) {
   const th = useTheme();
-  return <Text maxFontSizeMultiplier={v === 'display' || v === 'arabic' ? 1.3 : 1.7} {...p} style={[V[v], { color: th[tone] }, center && { textAlign: 'center' }, style]} />;
+  return <Text maxFontSizeMultiplier={v === 'display' || v === 'arabic' ? 1.3 : 1.7} {...p} style={((st: StyleProp<TextStyle>) => (th.fs && th.fs !== 1) || th.face ? sized(st, th.fs ?? 1, th.face) : st)([V[v], th.head && (v === 'display' || v === 'title' || v === 'heading' || v === 'figure') && { fontFamily: th.head }, { color: th[tone] }, center && { textAlign: 'center' }, style])} />;
 }
 
 export const tick = () => { if (useSettings.getState().haptics && Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {}); };
@@ -92,7 +93,7 @@ const body = (th: Theme) => (Platform.OS === 'web' || th.clear !== 1 ? th.surfac
 export const pane = (th: Theme, r = th.r): ViewStyle => ({ borderRadius: r, borderCurve: 'continuous', backgroundColor: th.clear === 2 ? (th.dark ? 'rgba(255,255,255,0.055)' : 'rgba(255,255,255,0.62)') : body(th), borderWidth: StyleSheet.hairlineWidth, borderColor: th.glassEdge, boxShadow: rim(th), ...(th.clear === 1 && Platform.OS === 'web' ? (FROST as object) : {}) });
 const FROST = { backdropFilter: 'blur(22px) saturate(1.55)', WebkitBackdropFilter: 'blur(22px) saturate(1.55)' };
 /** The main button on a screen: one flat colour, with only a hint of light along the top. */
-export const drop = (th: Theme, r: number): ViewStyle => ({ borderRadius: r, borderCurve: 'continuous', backgroundColor: th.gold, boxShadow: th.clear === 2 ? `inset 0px 1px 0.5px rgba(255,255,255,0.7), inset 0px 12px 16px -10px rgba(255,255,255,0.45), inset 0px -12px 18px -10px rgba(60,36,0,0.35), 0px 8px 22px -10px rgba(0,0,0,0.4)` : `inset 0px 1px 0px rgba(255,255,255,${th.dark ? 0.75 : 0.3}), inset 0px 14px 18px -12px rgba(255,255,255,${th.dark ? 0.6 : 0.25}), 0px 10px 26px -14px rgba(0,0,0,0.55)` });
+export const drop = (th: Theme, r: number): ViewStyle => ({ borderRadius: th.pill && r > 15 ? 40 : r, borderCurve: 'continuous', backgroundColor: th.gold, ...(th.shine ? { experimental_backgroundImage: `linear-gradient(180deg, ${th.shine}, ${th.gold})`, backgroundImage: `linear-gradient(180deg, ${th.shine}, ${th.gold})` } : {}), boxShadow: th.clear === 2 ? `inset 0px 1px 0.5px rgba(255,255,255,0.7), inset 0px 12px 16px -10px rgba(255,255,255,0.45), inset 0px -12px 18px -10px rgba(60,36,0,0.35), 0px 8px 22px -10px rgba(0,0,0,0.4)` : `inset 0px 1px 0px rgba(255,255,255,${th.dark ? 0.75 : 0.3}), inset 0px 14px 18px -12px rgba(255,255,255,${th.dark ? 0.6 : 0.25}), 0px 10px 26px -14px rgba(0,0,0,0.55)` });
 
 export function Rule({ style }: { style?: StyleProp<ViewStyle> }) { const th = useTheme(); return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: th.line, alignSelf: 'stretch' }, style]} />; }
 

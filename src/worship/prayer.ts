@@ -1,4 +1,4 @@
-import { USUAL, type Times } from './sky';
+import { USUAL, type Times } from './daylight';
 import { CalculationMethod, Coordinates, HighLatitudeRule, Madhab, PrayerTimes, Qibla, type CalculationParameters } from 'adhan';
 import uq from '@umalqura/core';
 import type { Settings } from '../state/settings';

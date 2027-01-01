@@ -1,7 +1,8 @@
 export { Oops as ErrorBoundary } from '../src/ui/Oops';
 import { useRefreshPremium } from '../src/account/premium';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
+import { Dressed, LookContext } from '../src/design/LookContext';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -19,7 +20,7 @@ import { startTouch } from '../src/ui/go';
 import { FlightLayer } from '../src/ui/Flight';
 import { useSettings } from '../src/state/settings';
 import { useNature } from '../src/audio/nature';
-import { dress, startLook, useLook, useStudioMode } from '../src/design/live';
+import { dress, startLook, useLook, useStudioMode, useWhere } from '../src/design/live';
 import { startAccount } from '../src/account/session';
 import { refreshAlerts } from '../src/worship/alerts';
 
@@ -35,7 +36,7 @@ export default function Root() {
     Newsreader: require('@expo-google-fonts/newsreader/400Regular/Newsreader_400Regular.ttf'),
     NewsreaderItalic: require('@expo-google-fonts/newsreader/400Regular_Italic/Newsreader_400Regular_Italic.ttf'),
   });
-  const seasonal = useSettings((s) => s.seasonal); const look = useLook(seasonal); const themeId = useSettings((s) => s.theme); const studio = useStudioMode(); const theme = useMemo(() => dress(THEMES[studio ?? themeId], look), [studio, themeId, look]); useNature(); useRefreshPremium(); const wantSplash = useSettings((s) => s.splash);
+  const seasonal = useSettings((s) => s.seasonal); const look = useLook(seasonal); const themeId = useSettings((s) => s.theme); const studio = useStudioMode(); const path = usePathname(); useEffect(() => { useWhere.setState({ path }); }, [path]); const base = studio ?? themeId; const wants = look.mode && (base === 'midnight' || base === 'ivory') ? (look.mode === 'dark' ? 'midnight' as const : 'ivory' as const) : base; const theme = useMemo(() => dress(THEMES[wants], look), [wants, look]); useNature(); useRefreshPremium(); const wantSplash = useSettings((s) => s.splash);
   const [intro, setIntro] = useState(!opened && wantSplash && Platform.OS !== 'web' && canDraw());
   const reveal = useCallback(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
   const finish = useCallback(() => { opened = true; setIntro(false); }, []);
@@ -50,9 +51,9 @@ export default function Root() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.bg }}>
       <SafeAreaProvider>
-        <ThemeContext.Provider value={theme}>
+        <ThemeContext.Provider value={theme}><LookContext.Provider value={look}>
           <StatusBar style={intro || theme.dark ? 'light' : 'dark'} />
-          {ready ? <View nativeID="stack" style={{ flex: 1 }}><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg }, animation: 'fade', animationDuration: 260 }}>
+          {ready ? <View nativeID="stack" style={{ flex: 1 }}><Stack screenLayout={({ children }) => <Dressed>{children}</Dressed>} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg }, animation: 'fade', animationDuration: 260 }}>
             <Stack.Screen name="(tabs)" /><Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
             <Stack.Screen name="player" options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical' }} />
             {['settings', 'worship', 'ayah', 'topic/[id]', 'root/[root]', 'saved', 'translations', 'downloads', 'recite', 'learn', 'mistakes', 'roots', 'reciters', 'reciter/[id]', 'hifz-session/[id]', 'search', 'account', 'groups', 'group/[id]', 'khatm', 'insights', 'premium'].map((n) => <Stack.Screen key={n} name={n} options={slide} />)}
@@ -60,7 +61,7 @@ export default function Root() {
           <PortalHost />
           <FlightLayer />
           {intro ? <Safely onFail={() => { reveal(); finish(); }}><Splash onReady={reveal} onDone={finish} /></Safely> : null}
-        </ThemeContext.Provider>
+        </LookContext.Provider></ThemeContext.Provider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

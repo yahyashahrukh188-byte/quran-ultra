@@ -7,6 +7,7 @@ export interface Theme {
   bg: string; raised: string; sunk: string; line: string;
   ink: string; soft: string; faint: string; quran: string;
   gold: string; goldBright: string; /** The second colour: progress, things that are on, and what is being recited. */ green: string; greenWash: string; greenGlow: [number, number, number]; onGold: string; wash: string; mark: string; glass: string; glassEdge: string; /** What cards are made of. */ surface: string; /** How glassy everything is: 0 solid, 1 calm, 2 clear. */ clear: 0 | 1 | 2; /** The background a design chose, for people who have not chosen their own. */ scene: Scene; error: string;
+  /** Lettering of headings, round buttons, and a second colour blended into buttons, when a design asks for them. */ head?: string; pill?: boolean; shine?: string; /** Word size and lettering inside one part. */ fs?: number; face?: string;
   /** Shader colours, 0 to 1. */
   warm: [number, number, number]; cool: [number, number, number]; dust: [number, number, number];
 }

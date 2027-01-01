@@ -1,0 +1,30 @@
+import type { Field } from '../src/design/parts';
+import { settle } from './store';
+import { h, icon, sw, seg, type Kid } from './ui';
+import { pickFile, thumb } from './files';
+/** The controls of the inspector, drawn from the same descriptions the app checks a design with. */
+export const PAINTS = ['#D9B36C', '#C8AA70', '#F0D49A', '#EF9234', '#F2CC4B', '#D23B3B', '#E88BA8', '#97395A', '#8A63D2', '#3D3A9E', '#3B7DE0', '#7CC0F0', '#14284F', '#1F8A8A', '#8FE0C0', '#1F9D74', '#0B3D2C', '#205633', '#7A5233', '#EADFC8', '#FFFFFF', '#C9D0D8', '#50565E', '#1B1D20', '#0E0E10', '#000000'];
+const HEXES = /^#[0-9a-f]{6}$/i; /** Reads #abc, #aabbcc, rgb(1, 2, 3) or 1 2 3. */
+export function readColour(t: string): string | null { const x = t.trim(); let m = x.match(/^#?([0-9a-f]{6})$/i); if (m) return `#${m[1]}`.toUpperCase(); m = x.match(/^#?([0-9a-f]{3})$/i); if (m) return `#${[...m[1]].map((c) => c + c).join('')}`.toUpperCase(); const n = x.match(/\d+/g); return n && n.length >= 3 && n.slice(0, 3).every((v) => +v <= 255) ? `#${n.slice(0, 3).map((v) => (+v).toString(16).padStart(2, '0')).join('')}`.toUpperCase() : null; }
+type Val = string | number | boolean | undefined; export type Set = (v: Val, quiet?: boolean) => void;
+export function slider(f: Pick<Field, 'name' | 'lo' | 'hi' | 'step' | 'unit'>, now: number, isSet: boolean, set: Set): HTMLElement {
+  const r = h('input', { type: 'range', min: f.lo, max: f.hi, step: f.step ?? 1, value: now, 'aria-label': f.name }), n = h('input', { type: 'number', class: 'n', min: f.lo, max: f.hi, step: f.step ?? 1, value: now, 'aria-label': `${f.name}${f.unit ? ` in ${f.unit}` : ''}`, inputmode: 'decimal' }); const fillIn = () => r.style.setProperty('--p', `${((+r.value - f.lo!) / (f.hi! - f.lo!)) * 100}%`); fillIn();
+  r.addEventListener('input', () => { n.value = r.value; fillIn(); set(+r.value, true); }); r.addEventListener('change', () => { settle(); }); n.addEventListener('input', () => { const v = parseFloat(n.value); if (Number.isFinite(v) && v >= f.lo! && v <= f.hi!) { r.value = String(v); fillIn(); set(v, true); } }); n.addEventListener('change', () => { n.value = String(Math.min(f.hi!, Math.max(f.lo!, parseFloat(n.value) || 0))); set(+n.value, true); settle(); });
+  const name = h('button', { type: 'button', class: `nm${isSet ? ' set' : ''}`, title: isSet ? 'Put back' : f.name, onclick: () => isSet && set(undefined) }, f.name); return h('div', { class: 'c num' }, name, r, h('span', { class: 'nu' }, n, f.unit ? h('i', {}, f.unit) : null));
+}
+export function colour(name: string, now: string | undefined, set: Set, list: string[] = PAINTS): HTMLElement {
+  const box = h('div', { class: 'c hex' }); const well = h('span', { class: `well${now ? '' : ' none'}`, style: now ? `background:${now}` : '' }); const any = h('input', { type: 'color', value: now && HEXES.test(now) ? now : '#C8AA70', 'aria-label': name }); const txt = h('input', { class: 'hx', value: now ?? '', placeholder: 'None', 'aria-label': `${name}, as a code`, spellcheck: 'false', maxlength: 24 }); well.append(any);
+  const draw = (c: string) => { well.style.background = c; well.classList.remove('none'); txt.value = c; }; any.addEventListener('input', () => { const c = any.value.toUpperCase(); draw(c); set(c, true); }); any.addEventListener('change', () => { settle(); set(any.value.toUpperCase()); }); txt.addEventListener('change', () => { if (!txt.value.trim()) return set(undefined); const c = readColour(txt.value); if (c) { draw(c); set(c); } else txt.value = now ?? ''; });
+  const more = h('div', { class: 'dots', hidden: true }, ...list.map((c) => h('button', { type: 'button', style: `background:${c}`, 'aria-label': c, 'aria-pressed': c === now, onclick: () => set(c) }))); box.append(h('button', { type: 'button', class: `nm${now ? ' set' : ''}`, title: now ? 'Put back' : name, onclick: () => now && set(undefined) }, name), well, txt, h('button', { type: 'button', class: 'ic sm', 'aria-label': `Colours for ${name}`, onclick: () => { more.hidden = !more.hidden; } }, icon('down2', 16)), more); return box;
+}
+export function control(f: Field, now: Val, set: Set): HTMLElement {
+  switch (f.t) {
+    case 'num': return slider(f, (now as number) ?? (f.d as number), now !== undefined && now !== f.d, set); case 'hex': return colour(f.name, now as string | undefined, set);
+    case 'on': { const v = (now as boolean) ?? (f.d as boolean); return h('div', { class: 'c on' }, h('span', { class: 'nm' }, f.name), sw(v, f.name, (x) => set(x))); }
+    case 'pick': { const keys = Object.keys(f.of!); const v = (now as string) ?? (f.d as string); const short = keys.length <= 4 && keys.every((q) => f.of![q].length < 15); return h('div', { class: `c pick${short ? ' wide' : ''}` }, h('span', { class: 'nm' }, f.name), short ? seg(f.of!, v, (x) => set(x), f.name) : h('select', { 'aria-label': f.name, onchange: (e: Event) => set((e.target as HTMLSelectElement).value) }, ...keys.map((q) => h('option', { value: q, selected: q === v }, f.of![q])))); }
+    case 'text': { const i = h('input', { class: 'in', value: (now as string) ?? '', placeholder: String(f.d ?? ''), maxlength: f.max, 'aria-label': f.name, dir: 'auto' }); i.addEventListener('input', () => set(i.value || undefined, true)); i.addEventListener('change', settle); return h('div', { class: 'c wide' }, h('span', { class: 'nm' }, f.name), i); }
+    case 'asset': return h('div', { class: 'c asset' }, h('span', { class: 'nm' }, f.name), h('button', { type: 'button', class: 'pickf', onclick: () => void pickFile((n) => set(n)) }, now ? thumb(now as string) : null, now ? 'Change' : 'Choose'));
+  }
+}
+/** The fields of something, folded into their groups. */
+export function grouped(fields: Field[], get: (k: string) => Val, set: (k: string, v: Val, quiet?: boolean) => void): Map<string, Kid[]> { const out = new Map<string, Kid[]>(); for (const f of fields) { const g = f.group ?? ''; if (!out.has(g)) out.set(g, []); out.get(g)!.push(control(f, get(f.k), (v, q) => set(f.k, v, q))); } return out; }

@@ -4,6 +4,7 @@ import { useIsFocused } from 'expo-router';
 import { type ComponentRef, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { Platform, View } from 'react-native';
 import { settle } from '../../src/ui/go';
+import { Dressed } from '../../src/design/LookContext';
 import { TabBar } from '../../src/ui/TabBar';
 /** In the browser each tab settles into place as it is opened. Phones have their own movement for this. */
 function Scene({ children }: { children: ReactNode }) {
@@ -13,7 +14,7 @@ function Scene({ children }: { children: ReactNode }) {
 let opened = false;
 export default function Layout() {
   return (
-    <Tabs screenLayout={Platform.OS === 'web' ? ({ children }) => <Scene>{children}</Scene> : undefined} tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false, animation: Platform.OS === 'web' ? 'none' : 'shift', sceneStyle: { backgroundColor: 'transparent' } }}>
+    <Tabs screenLayout={({ children }) => (Platform.OS === 'web' ? <Scene><Dressed>{children}</Dressed></Scene> : <Dressed>{children}</Dressed>)} tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false, animation: Platform.OS === 'web' ? 'none' : 'shift', sceneStyle: { backgroundColor: 'transparent' } }}>
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="quran" options={{ title: 'Quran' }} />
       <Tabs.Screen name="listen" options={{ title: 'Listen' }} />

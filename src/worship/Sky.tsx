@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Image, Platform, StyleSheet, View, type ImageSourcePropType, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
-import { SHOTS, darkAt, lights, moonAt, placeAt, sunAt, type Light, type Shot, type Times } from './sky';
+import { SHOTS, darkAt, lights, moonAt, placeAt, sunAt, type Light, type Shot, type Times } from './daylight';
 
 /** Rendered once with real light: sunlight scattered by air, clouds lit through their depth, and dunes in the shadow of one another. See scripts/sky. */
 const PICTURES: Record<Shot | 'soft', Record<Light, ImageSourcePropType>> = {

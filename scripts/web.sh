@@ -3,6 +3,7 @@
 set -e
 BASE=${1:-/quran-ultra}
 npx esbuild web/recite.entry.js --bundle --format=esm --minify --target=es2022 --outfile=public/recite.js --log-level=warning
+export EXPO_PUBLIC_BUILD=${EXPO_PUBLIC_BUILD:-$(date -u +%Y%m%d%H%M)}
 WEB_BASE=$BASE npx expo export -c -p web --output-dir dist-pages
 cp assets/icon.png dist-pages/icon.png; touch dist-pages/.nojekyll
 rm -f dist-pages/canvaskit.wasm # browsers show finished pictures, so the drawing engine stays home

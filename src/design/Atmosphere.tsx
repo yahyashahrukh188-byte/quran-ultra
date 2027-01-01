@@ -1,3 +1,5 @@
+import { Layers } from '../widgets/Layers';
+import { useSheets } from './LookContext';
 import { Canvas, Fill, Shader } from '@shopify/react-native-skia';
 import { useIsFocused } from 'expo-router';
 import { memo, useEffect, useMemo } from 'react';
@@ -16,7 +18,7 @@ import { useTheme } from './theme';
 interface Props { height?: number; light?: [number, number]; reach?: number; pattern?: number; density?: number; still?: boolean; /** What `A mix` shows here. */ scene?: Exclude<Scene, 'auto' | 'mix'>; /** 0 to 1: how far the picture fades into the page colour. */ veil?: number; /** Shows the sky itself, to be looked at. */ clear?: boolean; /** Quieter, behind the Quran text. */ deep?: boolean }
 const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
 /** The app's ground: soft light on a tessellation, with gold dust in the air. Stops moving when unseen or when motion is reduced. */
-export const Atmosphere = memo(function Atmosphere({ height, light = [0.72, 0.12], reach = 0.75, pattern = 1, density = 0.6, still, scene = 'light', veil = 0, clear, deep }: Props) {
+const Scenery = memo(function Scenery({ height, light = [0.72, 0.12], reach = 0.75, pattern = 1, density = 0.6, still, scene = 'light', veil = 0, clear, deep }: Props) {
   const th = useTheme(); const base = useMemo(() => rgb(th.bg), [th.bg]); const win = useWindowDimensions(); const reduced = useReducedMotion(); const focused = useIsFocused();
   const level = useSettings((s) => s.dust); const amount = level === 'off' ? 0 : level === 'quiet' ? density * 0.45 : density;
   const pick = chosenScene(useSettings((s) => s.scene), th.scene); const n = sceneNumber(pick, scene); const h = n ? win.height : height ?? win.height; const w = win.width;
@@ -46,3 +48,5 @@ export function Burst({ k, size = 84 }: { k: { value: number }; size?: number })
   if (off || !canDraw()) return null;
   return <View pointerEvents="none" style={{ position: 'absolute', width: size, height: size, left: '50%', top: '50%', marginLeft: -size / 2, marginTop: -size / 2 }}><Safely><Canvas style={{ width: size, height: size }}><Fill><Shader source={burstEffect()} uniforms={uniforms} /></Fill></Canvas></Safely></View>;
 }
+/** The background of a page: the one a design made, or the app's own. */
+export function Atmosphere(p: Props) { const sheets = useSheets(); return sheets ? <Layers list={sheets} quiet={p.deep} /> : <Scenery {...p} />; }

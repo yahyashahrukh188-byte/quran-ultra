@@ -67,6 +67,8 @@ The app falls back to the project set in `src/account/config.ts`. The preview bu
 
 `studio/` is a separate, private web app for changing how Suhuf looks. It writes a design (plain data, checked by `src/design/look.ts`) to Supabase, and every app reads the live one when it opens. No store update is needed. A design cannot reach the Quran text. Build it with `bash scripts/studio.sh <address of the web app>`; the two must share a domain for the preview to work.
 
+How publishing, the calendar, files and safety work is described in [docs/studio.md](docs/studio.md).
+
 ## Training
 
 `training/finetune.ipynb` teaches an open model from answers readers marked as right. Recitation checking uses Tilawa, an open model that runs on the device.

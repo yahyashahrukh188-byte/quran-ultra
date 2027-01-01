@@ -6,7 +6,7 @@ export function firstJson(t: string): Record<string, unknown> | null { for (let 
 /** Lays the AI's changes over the design. Colours are shifted until they can be read, and everything else is checked as usual. */
 export function merge(now: Look, patch: Record<string, unknown>, notes: string[] = []): Look {
   const obj = (v: unknown) => (v && typeof v === 'object' ? (v as Record<string, string>) : {}); const next = { ...now, ...patch, dark: patch.dark ? suit('dark', { ...now.dark, ...obj(patch.dark) }) : now.dark, light: patch.light ? suit('light', { ...now.light, ...obj(patch.light) }) : now.light, name: typeof patch.name === 'string' ? patch.name : now.name };
-  if ((obj(patch.dark).bg || obj(patch.light).bg) && !patch.scene) next.scene = 'plain'; return normalise(next, notes);
+  if ((obj(patch.dark).bg || obj(patch.light).bg) && !patch.scene && !patch.layers) next.scene = 'plain'; if ((patch.scene || obj(patch.dark).bg || obj(patch.light).bg) && !patch.layers) delete next.layers; return normalise(next, notes);
 }
 /** Asks free open models to change the design. No key and no account are needed. */
 export async function ask(text: string, now: Look, chosen: string | null): Promise<{ look: Look; say: string }> {

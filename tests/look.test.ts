@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => ({ Platform: { OS: 'web' }, AppState: { addEventListener: () => {} } }));
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
 vi.mock('../src/account/config', () => ({ ACCOUNT_URL: '', ACCOUNT_KEY: '', accountsOn: false }));
+vi.mock('../src/account/session', () => ({ db: () => ({}) }));
 vi.mock('../src/state/storage', () => ({ storage: undefined }));
 import { EID, PLAIN, RAMADAN, contrast, normalise } from '../src/design/look';
 import { dress } from '../src/design/live';
