@@ -74,9 +74,17 @@ export class Finder {
 
 /** Listens to the silence. Tells a slow reciter, who is still sounding, from one who has stopped. */
 export class Pulse {
-  private floor = 0.25; private loud: number; private moved: number; private far = -1; /** Whether any voice was heard at all. */ voice = false;
+  private floor = 0.45; private top = 0; private loud: number; private moved: number; private far = -1; /** Whether any voice was heard at all. */ voice = false;
   constructor(private began: number) { this.loud = began; this.moved = began; }
-  level(l: number, now: number) { this.floor = l < this.floor ? this.floor * 0.7 + l * 0.3 : Math.min(0.5, this.floor + 0.0008); if (l > this.floor + 0.2) { this.loud = now; this.voice = true; } }
+  level(l: number, now: number) {
+    this.floor = l < this.floor ? this.floor * 0.7 + l * 0.3 : Math.min(0.72, this.floor + 0.0006); this.top = l > this.top ? this.top * 0.6 + l * 0.4 : Math.max(this.floor, this.top - 0.0006);
+    // What counts as a voice depends on the room and on the reciter: a whisper in a quiet room is one, and a crowd by itself is not.
+    if (l > this.floor + Math.min(0.2, Math.max(0.1, (this.top - this.floor) * 0.4))) { this.loud = now; this.voice = true; }
+    if (now - this.noted >= 100) { this.noted = now; this.past.push(l); if (this.past.length > 120) this.past.shift(); if (this.past.length === 120 && now - this.judged >= 5000) { this.judged = now; const s = [...this.past].sort((x, y) => x - y); this.din = s[9] > 0.4 && s[102] - s[9] < 0.15 ? this.din + 1 : 0; } }
+  }
+  private past: number[] = []; private noted = -1e9; private judged = -1e9; private din = 0;
+  /** The place is nearly as loud as the reciter, and has been for a while. Holding the phone closer is what helps. */
+  get noisy() { return this.din >= 2; }
   word(far: number, now: number) { if (far !== this.far) { this.far = far; this.moved = now; this.voice = true; } }
   /** Starts the wait again, after help was given. */ rest(now: number) { this.moved = now; this.loud = now; }
   state(total: number, now: number): 'on' | 'done' | 'stuck' | 'away' {

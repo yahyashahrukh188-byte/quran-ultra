@@ -32,7 +32,7 @@ export function next(steps: Step[], at: number, r: Result, tries: number, list: 
 export function gradeOf(whole: Result[]): Grade { const first = whole[0]; if (!first) return 'forgot'; if (passed(first) && !first.skipped && !Object.keys(first.helps).length) return 'fluent'; if (whole.some((r) => !r.skipped && (passed(r) || (r.complete && r.wrong.length <= 1)))) return 'hesitant'; return 'forgot'; }
 
 export type Phase = 'idle' | 'loading' | 'hear' | 'open' | 'turn' | 'check' | 'after' | 'paused' | 'error' | 'done';
-export interface View { phase: Phase; step: Step | null; track: Track | null; /** Changes whenever the track does. */ beat: number; /** The mistake just made. */ last: Slip | null; good: boolean; tries: number; learned: Piece[]; pct: number; error: string; grade: Grade | null; weak: number[] }
+export interface View { phase: Phase; step: Step | null; track: Track | null; /** Changes whenever the track does. */ beat: number; /** The mistake just made. */ last: Slip | null; good: boolean; tries: number; learned: Piece[]; pct: number; error: string; /** The place is nearly as loud as the reciter. */ noisy?: boolean; grade: Grade | null; weak: number[] }
 export interface Tools {
   play: (from: number, to: number) => Promise<void>; hush: () => void;
   ready: (pct: (f: number) => void) => Promise<void>;
@@ -73,7 +73,7 @@ export class Coach {
     while (!over && !this.closed) {
       const said = await Promise.race([this.nudged(), this.wait(150).then(() => null)]);
       if (said === 'skip') { skipped = over = true; break; } if (said === 'done') { over = true; break; } if (said === 'again') { redo = over = true; break; } if (said === 'hint') { hint(); continue; }
-      const st = pulse.state(track.total, this.now()); if (st === 'done') over = true;
+      if (pulse.noisy !== !!this.view.noisy) this.put({ noisy: pulse.noisy }); const st = pulse.state(track.total, this.now()); if (st === 'done') over = true;
       if (st === 'away') { await this.hang(); if (this.closed) return null; this.put({ phase: 'paused' }); const n = await this.nudged(); if (n === 'skip') return null; return 'again'; }
       // Looking at the page, nobody needs a word whispered. From memory, after four whispers the reciter is heard again.
       if (st === 'stuck') { if (step.kind === 'read') { if (track.far >= 0) over = true; else pulse.rest(this.now()); } else if (helps >= 4) over = true; else hint(); }

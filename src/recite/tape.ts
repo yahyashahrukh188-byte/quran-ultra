@@ -10,7 +10,7 @@ export function newTape(): Tape & { add: (pcm: Float32Array, at: number) => void
     play(from, to, tell) {
       now?.(); const start = Math.max(0, from), end = Math.min(this.ms, to); const pcm = cut(start, end); if (!pcm.length || typeof AudioContext === 'undefined') { tell?.(null); return () => {}; }
       // Phones record quietly, so it is lifted to an ordinary level, without touching the voice itself.
-      let top = 0; for (const v of pcm) top = Math.max(top, Math.abs(v)); const lift = top > 0 ? Math.min(8, 0.9 / top) : 1;
+      let top = 0; for (const v of pcm) top = Math.max(top, Math.abs(v)); const lift = top > 0 ? Math.min(40, 0.9 / top) : 1;
       ctx ??= new AudioContext(); const c = ctx; void c.resume(); const buf = c.createBuffer(1, pcm.length, RATE); buf.copyToChannel(pcm, 0); const src = c.createBufferSource(); src.buffer = buf; const g = c.createGain(); g.gain.value = lift; src.connect(g).connect(c.destination); const t0 = c.currentTime; src.start(); const tick = setInterval(() => tell?.(start + (c.currentTime - t0) * 1000), 120);
       let over = false; const stop = () => { if (over) return; over = true; clearInterval(tick); try { src.stop(); } catch { /* already ended */ } if (now === stop) now = null; tell?.(null); }; src.onended = stop; now = stop; return stop;
     },

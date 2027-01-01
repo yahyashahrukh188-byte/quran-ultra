@@ -2,7 +2,7 @@ import type { Tilawa, TilawaSession } from '@tilawa/core';
 import { PREVIEW } from '../data/quranCom';
 import { newTape } from './tape';
 import { joined } from './follow';
-import { POLICY, type ReciteEngine } from './types';
+import { POLICY, loudness, type ReciteEngine } from './types';
 
 interface Web { createTilawa: (o: object) => Promise<Tilawa & { listen: (s: TilawaSession, o: object) => Promise<{ stop: () => Promise<unknown> }> }>; prepareMicrophone: () => { stream: Promise<MediaStream>; release: () => void } }
 /** The checker is its own file, fetched only when someone opens the recite screen. */
@@ -31,7 +31,7 @@ export const reciteEngine: ReciteEngine = {
       const m = await fetchCode(); mic ??= m.prepareMicrophone(); await opened(mic);
       const t = await model(m, onProgress);
       const tape = newTape(); const session = joined(t, { span, find, policy: POLICY, store: tape, tell: onEvent });
-      const live = await t.listen(session, { prepared: mic, onLevel: (db: number) => onLevel(Math.max(0, Math.min(1, (db + 58) / 42))) });
+      const live = await t.listen(session, { prepared: mic, onLevel: (db: number) => onLevel(loudness(db)) });
       return { tape, stop: async () => { await live.stop(); session.dispose(); } };
     } catch (e) { mic?.release(); throw new Error(plain(e)); }
   },

@@ -22,3 +22,5 @@ export const SLIPS: Record<string, string> = {
   tafkheem: 'The heaviness of a letter was off', ghunna: 'The nasal sound (ghunnah) was not clear', qalqalah: 'The bounce (qalqalah) was not clear', consonant_h_ha: swap('ح', 'ه'), consonant_ain_hamza: swap('ع', 'ء'), consonant_sad_sin: swap('ص', 'س'), consonant_dad_dal: swap('ض', 'د'), consonant_ta_ta: swap('ط', 'ت'), consonant_qaf_kaf: swap('ق', 'ك'), consonant_dhal_zay: swap('ذ', 'ز'), consonant_tha_sin: swap('ث', 'س'), consonant_zha_dhal: swap('ظ', 'ذ'), consonant_kha_ha: swap('خ', 'ح'), consonant_shin_sin: swap('ش', 'س'), consonant_other: 'A letter sounded different',
 };
 export const slipText = (k: string) => SLIPS[k] ?? 'Something sounded different here';
+/** How loud a moment is, from 0 to 1. It begins far below a normal voice, so that someone reciting under his breath still counts as speaking. */
+export const loudness = (db: number) => Math.max(0, Math.min(1, (db + 78) / 62));

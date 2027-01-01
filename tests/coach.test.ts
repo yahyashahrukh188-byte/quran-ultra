@@ -3,6 +3,7 @@ import { indexOfKey, wordCount } from '../src/data/quran';
 import { Coach, gradeOf, lesson, next, passed, pieces, type Result, type Tools } from '../src/hifz/coach';
 import { sitting } from '../src/hifz/schedule';
 import { Pulse, Track } from '../src/recite/track';
+import { loudness } from '../src/recite/types';
 import type { ReciteEvent } from '../src/recite/types';
 const a = (k: string) => indexOfKey(k)!; const ok: Result = { wrong: [], helps: {}, complete: true };
 
@@ -19,6 +20,8 @@ describe('listening to silence', () => {
   it('ends soon after the last word', () => { const [s, t] = run((t, p) => { p.level(t < 4000 ? 0.7 : 0.1, t); if (t % 800 === 0 && t < 4000) p.word(t / 800, t); }); expect(s).toBe('done'); expect(t).toBeLessThan(5300); });
   it('does not hurry a long madd', () => { expect(run((t, p) => { p.level(0.7, t); if (t === 500) p.word(0, t); }, 5, 9000)[0]).toBe('on'); });
   it('helps when the voice stops in the middle', () => { const [s, t] = run((t, p) => { p.level(t < 2000 ? 0.7 : 0.1, t); if (t === 1500) p.word(1, t); }); expect(s).toBe('stuck'); expect(t).toBeLessThan(6500); });
+  it('hears a soft voice in a quiet room', () => { const p = new Pulse(0); let s = 'on'; for (let t = 0; t < 20000 && s === 'on'; t += 50) { p.level(t % 1000 < 800 ? loudness(-52 + (t % 3)) : loudness(-69), t); if (t === 1000) p.word(0, t); if (t < 11000) s = p.state(9, t); } expect(s).toBe('on'); expect(p.voice).toBe(true); expect(p.noisy).toBe(false); });
+  it('notices a crowd, and not a long breath of recitation in a quiet room', () => { const go = (f: (t: number) => number) => { const p = new Pulse(0); for (let t = 0; t < 30000; t += 50) p.level(loudness(f(t)), t); return p.noisy; }; expect(go((t) => -36 + 4 * Math.sin(t / 130) + 2 * Math.sin(t / 777))).toBe(true); expect(go((t) => (t % 4000 < 3500 ? -24 + 3 * Math.sin(t / 130) : -60))).toBe(false); });
   it('pauses when nobody is there', () => { const p = new Pulse(0); for (let t = 0; t < 26000; t += 100) { p.level(0.1, t); if (p.state(5, t) === 'stuck') p.rest(t); } expect(p.state(5, 26000)).toBe('away'); });
 });
 /** A pretend student. Each turn follows a script: the words said, as positions, `!n` for a wrong word, and nothing more once it runs out. */

@@ -24,3 +24,25 @@ The red rows are a share of all planted mistakes. The ten long recitations were 
 4. Half-heard words, neighbours run together and a quiet hamza no longer raise a mark.
 
 Tilawa stays at 3.1.0. In 3.2.0 the place waits at a skipped ayah and does not go on with the reciter.
+
+## Soft voices, mumbling and busy places
+
+Measured with the passage known, on 80 takes from the tuning half (60 with a planted mistake, 20 clean), each made harder by computer. These are imitations, not recordings made in such places.
+
+| | Mistakes caught | Clean takes with a mark |
+|---|---|---|
+| Normal | 88% | 0 of 20 |
+| Soft (-50 dB) | 90% | 2 of 20 |
+| Barely audible (-63 dB) | 90% | 2 of 20 |
+| Mumbled | 85% | 1 of 20 |
+| Crowd, 10 dB below the voice | 88% | 3 of 20 |
+| Crowd, 5 dB below the voice | 70% | 6 of 20 |
+| Soft and mumbled in a crowd | 72% | 5 of 20 |
+| Crowd as loud as the voice | 32% | 7 of 20 |
+| Whispered without voice | 37% | 2 of 20 |
+
+Starting anywhere found the right place in all 80 takes for normal, soft, and both quieter crowds.
+
+Tried and left out because they did not help: removing noise first (DeepFilterNet3: 40% instead of 70%), hearing each moment twice with the background turned down (58 to 62%), making it louder or quieter (62 to 70%), the older 68 MB model (65%), and judging more cautiously in noise (63%).
+
+What was wrong was not the hearing but the check for whether someone is still reciting, which took a soft voice for silence (`Pulse` in `src/recite/track.ts`).

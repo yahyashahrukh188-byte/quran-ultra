@@ -3,7 +3,7 @@ import { createTilawa } from '@tilawa/core/react-native';
 import { MicrophoneError, createFileStorage, listen, type Listening } from 'react-native-tilawa';
 import { joined } from './follow';
 import { newTape } from './tape';
-import { POLICY, type ReciteEngine } from './types';
+import { POLICY, loudness, type ReciteEngine } from './types';
 
 let ready: Promise<Tilawa> | null = null;
 function engine(onProgress: (f: number) => void): Promise<Tilawa> {
@@ -17,7 +17,7 @@ export const reciteEngine: ReciteEngine = {
   async start({ span, find, onEvent, onProgress, onLevel }) {
     const t = await engine(onProgress);
     const session = joined(t, { span, find, policy: POLICY, store: newTape(), tell: onEvent });
-    let mic: Listening; try { mic = await listen(session, { onLevel: (db) => onLevel(Math.max(0, Math.min(1, (db + 58) / 42))) }); } catch (e) { session.dispose(); if (e instanceof MicrophoneError && e.reason === 'denied') throw new Error('The microphone is off for Suhuf. Turn it on in your phone settings to recite.'); throw e; }
+    let mic: Listening; try { mic = await listen(session, { onLevel: (db) => onLevel(loudness(db)) }); } catch (e) { session.dispose(); if (e instanceof MicrophoneError && e.reason === 'denied') throw new Error('The microphone is off for Suhuf. Turn it on in your phone settings to recite.'); throw e; }
     return { tape: null, stop: async () => { await mic.stop(); session.dispose(); } };
   },
 };
