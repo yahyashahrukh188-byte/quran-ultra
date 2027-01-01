@@ -1,0 +1,2 @@
+cd /home/claude/quran-ultra; A=yahyashahrukh188-byte/quran-ultra; O=https://github.com/$A
+bash scripts/web.sh "$1" >/tmp/build.log 2>&1 && bash scripts/studio.sh "$2"; rm -rf /tmp/rel; cp -r dist-pages /tmp/rel; mkdir /tmp/rel/studio; cp -r dist-studio/. /tmp/rel/studio/; cp -rn /tmp/keep/. /tmp/rel/_expo/static/js/web/ 2>/dev/null; cd /tmp/rel; git init -q -b "$3"; git add -A; git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Quran Ultra web app"; git push -qf $O "$3" 2>&1 | grep -i "error\|reject"; echo pushed $3
