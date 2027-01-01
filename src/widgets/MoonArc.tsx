@@ -4,7 +4,7 @@ import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg'
 import { useTime } from '../design/live';
 import type { Bag } from '../design/look';
 import { useTheme } from '../design/theme';
-import { moment, moonAge, phaseName } from '../design/when';
+import { moment, moonOfDay, phaseName } from '../design/when';
 import { useShown } from '../design/LookContext';
 import { useSettings } from '../state/settings';
 import { hijri } from '../worship/prayer';
@@ -28,7 +28,7 @@ export function MoonArc({ p }: { p: Bag }) {
   const drag = useRef({ from: 0, step: 1 }); drag.current.step = step || 1; const pan = useRef(PanResponder.create({ onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.4, onPanResponderGrant: () => { setSlide((v) => { drag.current.from = v; return v; }); }, onPanResponderMove: (_, g) => { const n = Math.round(drag.current.from - g.dx / drag.current.step); setSlide(Math.max(-29, Math.min(29, n))); } })).current;
   useEffect(() => { if (!slide) return; const id = setTimeout(() => setSlide(0), 9000); return () => clearTimeout(id); }, [slide]);
   const ease = (still ? {} : { transitionProperty: 'transform, opacity', transitionDuration: `${Math.round(620 / fast)}ms`, transitionTimingFunction: 'cubic-bezier(.22,.8,.24,1)' }) as ViewStyle; const days = Array.from({ length: count + 2 }, (_, i) => i - Math.ceil(half) - 1 + slide + (Number.isInteger(half) ? 0 : 0));
-  const info = (d: number) => { const date = new Date(base.getTime() + d * DAY); const h = hijri(date, off); const age = p.mode === 'real' ? moonAge(manual ? new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(m.marks.maghrib / 60) + 1) : new Date(now.getTime() + d * DAY)) : Math.min(0.965, Math.max(0.035, 0.5 + ((d - slide) / (count + 0.9)) * 0.98)); return { h, age }; }; const centre = info(slide); const only = p.month === 'ramadan';
+  const info = (d: number) => { const date = new Date(base.getTime() + d * DAY); const h = hijri(date, off); const age = p.mode === 'real' ? moonOfDay(date, h.day, h.length) : Math.min(0.965, Math.max(0.035, 0.5 + ((d - slide) / (count + 0.9)) * 0.98)); return { h, age }; }; const centre = info(slide); const only = p.month === 'ramadan';
   return <View {...pan.panHandlers} accessible accessibilityRole="image" accessibilityLabel={`${centre.h.day} ${centre.h.monthName}. ${phaseName(p.mode === 'real' ? centre.age : 0.5)}`} onLayout={(e) => { const v = e.nativeEvent.layout.width; if (Math.abs(v - w) > 1) setW(v); }} style={{ height: tall, ...(Platform.OS === 'web' ? ({ touchAction: 'pan-y' } as object) : {}) }}>
     {w ? <>
       {on('line') ? <Svg width={w} height={tall} style={{ position: 'absolute' }}><Defs><LinearGradient id="ml" x1={0} y1={0} x2={w} y2={0} gradientUnits="userSpaceOnUse"><Stop offset="0" stopColor={wire} stopOpacity={0} /><Stop offset="0.2" stopColor={wire} stopOpacity={0.55} /><Stop offset="0.5" stopColor={wire} stopOpacity={0.95} /><Stop offset="0.8" stopColor={wire} stopOpacity={0.55} /><Stop offset="1" stopColor={wire} stopOpacity={0} /></LinearGradient></Defs><Path d={`M${at(-half).x - step * 0.6} ${lineY + at(-half - 0.6).y}${Array.from({ length: 40 }, (_, i) => { const k = -half - 0.6 + ((half * 2 + 1.2) * (i + 1)) / 40; return `L${at(k).x.toFixed(1)} ${(lineY + at(k).y).toFixed(1)}`; }).join('')}`} fill="none" stroke="url(#ml)" strokeWidth={num('thick')} /></Svg> : null}

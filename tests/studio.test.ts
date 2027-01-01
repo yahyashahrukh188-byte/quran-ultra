@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAIN, assetsOf, contrast, needs, normalise, type Look } from '../src/design/look';
 import { LAYERS, PROPS } from '../src/design/parts';
 import { THEMES_READY } from '../src/design/themes';
-import { due, holds, moment, moonAge, winner, type Rule } from '../src/design/when';
+import { due, holds, moment, moonAge, moonOfDay, winner, type Rule } from '../src/design/when';
 import { hijri } from '../src/worship/prayer';
 const ME = { method: 'UmmAlQura', hanafiAsr: false, adjust: {}, place: { lat: 24.71, lng: 46.68, name: 'Riyadh' }, hijriOffset: 0 } as unknown as Parameters<typeof moment>[1];
 const at = (s: string) => moment(new Date(s), ME); const find = (m: number, d: number, h: number) => { const t = new Date(2027, 0, 1, h); for (let i = 0; i < 400; i++) { const x = hijri(t, 0); if (x.month === m && x.day === d) return new Date(t); t.setDate(t.getDate() + 1); } throw new Error('no such day'); };
@@ -26,6 +26,9 @@ describe('the calendar', () => {
   it('a rule without any condition never takes over', () => { expect(due(rule({}), at('2027-01-10T12:00:00+03:00'))).toBe(false); });
   it('shows a part only on the screens it is meant for', () => { const w = at('2027-01-10T12:00:00+03:00'); expect(holds({ screen: ['phone'] }, w, 400)).toBe(true); expect(holds({ screen: ['phone'] }, w, 1300)).toBe(false); expect(holds({ screen: ['phone'], not: true }, w, 1300)).toBe(true); });
   it('follows the real Moon', () => { const near = (d: string, v: number) => { const a = moonAge(new Date(d)); expect(Math.min(Math.abs(a - v), 1 - Math.abs(a - v))).toBeLessThan(0.012); }; near('2026-08-12T17:37:00Z', 0); near('2026-08-28T04:18:00Z', 0.5); near('2024-04-08T18:21:00Z', 0); near('2025-09-07T18:09:00Z', 0.5); });
+});
+describe('the Moon through Ramadan', () => {
+  it('is thin and growing on day 1, full in the middle, and thin and shrinking at the end', () => { const lit = (d: number) => (1 - Math.cos(moonOfDay(find(9, d, 12), d, hijri(find(9, 1, 12), 0).length) * 2 * Math.PI)) / 2; const last = hijri(find(9, 1, 12), 0).length; expect(lit(1)).toBeLessThan(0.07); expect(moonOfDay(find(9, 1, 12), 1)).toBeLessThan(0.5); expect(Math.max(lit(14), lit(15))).toBeGreaterThan(0.98); expect(lit(last)).toBeLessThan(0.07); expect(moonOfDay(find(9, last, 12), last, last)).toBeGreaterThan(0.5); for (let d = 2; d <= 13; d++) expect(lit(d)).toBeGreaterThanOrEqual(lit(d - 1)); for (let d = 17; d <= last; d++) expect(lit(d)).toBeLessThanOrEqual(lit(d - 1)); });
 });
 describe('one package', () => {
   it('carries its designs and rules, and drops rules for designs it does not hold', () => { const l: Look = { ...PLAIN, season: { themes: { a: THEMES_READY.lunar.look }, rules: [{ id: '1', name: 'x', theme: 'a', level: 1, sunset: true, season: 'ramadan' }, { id: '2', name: 'x', theme: 'gone', level: 1, sunset: true, season: 'eid' }], choice: true, shift: 9 } }; const n = normalise(l); expect(n.season!.rules).toHaveLength(1); expect(n.season!.shift).toBe(2); expect(needs(n)).toBe(2); });
