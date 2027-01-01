@@ -15,7 +15,7 @@ if (typeof window !== 'undefined') {
 const WAITS = [400, 1200, 2500, 5000, 8000, 12000];
 
 class WebEngine implements Engine {
-  currentIndex = 0; loop: Engine['loop']; isLoaded = false;
+  currentIndex = 0; loop: Engine['loop']; isLoaded = false; spare = false; /** Whether this recording has sounded at all. */ private opened = false;
   private a: HTMLAudioElement; private b: HTMLAudioElement; private want = false; private rate = 1; private ready = -1; private hurried = false; private place: number | null = null; private tries = 0; private moved = Date.now(); private last = 0; private hear: ((s: Status) => void) | null = null; private clock: ReturnType<typeof setInterval>; private wait: ReturnType<typeof setTimeout> | null = null; private dead = false; private busy = false; private lost = false;
   constructor(private files: string[], loop: Engine['loop'], remote: Remote) {
     owner?.destroy(); owner = this; this.loop = loop; [this.a, this.b] = both(); this.mount(0); this.clock = setInterval(() => this.tick(), 90); window.addEventListener('online', this.back);
@@ -24,21 +24,21 @@ class WebEngine implements Engine {
   private back = () => { if (this.want && (this.lost || this.busy)) { this.tries = 0; this.lost = false; this.revive(true); } };
   private bind() {
     const a = this.a; this.unbind(this.b); a.ontimeupdate = () => this.tell(); a.onended = () => this.ended(); a.onloadedmetadata = () => { if (this.place !== null) { a.currentTime = this.place; this.place = null; } a.playbackRate = this.rate; this.tell(); };
-    a.oncanplay = () => { this.isLoaded = true; this.busy = false; this.tell(); }; a.onwaiting = () => { this.busy = true; this.tell(); }; a.onplaying = () => { this.busy = false; this.isLoaded = true; this.tell(); }; a.onerror = () => { if (a.src && a.src !== SILENCE) this.revive(); };
+    a.oncanplay = () => { this.isLoaded = this.opened = true; this.busy = false; this.tell(); }; a.onwaiting = () => { this.busy = true; this.tell(); }; a.onplaying = () => { this.busy = false; this.isLoaded = true; this.tell(); }; a.onerror = () => { if (a.src && a.src !== SILENCE) this.revive(); };
     a.onpause = () => { if (this.want && !a.ended && !this.wait && a.readyState > 2 && a === this.a) { this.want = false; this.tell(); } };
   }
   private unbind(x: HTMLAudioElement) { x.ontimeupdate = x.onended = x.onloadedmetadata = x.oncanplay = x.onwaiting = x.onplaying = x.onerror = x.onpause = null; }
   private put(x: HTMLAudioElement, uri: string) { x.preload = 'auto'; x.src = uri; x.defaultPlaybackRate = this.rate; x.playbackRate = this.rate; (x as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true; x.load(); }
-  private mount(i: number) { this.calm(); this.currentIndex = i; this.place = null; this.isLoaded = false; this.busy = true; this.ready = -1; this.hurried = false; this.tries = 0; this.moved = Date.now(); this.last = 0; this.unbind(this.a); this.put(this.a, this.files[i]); this.bind(); if (this.want) this.sound(); }
+  private mount(i: number) { this.calm(); this.currentIndex = i; this.place = null; this.isLoaded = false; this.opened = false; this.busy = true; this.ready = -1; this.hurried = false; this.tries = 0; this.moved = Date.now(); this.last = 0; this.unbind(this.a); this.put(this.a, this.files[i]); this.bind(); if (this.want) this.sound(); }
   private calm() { if (this.wait) clearTimeout(this.wait); this.wait = null; this.lost = false; }
   private following() { const n = this.currentIndex + 1; return n < this.files.length ? n : this.loop === 'all' ? 0 : -1; }
-  private swap(i: number) { const old = this.a; this.unbind(old); this.a = this.b; this.b = old; this.calm(); this.currentIndex = i; this.ready = -1; this.hurried = false; this.place = null; this.tries = 0; this.moved = Date.now(); this.last = this.a.currentTime; this.isLoaded = this.a.readyState > 1; this.busy = this.a.readyState < 3; this.bind(); old.pause(); this.a.playbackRate = this.rate; if (this.want) this.sound(); this.tell(); }
+  private swap(i: number) { const old = this.a; this.unbind(old); this.a = this.b; this.b = old; this.calm(); this.currentIndex = i; this.ready = -1; this.hurried = false; this.place = null; this.tries = 0; this.moved = Date.now(); this.last = this.a.currentTime; this.isLoaded = this.opened = this.a.readyState > 1; this.busy = this.a.readyState < 3; this.bind(); old.pause(); this.a.playbackRate = this.rate; if (this.want) this.sound(); this.tell(); }
   private sound() { const a = this.a; a.play().catch((e: Error) => { if (this.dead || a !== this.a || e.name === 'AbortError') return; if (e.name === 'NotAllowedError') { this.want = false; this.tell(); } }); }
   private ended() { const n = this.following(); if (n < 0) { this.want = false; this.tell(true); return; } if (this.ready === n) this.swap(n); else this.mount(n); this.tell(); }
   /** Loads the same recording again from the same place. */
   private revive(now = false) {
     if (this.dead || this.wait) return; if (!this.want && !now) { this.isLoaded = false; return; } const at = this.place ?? (this.a.currentTime || this.last); if (navigator.onLine === false) { this.lost = true; this.busy = true; this.place = at; this.tell(); return; }
-    if (this.tries >= WAITS.length) { this.want = false; this.tell(false, true); return; } this.busy = true;
+    if (this.tries >= (this.spare && !this.opened ? 2 : WAITS.length)) { this.want = false; this.tell(false, true); return; } this.busy = true;
     this.wait = setTimeout(() => { this.wait = null; if (this.dead) return; const uri = this.files[this.currentIndex]; this.unbind(this.a); this.put(this.a, uri); this.place = at; this.bind(); this.moved = Date.now(); if (this.want) this.sound(); }, now ? 0 : WAITS[this.tries]); this.tries++; this.tell();
   }
   private tick() {

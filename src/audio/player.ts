@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { storage } from '../state/storage';
 import { useSettings } from '../state/settings';
+import type { Reciter } from './reciters';
 import { SURAHS, refOf, surahOf } from '../data/quran';
 import { findReciter, surahFile } from './catalogue';
 import { sourcesFor } from './sources';
@@ -52,9 +53,12 @@ function expectSound() {
   if (patience) clearTimeout(patience); const mine = ticket;
   patience = setTimeout(() => { patience = null; const s = get(); if (mine !== ticket || !list || list.isLoaded || s.turn || !s.loading || s.time > 0) return; noSound(); }, 25000);
 }
+const sourceKey = (r: Reciter) => (r.whole && !broken.has(r.id) ? r.id : `mq:${r.id}`);
+/** Whether the same voice can be had from somewhere else. */
+const hasSpare = (r: Reciter) => { const key = sourceKey(r); return !broken.has(key) && !!(key === r.id ? r.mq || r.dirs || r.timed : r.dirs || r.timed); };
 /** The recording will not load. Uses the reciter's separate ayahs when there are any, and otherwise says so plainly. */
 function noSound() {
-  const s = get(); const r = findReciter(s.reciter); aim = null; const one = s.clips[s.index]?.from !== undefined; const key = r.whole && !broken.has(r.id) ? r.id : `mq:${r.id}`; if (one && s.surah && !broken.has(key) && (key === r.id ? r.mq || r.dirs || r.timed : r.dirs || r.timed)) { broken.add(key); void play(s.ayah ?? SURAHS[s.surah - 1].first, { reciter: r.id, loop: s.loopSurah, steady, ...(s.range ?? {}) }); return; }
+  const s = get(); const r = findReciter(s.reciter); aim = null; const one = s.clips[s.index]?.from !== undefined; const key = sourceKey(r); if (one && s.surah && hasSpare(r)) { broken.add(key); void play(s.ayah ?? SURAHS[s.surah - 1].first, { reciter: r.id, loop: s.loopSurah, steady, ...(s.range ?? {}) }); return; }
   list?.pause(); put({ loading: false, playing: false, error: 'This stopped loading. Tap play to carry on.' });
 }
 const get = usePlayer.getState; const put = usePlayer.setState; /** Set when something else decides what follows each ayah, such as a lesson. */ let steady = false; const gap = () => (steady ? 0 : useSettings.getState().gap);
@@ -150,7 +154,7 @@ async function start(clips: Clip[], index: number, loop: boolean) {
   const mine = ticket;
   const laid = layFiles(clips); at = laid.at; files = laid.files.length; list?.destroy();
   const made = await makeEngine(laid.files, loop && clips[0].from === undefined && gap() === 0 ? 'all' : 'none', { next: () => next(), previous: () => previous(), play: () => resume(), pause: () => pause() }); if (mine !== ticket) { made.destroy(); return; } list = made;
-  put({ clips }); attach(list); goTo(index, false); list.describe(metadata()); list.playbackRate = useSettings.getState().rate; list.play(); expectSound();
+  put({ clips }); list.spare = clips[0].from !== undefined && hasSpare(findReciter(clips[0].reciter)); attach(list); goTo(index, false); list.describe(metadata()); list.playbackRate = useSettings.getState().rate; list.play(); expectSound();
 }
 export interface PlayOptions { reciter?: string; from?: number; to?: number; each?: number; whole?: number; loop?: boolean; /** Plays straight through, whatever pause the reader likes between ayahs. */ steady?: boolean }
 /** Streams a surah, starting at an ayah, or a passage with repeats. */

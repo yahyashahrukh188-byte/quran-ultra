@@ -4,6 +4,7 @@ import { createAudioPlaylist, setAudioModeAsync, type AudioPlaylist } from 'expo
 export interface Status { currentIndex: number; currentTime: number; duration: number; playing: boolean; isLoaded: boolean; isBuffering: boolean; didJustFinish: boolean; /** The recording could not be loaded, after several tries. */ failed?: boolean }
 export interface Engine {
   readonly currentIndex: number; readonly isLoaded: boolean; playbackRate: number; loop: 'none' | 'all' | 'single'; play(): void; pause(): void; skipTo(i: number): void; seekTo(s: number): unknown; add(s: { uri: string }): void; remove(i: number): void; destroy(): void;
+  /** Set when there is another recording to turn to, so one that will not open at all is given up sooner. */ spare?: boolean;
   /** Starts the next file a breath early, so separate files join without silence. */ hurry?(left: number): void; describe(m: { title?: string; artist?: string; albumTitle?: string }): void; quiet(): void; onStatus(f: (s: Status) => void): void;
 }
 export interface Remote { next: () => void; previous: () => void; play: () => void; pause: () => void }
