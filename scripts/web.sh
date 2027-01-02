@@ -32,5 +32,7 @@ heal = '''<script>self.__heal=function(){var k='healed',n=0;try{n=+sessionStorag
 assert '.js" defer' in t; t = t.replace('.js" defer', '.js" onerror="__heal()" defer', 1).replace('</head>', heal + '</head>', 1); p.write_text(t)
 P
 cp dist-pages/index.html dist-pages/404.html # deep links and refreshes land in the app
+# Pages for search engines belong to one address only. Second copies ask not to be listed, so the two never compete.
+if [[ "$BASE" == */mirror ]]; then sed -i 's#</head>#<meta name="robots" content="noindex"></head>#' dist-pages/index.html dist-pages/404.html; else node scripts/pages.mjs dist-pages "$BASE" "${SITE_HOST:-https://yahyashahrukh188-byte.github.io}"; fi
 # A phone may still hold an older copy of the app that asks for this file when it opens.
 cp tests/tajweed-corpus.json dist-pages/data/tajweed.json
