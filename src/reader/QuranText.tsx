@@ -4,6 +4,7 @@ import { AYAHS, ayahMark, refOf } from '../data/quran';
 import { tajweedColour, tajweedSpans } from '../data/tajweed';
 import { useSettings } from '../state/settings';
 import { cutsLetters } from './joins';
+import { useScript } from './glyphs';
 import { useAir } from './spacing';
 import { F, useTheme } from '../design/theme';
 
@@ -33,14 +34,14 @@ interface Props { ayah: number; size: number; words?: [number, number] | null; /
 /** One ayah in the King Fahd Complex Uthmani script. */
 export const QuranText = memo(function QuranText({ ayah, size, words, tajweed: asked, onWord, mark = true, style, hidden, lines, marked }: Props) {
   const th = useTheme(); const liked = useSettings((s) => s.tajweed); const tajweed = asked ?? liked; const air = useAir(); const slices = useMemo(() => wordSlices(ayah), [ayah]); const spans = useMemo(() => (tajweed ? tajweedSpans(ayah) : []), [ayah, tajweed]);
-  const r = refOf(ayah); const plain = Platform.OS === 'web' && !words && !tajweed && !onWord && !hidden && !marked;
+  const g = useScript(ayah, tajweed); const z = g ? size * g.scale : size; const r = refOf(ayah); const plain = Platform.OS === 'web' && !words && !tajweed && !onWord && !hidden && !marked && !g;
   return (
-    <Text numberOfLines={lines} accessibilityLanguage="ar" maxFontSizeMultiplier={1.4} accessibilityLabel={AYAHS[ayah]} style={[{ fontFamily: F.quran, fontSize: size, lineHeight: Math.round(size * (lines ? 2.2 : air.line)), ...(WEB ? { wordSpacing: `${(size * air.word).toFixed(1)}px` } : {}), color: th.quran, writingDirection: 'rtl', textAlign: 'right', includeFontPadding: false }, style]}>
-      {plain ? AYAHS[ayah] : slices.map((s, i) => { const on = (!!words && i >= words[0] && i < words[1]) || !!marked?.includes(i); const hide = hidden?.(i); return (
-        <Text key={i} onPress={onWord ? () => onWord(i) : undefined} suppressHighlighting style={[SOFT, hide ? { color: 'transparent', backgroundColor: th.wash } : on ? { color: th.dark ? th.goldBright : th.gold, backgroundColor: th.greenWash } : undefined]}>
-          {tajweed && !hide ? <TajweedWord text={s.text} at={s.at} spans={spans} /> : s.text}{i < slices.length - 1 ? WEB ? ' ' : <Text style={{ letterSpacing: size * air.word }}> </Text> : ''}
+    <Text numberOfLines={lines} accessibilityLanguage="ar" maxFontSizeMultiplier={1.4} accessibilityLabel={AYAHS[ayah]} style={[{ fontFamily: F.quran, fontSize: z, lineHeight: Math.round(size * (lines ? 2.2 : air.line)), ...(WEB ? { wordSpacing: `${(size * air.word).toFixed(1)}px` } : {}), color: th.quran, writingDirection: 'rtl', textAlign: 'right', includeFontPadding: false }, g?.st(), style]}>
+      {plain ? AYAHS[ayah] : slices.map((s, i) => { const pair = g && g.t(i + 1) === '' ? i + 1 : i; const on = (!!words && pair >= words[0] && i < words[1]) || !!marked?.some((m) => m === i || m === pair); const hide = hidden?.(i); if (g && !g.t(i)) return null; return (
+        <Text key={i} onPress={onWord ? () => onWord(i) : undefined} suppressHighlighting style={[SOFT, hide ? { color: 'transparent', ...g?.st('rgba(0,0,0,0)'), backgroundColor: th.wash } : on ? { color: th.dark ? th.goldBright : th.gold, ...g?.st(th.dark ? th.goldBright : th.gold), backgroundColor: th.greenWash } : undefined]}>
+          {g ? g.t(i) : tajweed && !hide ? <TajweedWord text={s.text} at={s.at} spans={spans} /> : s.text}{i < slices.length - 1 ? WEB ? ' ' : <Text style={{ letterSpacing: size * air.word }}> </Text> : ''}
         </Text>); })}
-      {mark ? <Text style={{ color: th.gold }}>{'\u00a0'}{ayahMark(r.ayah)}</Text> : null}
+      {mark ? g ? <Text style={tajweed ? undefined : g.st(th.gold)}>{'\u00a0'}{g.end}</Text> : <Text style={{ color: th.gold }}>{'\u00a0'}{ayahMark(r.ayah)}</Text> : null}
     </Text>
   );
 });

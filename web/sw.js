@@ -13,5 +13,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.headers.has('range') || u.pathname.includes('/listen/')) return;
   // The engine that runs the listening model is large and rarely changes, so it outlives updates of the app.
   if (u.pathname.endsWith('/ort.wasm')) { e.respondWith((async () => { const c = await caches.open('engine-1'); const hit = await c.match(e.request); if (hit) return hit; const r = await fetch(e.request); if (r.ok) { const copy = r.clone(); void (async () => { for (const k of await c.keys()) await c.delete(k); await c.put(e.request, copy); })().catch(() => {}); } return r; })()); return; }
+  // The mushaf fonts never change, so a page once opened stays on the device through updates.
+  if (u.pathname.includes('/mushaf/')) { e.respondWith((async () => { const c = await caches.open('mushaf-1'); const hit = await c.match(e.request.url); if (hit) return hit; const r = await fetch(e.request); if (r.ok) c.put(e.request.url, r.clone()).catch(() => {}); return r; })()); return; }
   e.respondWith((async () => { const c = await caches.open(NAME); const hit = await c.match(e.request); if (hit) return hit; const r = await fetch(e.request); if (r.ok && r.type === 'basic') c.put(e.request, r.clone()).catch(() => {}); return r; })());
 });

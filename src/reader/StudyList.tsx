@@ -12,6 +12,7 @@ import { Icon } from '../ui/Icon';
 import { Rule, T, Tap, TextLink, pane } from '../ui/kit';
 import { basmalahSpans, tajweedSpans } from '../data/tajweed';
 import { ColouredLine, QuranText, TajweedWord, wordSlices } from './QuranText';
+import { useScript } from './glyphs';
 import { useAir } from './spacing';
 
 /** The wash moves from ayah to ayah softly in a browser. */
@@ -71,9 +72,14 @@ export function SurahOpening({ surah }: { surah: number }) {
     <View style={{ alignItems: 'center', paddingTop: 30, paddingBottom: 34 }} accessibilityRole="header">
       <T v="arabic" tone="gold" style={{ fontSize: 46, lineHeight: 88, textAlign: 'center' }}>{s.ar}</T>
       <T v="title" center>{s.name}</T><T tone="soft" center style={{ marginTop: 4 }}>{s.meaning}. {s.count} ayahs, revealed in {s.makki ? 'Makkah' : 'Madinah'}</T>
-      {s.basmalah ? <Text accessibilityLanguage="ar" style={{ fontFamily: F.quran, fontSize: 32, lineHeight: 76, marginTop: 24, color: useTheme().quran, writingDirection: 'rtl' }}><ColouredLine text={BASMALAH} spans={basmalahSpans()} /></Text> : null}
+      {s.basmalah ? <Opening /> : null}
     </View>
   );
+}
+/** The Basmalah at the head of a surah. */
+function Opening() {
+  const th = useTheme(); const tajweed = useSettings((x) => x.tajweed); const g = useScript(0, tajweed); const at = { fontFamily: F.quran, fontSize: 32, lineHeight: 76, marginTop: 24, color: th.quran, writingDirection: 'rtl' } as const;
+  return g ? <Text accessibilityLanguage="ar" accessibilityLabel={BASMALAH} style={[at, { fontSize: 36 }, g.st()]}>{[0, 1, 2, 3].map(g.t).join(' ')}</Text> : <Text accessibilityLanguage="ar" style={at}><ColouredLine text={BASMALAH} spans={basmalahSpans()} /></Text>;
 }
 const AyahBlock = memo(function AyahBlock({ ayah, picked, gloss, onOpen, onToggle, flow }: { flow: boolean; ayah: number; picked: boolean; gloss: Gloss[] | null; onOpen: (i: number) => void; onToggle: () => void }) {
   const th = useTheme(); const big = useWindowDimensions().width >= WIDE ? 1.28 : 1; const size = Math.round(useSettings((s) => s.arabicSize) * big); const tr = Math.round(useSettings((s) => s.translationSize) * (big > 1 ? 1.15 : 1)); const ids = useSettings((s) => s.translations); const show = useSettings((s) => s.showTranslation); const tajweed = useSettings((s) => s.tajweed);
@@ -98,7 +104,7 @@ const AyahBlock = memo(function AyahBlock({ ayah, picked, gloss, onOpen, onToggl
 /** Tanzil marks long vowels in its transliteration with HTML. */
 export const plainTranslit = (id: string, t: string) => (id === 'translit' ? t.replace(/<[^>]+>/g, '') : t);
 export function WordGrid({ ayah, gloss, size, active, onWord }: { ayah: number; gloss: Gloss[]; size: number; active?: [number, number] | null; onWord?: (w: number) => void }) {
-  const th = useTheme(); const w = wordsOf(ayah); const tajweed = useSettings((s) => s.tajweed); const at = wordSlices(ayah); const spans = tajweed ? tajweedSpans(ayah) : [];
+  const th = useTheme(); const w = wordsOf(ayah); const tajweed = useSettings((s) => s.tajweed); const at = wordSlices(ayah); const spans = tajweed ? tajweedSpans(ayah) : []; const g = useScript(ayah, tajweed);
   return <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', columnGap: 22, rowGap: 20, paddingTop: 6 }}>{w.map((t, i) => { const on = !!active && i >= active[0] && i < active[1]; return (
-    <Tap key={i} disabled={!onWord} onPress={() => onWord?.(i)} style={{ alignItems: 'center', maxWidth: 130, borderRadius: 6, backgroundColor: on ? th.wash : undefined }}><Text accessibilityLanguage="ar" style={{ fontFamily: F.quran, fontSize: size * 0.94, lineHeight: size * 1.9, color: on ? th.goldBright : th.quran, writingDirection: 'rtl' }}>{at[i] ? <TajweedWord text={t} at={at[i].at} spans={spans} /> : t}</Text><T v="meta" tone="soft" center>{gloss[i]?.t}</T></Tap>); })}</View>;
+    <Tap key={i} disabled={!onWord} onPress={() => onWord?.(i)} style={{ alignItems: 'center', maxWidth: 130, borderRadius: 6, backgroundColor: on ? th.wash : undefined }}><Text accessibilityLanguage="ar" style={{ fontFamily: F.quran, fontSize: size * 0.94, lineHeight: size * 1.9, color: on ? th.goldBright : th.quran, writingDirection: 'rtl', ...(g ? { fontSize: size * 0.94 * g.scale, ...g.st(on ? th.goldBright : undefined) } : {}) }}>{g ? g.t(i) : at[i] ? <TajweedWord text={t} at={at[i].at} spans={spans} /> : t}</Text><T v="meta" tone="soft" center>{gloss[i]?.t}</T></Tap>); })}</View>;
 }

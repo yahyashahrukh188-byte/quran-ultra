@@ -29,3 +29,4 @@
 
 These pages are off until the name and address are settled. Turn them on with `SITE_PAGES=1`.
 - 2027-01-02: The full Home screen is back. Settings has its own button at the bottom and is one list.
+- 2027-01-02: The Quran is drawn with the King Fahd Complex page fonts: V2, and its tajweed edition when the colours are on. They live on the branch `mushaf-fonts`.

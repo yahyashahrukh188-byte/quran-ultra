@@ -57,6 +57,8 @@ export type MushafLine =
   | { kind: 'basmalah' }
   | { kind: 'text'; words: MushafWord[]; em: number; centered: boolean };
 
+/** Where the lines and pages begin, counted in words from the start of the Quran. */
+export const lineStartsOf = (): readonly number[] => lineStarts; export const pageStart = (page: number): number => pageStarts[page - 1];
 const cache = new Map<number, MushafLine[]>();
 /** The lines of a page exactly as the Madinah mushaf breaks them. */
 export function pageLines(page: number): MushafLine[] {

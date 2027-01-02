@@ -20,7 +20,7 @@ import { allowAlerts, refreshAlerts } from '../../src/worship/alerts';
 
 const TIMES = ['05:30', '08:00', '13:00', '17:00', '20:00', '21:30'];
 const CREDITS: [string, string, string][] = [
-  ['Quran text and script', 'King Fahd Glorious Quran Printing Complex, Uthmanic Hafs v3.0. Prepared by quran.ws, CC BY 4.0.', 'https://qurancomplex.gov.sa'],
+  ['Quran text and script', 'King Fahd Glorious Quran Printing Complex, its Mushaf page fonts, V2 and tajweed edition, and Uthmanic Hafs v3.0. Page fonts by way of Quran.com; text prepared by quran.ws, CC BY 4.0.', 'https://qurancomplex.gov.sa'],
   ['Translations', 'Tanzil.net, and QuranEnc.com for downloads. Each translation belongs to its translator and publisher.', 'https://tanzil.net/trans/'],
   ['Tafsir, word meanings and word timings', 'Quran.com and its contributors.', 'https://quran.com'], ['Recitations', 'Quran.com, EveryAyah.com and MP3Quran.net, with thanks to every reciter.', 'https://mp3quran.net'],
   ['Word roots', 'Quranic Arabic Corpus 0.4 by Kais Dukes, with corrections by mustafa0x. GNU GPL.', 'https://corpus.quran.com'], ['Tajweed marking', 'quran.ws tajweed annotations 0.5, CC BY 4.0.', 'https://github.com/quran-ws/quran-tajweed'],

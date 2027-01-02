@@ -10,6 +10,7 @@ WEB_BASE=$BASE npx expo export -c -p web --output-dir dist-pages
 cp assets/icon.png dist-pages/icon.png; touch dist-pages/.nojekyll
 rm -f dist-pages/canvaskit.wasm # browsers show finished pictures, so the drawing engine stays home
 mkdir -p dist-pages/listen; cp -r web/models/. dist-pages/listen/ # our own copy of the listening models
+bash scripts/mushaf.sh dist-pages/mushaf # the King Fahd page fonts
 mkdir -p dist-pages/data; cp assets/data/*.json dist-pages/data/
 sed "s/@BUILD@/$(date +%s)/" web/sw.js > dist-pages/sw.js
 python3 - "$BASE" <<'P'
