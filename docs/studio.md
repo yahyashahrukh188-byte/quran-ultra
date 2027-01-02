@@ -28,3 +28,7 @@
 `bash scripts/web.sh /folder && bash scripts/studio.sh /folder/index.html`, then put `dist-pages` at that folder on any static host. It takes the published design by itself. To see what it is showing, add its address in the studio under More, Copies of the app.
 
 `ENGINE` in `parts.ts` goes up when the format gains something. Older copies leave out what they do not know, and the studio says so.
+
+## My channel
+
+The `channel` function reads the owner's public YouTube pages every two minutes at most: the Live tab for a stream that is on, and the feed for the newest upload. No key is used. `?check=1` reads a channel that is always live, to prove that streams are noticed. The part sits under the moon (or the greeting), hides itself when there is nothing to show, and opens YouTube.

@@ -36,6 +36,7 @@ import { BODY, Button, IconButton, Row, Section, Stepper, T, TAB_SPACE, Tap, Tex
 import { PRAYERS, clock, hijri, minuteOf, nextPrayer, skyTimes, timesFor, until } from '../worship/prayer';
 import { Sky } from '../worship/Sky';
 import { Decor, Moving } from './Decor';
+import { useChannel } from './useChannel';
 import { useUpNext } from './useUpNext';
 import { useForYou } from '../audio/useForYou';
 import { ForYouCard } from '../ui/ForYou';
@@ -47,7 +48,7 @@ function Card({ children, onPress, label, style, accent }: { children: ReactNode
 }
 export function Home({ look }: { look: Look }) {
   const th = useTheme(); const router = useRouter(); const ins = useSafeAreaInsets(); const { width, height } = useWindowDimensions(); const n = columns(width); const pad = n > 1 ? edge(width, 1320) : GUTTER; const playing = usePlayer((s) => s.surah !== null); const still = useReducedMotion(); const [aims, setAims] = useState(false); const s = useSettings();
-  const enter = (i: number) => (still || inStudio || look.arrive === 'none' ? undefined : look.arrive === 'rise' ? FadeInDown.delay(i * 55).duration(420) : FadeIn.delay(i * 40).duration(320)); const you = useForYou(inStudio); const next = useUpNext(); const mo = moment(useTime(30000), s, look.season?.shift); const big = width >= WIDE; const fit = (b: Block): Block => (big && b.wide ? { ...b, hidden: b.wide.hidden ?? b.hidden, style: b.wide.style ? { ...b.style, ...b.wide.style } : b.style, free: b.wide.free ?? b.free } : b); const all = look.home.map(fit).filter((b) => !b.hidden && (holds(b.when, mo, width) || (inStudio && !useDraft.getState().auto))); const loose = all.filter((b) => b.free); const shown = all.filter((b) => !b.free && (b.type !== 'foryou' || !!you?.picks.length || next.length > 0));
+  const enter = (i: number) => (still || inStudio || look.arrive === 'none' ? undefined : look.arrive === 'rise' ? FadeInDown.delay(i * 55).duration(420) : FadeIn.delay(i * 40).duration(320)); const you = useForYou(inStudio); const next = useUpNext(); const now1 = useChannel(); const tv = (b: Block) => !!now1?.live || (!!now1?.latest && b.props?.uploads !== false); const mo = moment(useTime(30000), s, look.season?.shift); const big = width >= WIDE; const fit = (b: Block): Block => (big && b.wide ? { ...b, hidden: b.wide.hidden ?? b.hidden, style: b.wide.style ? { ...b.style, ...b.wide.style } : b.style, free: b.wide.free ?? b.free } : b); const all = look.home.map(fit).filter((b) => !b.hidden && (holds(b.when, mo, width) || (inStudio && !useDraft.getState().auto))); const loose = all.filter((b) => b.free); const shown = all.filter((b) => !b.free && (b.type !== 'foryou' || !!you?.picks.length || next.length > 0) && (b.type !== 'channel' || inStudio || tv(b)));
   const rows: Block[][] = []; for (const b of shown) { const l = rows[rows.length - 1]; if (b.half && l?.length === 1 && l[0].half) l.push(b); else rows.push([b]); }
   return (
     <View style={{ flex: 1, backgroundColor: th.bg }}>
@@ -69,9 +70,9 @@ function Loose({ list, look, aims, width, fixed }: { list: Block[]; look: Look; 
   return <>{[...list].sort((a, b) => a.free!.z - b.free!.z).map((b) => { const f = b.free!; const w = f.unit === '%' ? (width * f.w) / 100 : f.w; const calm = b.type === 'deco' || b.type === 'art' || b.type === 'greet' || b.type === 'image' || b.type === 'moon'; return <View key={b.id} {...mark(b)} pointerEvents={calm && b.type !== 'moon' && !inStudio ? 'none' : 'box-none'} style={{ position: 'absolute', left: (width * f.x) / 100 - w / 2, ...(fixed && f.foot ? { bottom: f.y } : { top: f.y }), width: w, zIndex: f.back ? 0 : 2 + f.z }}><Part b={b} look={look} openAims={aims} /></View>; })}</>;
 }
 /** Roughly how tall each part is, so a tablet's columns end near each other. */
-const TALL: Partial<Record<Block['type'], number>> = { moon: 1.5, calendar: 3.6, checklist: 1.9, juz30: 2.2, count: 1.9, dua: 2.6, greeting: 1.3, continue: 2.1, actions: 2.4, prayer: 1.9, rings: 1.7, khatm: 0.9, ramadan: 1.4, ayah: 3, bookmarks: 1.1, often: 2.2, foryou: 2.3, together: 1.4, topics: 4, juz: 2 };
+const TALL: Partial<Record<Block['type'], number>> = { moon: 1.5, channel: 1, calendar: 3.6, checklist: 1.9, juz30: 2.2, count: 1.9, dua: 2.6, greeting: 1.3, continue: 2.1, actions: 2.4, prayer: 1.9, rings: 1.7, khatm: 0.9, ramadan: 1.4, ayah: 3, bookmarks: 1.1, often: 2.2, foryou: 2.3, together: 1.4, topics: 4, juz: 2 };
 function Spread({ rows, n, draw }: { rows: Block[][]; n: number; draw: (r: Block[], i: number) => ReactNode }) {
-  const cols: ReactNode[][] = Array.from({ length: n }, () => []); const full = new Array<number>(n).fill(0); rows.forEach((r, i) => { let c = 0; for (let k = 1; k < n; k++) if (full[k] < full[c] - 0.01) c = k; if (i < 2) c = 0; cols[c].push(draw(r, i)); full[c] += Math.max(...r.map((b) => TALL[b.type] ?? 1.5)); });
+  const cols: ReactNode[][] = Array.from({ length: n }, () => []); const full = new Array<number>(n).fill(0); let last = 0; rows.forEach((r, i) => { let c = 0; for (let k = 1; k < n; k++) if (full[k] < full[c] - 0.01) c = k; if (i < 2) c = 0; if (r[0].type === 'channel') c = last; last = c; cols[c].push(draw(r, i)); full[c] += Math.max(...r.map((b) => TALL[b.type] ?? 1.5)); });
   return <View style={{ flexDirection: 'row', gap: 26, alignItems: 'flex-start', paddingTop: 18 }}>{cols.map((c, i) => <View key={i} style={{ flex: 1, gap: 26 }}>{c}</View>)}</View>;
 }
 const useClock = () => useTime(30000); const HIJRI = ['Muḥarram', 'Ṣafar', 'Rabīʿ al-Awwal', 'Rabīʿ al-Thānī', 'Jumādā al-Ūlā', 'Jumādā al-Ākhirah', 'Rajab', 'Shaʿbān', 'Ramaḍān', 'Shawwāl', 'Dhū al-Qaʿdah', 'Dhū al-Ḥijjah'];
@@ -90,7 +91,7 @@ function Tint(p: { b: Block; look: Look; openAims: () => void }) { const th = us
 const LETTERS = new Set<Block['type']>(['greeting', 'words', 'art']); const LISTS = new Set<Block['type']>(['often', 'bookmarks', 'topics', 'juz']);
 function Inside({ b, look, openAims }: { b: Block; look: Look; openAims: () => void }) {
   if (b.type in WIDGETS) return <Widget b={b} />; switch (b.type) {
-    case 'greeting': return <Hello line={look.greeting} b={b} />; case 'continue': return <Continue b={b} />; case 'actions': return <Actions coloured={!!b.tint} b={b} />; case 'prayer': return <Prayer />; case 'rings': return <Today onPress={openAims} />; case 'khatm': return <Khatm />; case 'ramadan': return <Ramadan />; case 'ayah': return <Daily />; case 'bookmarks': return <Marks />; case 'often': return <Often />; case 'foryou': return <ForYouCard studio={inStudio} />; case 'together': return <Pair />; case 'topics': return <Topics />; case 'juz': return <Juz />; default: return <Custom b={b} />;
+    case 'channel': return <Widget b={b} />; case 'greeting': return <Hello line={look.greeting} b={b} />; case 'continue': return <Continue b={b} />; case 'actions': return <Actions coloured={!!b.tint} b={b} />; case 'prayer': return <Prayer />; case 'rings': return <Today onPress={openAims} />; case 'khatm': return <Khatm />; case 'ramadan': return <Ramadan />; case 'ayah': return <Daily />; case 'bookmarks': return <Marks />; case 'often': return <Often />; case 'foryou': return <ForYouCard studio={inStudio} />; case 'together': return <Pair />; case 'topics': return <Topics />; case 'juz': return <Juz />; default: return <Custom b={b} />;
   }
 }
 function Hello({ line, b }: { line: string; b: Block }) {

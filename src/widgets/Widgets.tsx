@@ -21,6 +21,7 @@ import { useToday } from '../ui/Rings';
 import { Button, IconButton, T, Tap, TextLink, pane, styles, thud, tick } from '../ui/kit';
 import { PRAYERS, clock, hijri, timesFor } from '../worship/prayer';
 import { Shell, rgba, useAlign } from './Box';
+import { Channel } from './Channel';
 import { Drawn } from './Drawn';
 import { Moon } from './Moon';
 import { MoonArc } from './MoonArc';
@@ -81,8 +82,8 @@ function Deco({ p }: { p: Bag }) { const th = useTheme(); const kind = p.kind as
 export function Picture({ src, alt, style, fit }: { src: string; alt?: string; style: object; fit?: string }) { const url = assetUrl(src); if (isFilm(src) && Platform.OS === 'web') return <video src={url} autoPlay muted loop playsInline style={{ objectFit: (fit as 'cover') ?? 'cover', ...style }} aria-label={alt} />; return <Image source={{ uri: url }} accessibilityLabel={alt || undefined} accessibilityIgnoresInvertColors resizeMode={fit === 'contain' ? 'contain' : 'cover'} style={style} />; }
 function Pic({ p }: { p: Bag }) { const th = useTheme(); const src = p.src as string | undefined; const [ratio, setRatio] = useState(1); const url = src ? assetUrl(src) : ''; useMemo(() => { if (src && !isFilm(src)) Image.getSize(url, (w, h) => setRatio(w / h || 1), () => {}); }, [src, url]); if (!src) return <View style={{ ...pane(th), height: 120, alignItems: 'center', justifyContent: 'center' }}><T tone="soft">Choose a picture</T></View>; return <View style={{ alignItems: 'center' }}><Picture src={src} alt={p.alt as string} fit={p.fit as string} style={{ width: p.size as number, maxWidth: '100%', borderRadius: th.r, ...(p.tall ? { height: p.tall as number } : isFilm(src) ? {} : { aspectRatio: ratio }) }} /></View>; }
 
-const ALL: Record<string, (x: { p: Bag }) => React.ReactNode> = { moon: MoonArc, count: Count, ramday: RamDay, calendar: Calendar, target: Target, juz30: Juz30, progress: Progress, dua: Dua, reflect: Reflect, checklist: Checklist, taraweeh: Taraweeh, nights: Nights, charity: Charity, dhikr: Dhikr, goals: Goals, finished: Finished, greet: Greet, deco: Deco, image: Pic };
+const ALL: Record<string, (x: { p: Bag }) => React.ReactNode> = { moon: MoonArc, count: Count, ramday: RamDay, calendar: Calendar, target: Target, juz30: Juz30, progress: Progress, dua: Dua, reflect: Reflect, checklist: Checklist, taraweeh: Taraweeh, nights: Nights, charity: Charity, dhikr: Dhikr, goals: Goals, finished: Finished, greet: Greet, deco: Deco, image: Pic, channel: Channel };
 /** Parts whose look comes from the card they sit in. The others are styled around their edge. */
-export const CARDED = new Set(['count', 'ramday', 'calendar', 'target', 'juz30', 'dua', 'reflect', 'checklist', 'taraweeh', 'nights', 'charity', 'dhikr', 'goals', 'finished', 'continue', 'rings', 'khatm', 'ramadan', 'ayah', 'bookmarks', 'card', 'foryou', 'actions', 'often', 'together']);
+export const CARDED = new Set(['channel', 'count', 'ramday', 'calendar', 'target', 'juz30', 'dua', 'reflect', 'checklist', 'taraweeh', 'nights', 'charity', 'dhikr', 'goals', 'finished', 'continue', 'rings', 'khatm', 'ramadan', 'ayah', 'bookmarks', 'card', 'foryou', 'actions', 'often', 'together']);
 export function Widget({ b }: { b: Block }) { const W = ALL[b.type]; const p = useMemo(() => full(b.props, PROPS[b.type] ?? []), [b.props, b.type]); return W ? <W p={p} /> : null; }
 void firstAyahOfPage;

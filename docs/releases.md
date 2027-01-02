@@ -20,3 +20,4 @@
 
 ## Log
 - 2027-01-02: nightly copies, two homes for the listening models, timeouts everywhere, Android crash fixed.
+- 2027-01-02: the owner's YouTube channel on Home.

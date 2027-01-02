@@ -12,5 +12,6 @@ let places = 0; for (const base of [`${APP}listen/`, 'https://tilawa.dev/v6/']) 
 // Asking once a day also keeps the free database from falling asleep.
 const env = readFileSync(new URL('../src/account/config.ts', import.meta.url), 'utf8'); const url = env.match(/https:\/\/[a-z]+\.supabase\.co/)?.[0]; const key = env.match(/sb_publishable_[\w-]+|eyJ[\w.-]+/)?.[0];
 await check('The account and design service', async () => { for (let i = 0; i < 5; i++) { const r = await (await get(`${url}/rest/v1/live?select=version`, { headers: { apikey: key } })).json(); if (!Number.isInteger(r[0]?.version)) throw new Error('no published design'); } await get(`${url}/auth/v1/health`, { headers: { apikey: key } }); });
+await check('The channel card notices a live stream', async () => { const d = await (await get(`${url}/functions/v1/channel?check=1`)).json(); if (!d.live?.id || !d.latest?.id) throw new Error(d.via); });
 await check('Second copy of the app', async () => { await get('https://raw.githack.com/yahyashahrukh188-byte/quran-ultra/mirror/index.html'); });
 if (bad.length) { console.error(`\nNot working: ${bad.join(', ')}`); process.exit(1); } console.log('\nEverything a reader needs is answering.');
