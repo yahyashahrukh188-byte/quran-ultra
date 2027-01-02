@@ -28,3 +28,4 @@
 `scripts/pages.mjs` runs at the end of `scripts/web.sh` and writes about 290 plain pages: every surah in English and Arabic, the 30 juz, topics, well-known passages and guides, with `sitemap.xml`, sharing pictures and language links. It stops the build if one letter of the Quran differs from the checked text. Set `SITE_HOST=https://suhufapp.com` and use an empty folder when the app moves to its own address, **before** giving the address to Google Search Console. The mirror and the studio ask not to be listed.
 
 These pages are off until the name and address are settled. Turn them on with `SITE_PAGES=1`.
+- 2027-01-02: The full Home screen is back. Settings has its own button at the bottom and is one list.

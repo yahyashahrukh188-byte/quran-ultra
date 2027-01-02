@@ -20,6 +20,7 @@ export default function Layout() {
       <Tabs.Screen name="listen" options={{ title: 'Listen' }} />
       <Tabs.Screen name="hifz" options={{ title: 'Memorise' }} />
       <Tabs.Screen name="study" options={{ title: 'Ask' }} />
+      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
     </Tabs>
   );
 }

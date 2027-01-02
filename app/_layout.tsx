@@ -56,7 +56,7 @@ export default function Root() {
           {ready ? <View nativeID="stack" style={{ flex: 1 }}><Stack screenLayout={({ children }) => <Dressed>{children}</Dressed>} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg }, animation: 'fade', animationDuration: 260 }}>
             <Stack.Screen name="(tabs)" /><Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
             <Stack.Screen name="player" options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical' }} />
-            {['settings', 'worship', 'ayah', 'topic/[id]', 'root/[root]', 'saved', 'translations', 'downloads', 'recite', 'learn', 'mistakes', 'roots', 'reciters', 'reciter/[id]', 'hifz-session/[id]', 'search', 'account', 'groups', 'group/[id]', 'khatm', 'insights', 'premium'].map((n) => <Stack.Screen key={n} name={n} options={slide} />)}
+            {['worship', 'ayah', 'topic/[id]', 'root/[root]', 'saved', 'translations', 'downloads', 'recite', 'learn', 'mistakes', 'roots', 'reciters', 'reciter/[id]', 'hifz-session/[id]', 'search', 'account', 'groups', 'group/[id]', 'khatm', 'insights', 'premium'].map((n) => <Stack.Screen key={n} name={n} options={slide} />)}
           </Stack></View> : null}
           <PortalHost />
           <FlightLayer />
