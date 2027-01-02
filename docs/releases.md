@@ -20,6 +20,7 @@
 
 ## Log
 - 2027-01-02: nightly copies, two homes for the listening models, timeouts everywhere, Android crash fixed.
+- 2027-01-02: two places only, Home and the Quran. Listen, Recite and Memorise are inside the reader; the rest is under Settings, More in the app.
 - 2027-01-02: lessons stop at a mistake, with stronger vibration, a sound and a red flash.
 - 2027-01-02: the owner's YouTube channel on Home.
 
