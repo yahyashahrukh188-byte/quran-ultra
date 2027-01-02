@@ -5,7 +5,8 @@ import { wordCount } from '../data/quran';
 import { spring } from '../design/theme';
 import { reciteEngine } from '../recite/engine';
 import { takeOf, useHifz } from '../state/hifz';
-import { buzz, readyBuzz, wellDone, yourTurn } from '../ui/buzz';
+import { useSettings } from '../state/settings';
+import { buzz, putRight, readyBuzz, wellDone, whisper, yourTurn } from '../ui/buzz';
 import { Coach, type View } from './coach';
 
 /** Plays a passage and waits for its end. */
@@ -23,7 +24,7 @@ export function useCoach(from: number, to: number, known: boolean, times: number
   const coach = useMemo(() => new Coach(from, to, known, {
     words: wordCount, play: (a, b) => recital(a, b, t.current), hush: () => { if (usePlayer.getState().range) stop(); }, ready: (f) => reciteEngine.ready(f),
     listen: async (a, b, onEvent, hear) => { const m = await reciteEngine.start({ span: [a, b], onEvent, onProgress: () => {}, onLevel: (l) => { level.value = withSpring(l, spring.soft); hear(l); } }); return { stop: async () => { level.value = withSpring(0, spring.soft); await m.stop(); } }; },
-    turn: yourTurn, slip: buzz, well: wellDone,
+    turn: yourTurn, slip: buzz, well: wellDone, right: putRight, whisper, strict: () => useSettings.getState().lessonWaits,
     finish: (g, weak, all) => { const h = useHifz.getState(); h.addPortion(from, to); h.grade(`${from}-${to}`, g, weak); if (all && all.far >= 0) h.addTake(takeOf(all)); },
   // A lesson is made once for a passage. Finishing it changes what is known, and must not begin it again.
   // eslint-disable-next-line react-hooks/exhaustive-deps

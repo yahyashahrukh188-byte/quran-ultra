@@ -63,3 +63,7 @@ Before, one thread drew the page, listened and judged, and when the place was fo
 3. Both use the small WASM build of the runtime, served with the app, and are made ready when the page opens for anyone who already has the model.
 
 On six recordings (a skipped ayah, a wrong word, a near twin, a crowd, a jump to another surah) the mistakes of memory were the same before and after. One recording gained a note on pronunciation. "Before" was slowed by the browser and "after" by stretching each run of the model, so the two are close but not identical tests. Neither was a real phone.
+
+## At a mistake
+
+`src/ui/buzz.ts` has one feeling for each thing: two strong pulses for a wrong word, three for words passed over, one light touch when a word is shown, two light ones when a mistake is put right. Browsers on iPhone cannot vibrate (a trick worked up to iOS 26.4 and is tried quietly), so a knock and `Flash` stand in. The iPhone and Android apps use the phone's own haptics. Lessons use `Track.strict` from memory only, never while reading from the page. They let go after seven more words, or nine seconds with no progress, because the listener can be wrong.

@@ -21,7 +21,9 @@ import { slipText, type ReciteEvent, type Tape } from '../src/recite/types';
 import { takeOf, useHifz } from '../src/state/hifz';
 import { useLibrary } from '../src/state/library';
 import { useSettings } from '../src/state/settings';
-import { buzz, canBuzz, readyBuzz, wellDone } from '../src/ui/buzz';
+import { buzz, putRight, readyBuzz } from '../src/ui/buzz';
+import { Flash } from '../src/ui/Flash';
+import { SlipFeel } from '../src/ui/SlipFeel';
 import { Button, Choice, Glass, IconButton, Page, Row, Stepper, T, Tabs, Tap, Toggle, pane } from '../src/ui/kit';
 import { spanName } from './(tabs)/hifz';
 
@@ -37,9 +39,9 @@ export default function Recite() {
   const track = state === 'done' ? parts[Math.min(shownPart, parts.length - 1)] : parts[parts.length - 1]; const pulse = useRef<Pulse | null>(null); const run = useRef<{ stop: () => Promise<void>; tape: Tape | null } | null>(null); const tape = useRef<Tape | null>(null); const began = useRef(0); const lasted = useRef(old?.ms ?? 0); const level = useSharedValue(0); const s = surahOf(from);
   const [back, setBack] = useState<number | null>(null); const quiet = useRef<(() => void) | null>(null); const hush = () => { quiet.current?.(); quiet.current = null; setBack(null); };
   useEffect(() => { reciteEngine.warm?.(); activateKeepAwakeAsync('recite').catch(() => {}); return () => { deactivateKeepAwake('recite').catch(() => {}); quiet.current?.(); void run.current?.stop().catch(() => {}); }; }, []);
-  const [last, setLast] = useState<string | null>(null); useEffect(() => { if (!last) return; const t = setTimeout(() => setLast(null), 5000); return () => clearTimeout(t); }, [last]);
+  const [tried, setTried] = useState(0); const [last, setLast] = useState<string | null>(null); useEffect(() => { if (!last) return; const t = setTimeout(() => setLast(null), 5000); return () => clearTimeout(t); }, [last]);
   const now = () => (free ? finder.current?.track : span.current) ?? null; const onEvent = (e: ReciteEvent) => {
-    const before = now()?.gate; const slip = free ? finder.current!.on(e).slip : span.current!.on(e); const t = now(); if (t) pulse.current?.word(t.go, Date.now()); if (slip) { buzz(); setLast(slip.id); } else if (before && !t?.gate) { wellDone(); pulse.current?.rest(Date.now()); } stir();
+    const before = now()?.gate; const slip = free ? finder.current!.on(e).slip : span.current!.on(e); const t = now(); if (t) pulse.current?.word(t.go, Date.now()); if (slip) { buzz(slip.words); setLast(slip.id); } else if (before && !t?.gate) { putRight(); pulse.current?.rest(Date.now()); } stir();
   };
   const ending = useRef(false); const end = async () => {
     if (ending.current || !run.current) return; ending.current = true; const r = run.current; run.current = null; level.value = 0; setClosing(true); try { await r?.stop(); } catch { /* already stopped */ } tape.current = r?.tape ?? null; lasted.current = tape.current?.ms || Date.now() - began.current; const all = free ? [...(finder.current?.past ?? []), ...(finder.current?.track ? [finder.current.track] : [])] : [span.current!]; all.forEach((t) => t.settle()); setClosing(false); const words = all.reduce((n, t) => n + t.far + 1, 0);
@@ -67,9 +69,9 @@ export default function Recite() {
         {state === 'idle' ? <>
           {finding ? <T tone="soft" style={{ marginTop: 12 }}>Recite a few words of any ayah, and its place is found.</T> : <><Tabs items={[{ key: 'free', label: 'Start anywhere' }, { key: 'span', label: 'A passage' }]} value={mode} onChange={setMode} style={{ marginTop: 8 }} />
             {free ? <View style={{ paddingTop: 22 }}><T v="display">Just recite</T><T tone="soft" style={{ marginTop: 8 }}>Begin from any ayah. It finds your place in a few seconds, writes the words as you say them, and follows you from surah to surah.</T></View>
-              : <><T v="display" style={{ marginTop: 22 }}>{spanName(from, to)}</T><T tone="soft" style={{ marginTop: 8 }}>{`The words appear as you say them, and if you get stuck the next one is shown. A mistake turns red, and your phone ${canBuzz ? 'vibrates' : 'gives a soft knock'}.`}</T>
+              : <><T v="display" style={{ marginTop: 22 }}>{spanName(from, to)}</T><T tone="soft" style={{ marginTop: 8 }}>{`The words appear as you say them, and if you get stuck the next one is shown. A mistake turns red, and you feel or hear it at once.`}</T>
                 <View style={{ marginTop: 14 }}><Row title={s.name} sub="Change surah" onPress={() => setChoosing(true)} /><Row title="From ayah" right={<Stepper label="From ayah" value={refOf(from).ayah} min={1} max={s.count} onChange={(n) => { const f = s.first + n - 1; setFrom(f); if (to < f) setTo(f); }} />} /><Row title="To ayah" right={<Stepper label="To ayah" value={to - s.first + 1} min={refOf(from).ayah} max={s.count} onChange={(n) => setTo(s.first + n - 1)} />} /></View></>}
-            <View style={{ marginTop: free ? 18 : 0 }}>{free ? null : <Row title="Keep the words hidden" sub="They show as you recite them" right={<Toggle label="Keep the words hidden" on={blind} onChange={(x) => set({ hideWords: x })} />} />}<Row title="Wait at each mistake" sub="Nothing more shows until you say it right" right={<Toggle label="Wait at each mistake" on={strict} onChange={(x) => set({ waitAtSlip: x })} />} /><Row title="Also check pronunciation" sub="Letters, doubling, madd, ghunnah and qalqalah. Shown as a gold note, because it can misjudge" right={<Toggle label="Also check pronunciation" on={pron} onChange={(x) => set({ checkLetters: x })} />} last /></View></>}
+            <View style={{ marginTop: free ? 18 : 0 }}>{free ? null : <Row title="Keep the words hidden" sub="They show as you recite them" right={<Toggle label="Keep the words hidden" on={blind} onChange={(x) => set({ hideWords: x })} />} />}<Row title="Wait at each mistake" sub="Nothing more shows until you say it right" right={<Toggle label="Wait at each mistake" on={strict} onChange={(x) => set({ waitAtSlip: x })} />} /><Row title="Also check pronunciation" sub="Letters, doubling, madd, ghunnah and qalqalah. Shown as a gold note, because it can misjudge" right={<Toggle label="Also check pronunciation" on={pron} onChange={(x) => set({ checkLetters: x })} />} last /><SlipFeel onTry={() => setTried((n) => n + 1)} /></View></>}
           <T v="meta" tone="faint" style={{ marginTop: 16 }}>Your voice is understood on this device and never sent anywhere. You can hear yourself afterwards, and it is gone when you leave this page. The first time, it downloads about 40 MB. It supports the reading of Ḥafṣ, and does not replace a teacher.</T></>
           : !track ? <Places places={finder.current?.places ?? []} live={state === 'on'} done={state === 'done'} />
             : <View style={{ paddingTop: 8 }}>{state === 'done' ? <View style={{ marginBottom: 22 }}>{parts.length > 1 ? <View style={{ marginBottom: 14 }}><Choice<number> items={parts.map((t, i) => ({ key: i, label: spanName(t.from, t.reached) }))} value={parts.indexOf(track)} onChange={(i) => { hush(); setPicked(null); setPart(i); }} /></View> : null}
@@ -77,6 +79,7 @@ export default function Recite() {
               {words > 0 ? <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>{[[`${Math.floor(track.right * 100)}%`, 'words right'], [String(words), words === 1 ? 'word' : 'words'], ...(lasted.current ? [[clock(lasted.current), 'minutes']] : [])].map(([n, l]) => <View key={l} style={{ flex: 1, ...pane(th), padding: 14 }}><T v="figure" style={{ fontSize: 24, lineHeight: 30 }}>{n}</T><T v="meta" tone="soft">{l}</T></View>)}</View> : null}</View> : null}
               <Recited track={track} until={free ? track.reached : undefined} show={state === 'done' ? 'all' : blind || free ? 'heard' : 'faint'} size={size} live={state === 'on'} at={back} picked={pickedId ?? undefined} onPick={(x) => setPicked(x.id)} onTop={(a, y) => { tops.current[a] = y; }} /></View>}
       </ScrollView></Page>
+      <Flash on={tried} /><Flash on={state === 'on' ? last : null} />
       <SurahPicker open={choosing} onClose={() => setChoosing(false)} current={s.n} onPick={(f) => { const x = surahOf(f); setFrom(f); setTo(Math.min(x.first + x.count - 1, f + 6)); }} />
       <Glass radius={24} style={{ position: 'absolute', left: Math.max(12, (width - 560) / 2), bottom: Math.max(ins.bottom, 12), width: Math.min(560, width - 24) }}><View style={{ padding: 16, gap: 12 }}>
         {error ? <T tone="error">{error}</T> : null}

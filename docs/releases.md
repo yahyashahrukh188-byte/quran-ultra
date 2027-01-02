@@ -20,7 +20,10 @@
 
 ## Log
 - 2027-01-02: nightly copies, two homes for the listening models, timeouts everywhere, Android crash fixed.
+- 2027-01-02: lessons stop at a mistake, with stronger vibration, a sound and a red flash.
 - 2027-01-02: the owner's YouTube channel on Home.
 
 ## Being found
 `scripts/pages.mjs` runs at the end of `scripts/web.sh` and writes about 290 plain pages: every surah in English and Arabic, the 30 juz, topics, well-known passages and guides, with `sitemap.xml`, sharing pictures and language links. It stops the build if one letter of the Quran differs from the checked text. Set `SITE_HOST=https://suhufapp.com` and use an empty folder when the app moves to its own address, **before** giving the address to Google Search Console. The mirror and the studio ask not to be listed.
+
+These pages are off until the name and address are settled. Turn them on with `SITE_PAGES=1`.
